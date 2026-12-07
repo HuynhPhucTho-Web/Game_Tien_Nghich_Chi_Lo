@@ -1,0 +1,288 @@
+{
+  "users": {
+    "test_daohu_8399": {
+      "id": "usr_pqed954",
+      "username": "test_daohu_8399",
+      "passwordHash": "6dd11856d2c1d4296e6845af43e979394cc464a6c0bb481324ae0c2528d0eab3",
+      "role": "player",
+      "status": "active",
+      "createdAt": 1794722728259,
+      "lastLoginAt": 1794722728259,
+      "_id": "6af94ba8a54b61c240ed12ee"
+    },
+    "daohuutest1": {
+      "id": "usr_2opxd3c",
+      "username": "daohuutest1",
+      "email": "daohuutest1@tiencanh.vn",
+      "passwordHash": "0b4f72235fac46d02a92fa8fcecf45f6d0fcb4c92a502310919cd1595654ec83",
+      "role": "player",
+      "status": "active",
+      "createdAt": 1795536598126,
+      "lastLoginAt": 1795536598126
+    }
+  },
+  "characters": {
+    "usr_pqed954": {
+      "userId": "usr_pqed954",
+      "accountId": "usr_pqed954",
+      "name": "test_daohu_8399",
+      "title": "Tân Thủ Đạo Hữu",
+      "hp": 1380,
+      "maxHp": 1380,
+      "mp": 1000,
+      "maxMp": 1000,
+      "shield": 260,
+      "maxShield": 600,
+      "spiritStones": 300,
+      "celestialStones": 0,
+      "realmIndex": 0,
+      "tuViExp": 250,
+      "comprehension": 10,
+      "ancientGodStars": 1,
+      "lifespanRemaining": 88,
+      "lifespanMax": 100,
+      "questIndex": 0,
+      "questProgress": 0,
+      "cultivation": {
+        "realmId": "qi_1",
+        "realmIndex": 0,
+        "realmName": "Ngưng Khí",
+        "stage": "Tầng 3 / 15",
+        "tuViExp": 250,
+        "expRequired": 1000,
+        "comprehension": 10,
+        "ancientGodStars": 1,
+        "lifespanRemaining": 88,
+        "lifespanMax": 100,
+        "breakthroughHistory": []
+      },
+      "storyProgress": {
+        "currentQuestId": 0,
+        "questIndex": 0,
+        "questProgress": 0,
+        "chapter": "Nhất Bộ",
+        "completedQuests": [],
+        "npcDialogFlags": {
+          "situ_nan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "sect_master": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "alchemist": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "li_muwan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "ancient_god": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          }
+        },
+        "storyFlags": {
+          "thien_nghich_chau_awakened": false,
+          "gia_nhap_tien_tong": false
+        },
+        "domainRealm": {
+          "name": "Chưa thức tỉnh",
+          "level": 0,
+          "comprehensionProgress": 0,
+          "intent": "Hỗn Độn Sơ Khai"
+        }
+      },
+      "inventory": [
+        {
+          "id": "item_1",
+          "itemId": "ngung_khi_dan",
+          "name": "Ngưng Khí Đan",
+          "count": 5,
+          "type": "pill",
+          "quality": "common",
+          "description": "Linh đan luyện từ Linh Thảo trăm năm, giúp tăng 450 Tu Vi & 12 Ngộ Đạo."
+        },
+        {
+          "id": "item_2",
+          "itemId": "ho_than_phu",
+          "name": "Huyền Vũ Hộ Thân Phù",
+          "count": 3,
+          "type": "artifact",
+          "quality": "rare",
+          "description": "Bùa chú hộ thân cấp bậc Hoàng cấp, tạo khiên 350 Shield bảo vệ thân thể."
+        },
+        {
+          "id": "item_3",
+          "itemId": "thanh_phong_kiem",
+          "name": "Thanh Phong Kiếm",
+          "count": 1,
+          "type": "equipment",
+          "quality": "common",
+          "slot": "weapon",
+          "description": "Hạ phẩm linh kiếm, tăng 35 Sát Thương Công Kích & tốc độ Ngự Kiếm."
+        },
+        {
+          "id": "item_4",
+          "itemId": "van_nam_linh_thao",
+          "name": "Vạn Năm Linh Chi",
+          "count": 2,
+          "type": "material",
+          "quality": "rare",
+          "description": "Dược liệu quý hiếm mọc trên vách đá Đan Đỉnh Điện, dùng để luyện Thần Đan."
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 9.5,
+        "yaw": 3.141592653589793,
+        "isFlying": false,
+        "currentMap": "ThienHaTong"
+      },
+      "lastSavedAt": 1794722728338,
+      "lastLogin": "2026-11-15T06:05:28.338Z",
+      "lastUpdated": "2026-11-15T06:05:28.338Z"
+    },
+    "usr_2opxd3c": {
+      "id": "char_1795537733542_oqnq",
+      "userId": "usr_2opxd3c",
+      "accountId": "usr_2opxd3c",
+      "name": "Vương Lâm",
+      "title": "Tân Thủ Đạo Hữu",
+      "faction": "Vô Cực Kiếm Tôn",
+      "spiritualRoot": "Thiên Linh Căn (Thủy • Lôi)",
+      "serverId": "s1",
+      "hp": 1380,
+      "maxHp": 1380,
+      "mp": 1000,
+      "maxMp": 1000,
+      "shield": 260,
+      "maxShield": 600,
+      "spiritStones": 300,
+      "celestialStones": 0,
+      "realmIndex": 0,
+      "tuViExp": 250,
+      "comprehension": 10,
+      "ancientGodStars": 1,
+      "lifespanRemaining": 88,
+      "lifespanMax": 100,
+      "questIndex": 0,
+      "questProgress": 0,
+      "cultivation": {
+        "realmId": "qi_1",
+        "realmIndex": 0,
+        "realmName": "Ngưng Khí",
+        "stage": "Tầng 3 / 15",
+        "tuViExp": 250,
+        "expRequired": 1000,
+        "comprehension": 10,
+        "ancientGodStars": 1,
+        "lifespanRemaining": 88,
+        "lifespanMax": 100,
+        "breakthroughHistory": []
+      },
+      "storyProgress": {
+        "currentQuestId": 0,
+        "questIndex": 0,
+        "questProgress": 0,
+        "chapter": "Nhất Bộ",
+        "completedQuests": [],
+        "npcDialogFlags": {
+          "situ_nan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "sect_master": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "alchemist": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "li_muwan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "ancient_god": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          }
+        },
+        "storyFlags": {
+          "thien_nghich_chau_awakened": false,
+          "gia_nhap_tien_tong": false
+        },
+        "domainRealm": {
+          "name": "Chưa thức tỉnh",
+          "level": 0,
+          "comprehensionProgress": 0,
+          "intent": "Hỗn Độn Sơ Khai"
+        }
+      },
+      "inventory": [
+        {
+          "id": "item_1",
+          "itemId": "ngung_khi_dan",
+          "name": "Ngưng Khí Đan",
+          "count": 5,
+          "type": "pill",
+          "quality": "common",
+          "description": "Linh đan luyện từ Linh Thảo trăm năm, giúp tăng 450 Tu Vi & 12 Ngộ Đạo."
+        },
+        {
+          "id": "item_2",
+          "itemId": "ho_than_phu",
+          "name": "Huyền Vũ Hộ Thân Phù",
+          "count": 3,
+          "type": "artifact",
+          "quality": "rare",
+          "description": "Bùa chú hộ thân cấp bậc Hoàng cấp, tạo khiên 350 Shield bảo vệ thân thể."
+        },
+        {
+          "id": "item_3",
+          "itemId": "thanh_phong_kiem",
+          "name": "Thanh Phong Kiếm",
+          "count": 1,
+          "type": "equipment",
+          "quality": "common",
+          "slot": "weapon",
+          "description": "Hạ phẩm linh kiếm, tăng 35 Sát Thương Công Kích & tốc độ Ngự Kiếm."
+        },
+        {
+          "id": "item_4",
+          "itemId": "van_nam_linh_thao",
+          "name": "Vạn Năm Linh Chi",
+          "count": 2,
+          "type": "material",
+          "quality": "rare",
+          "description": "Dược liệu quý hiếm mọc trên vách đá Đan Đỉnh Điện, dùng để luyện Thần Đan."
+        }
+      ],
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 9.5,
+        "yaw": 3.141592653589793,
+        "isFlying": false,
+        "currentMap": "ThienHaTong"
+      },
+      "lastSavedAt": 1795537733542,
+      "lastLogin": "2026-11-24T16:28:53.542Z",
+      "lastUpdated": "2026-11-24T16:28:53.542Z"
+    }
+  }
+}

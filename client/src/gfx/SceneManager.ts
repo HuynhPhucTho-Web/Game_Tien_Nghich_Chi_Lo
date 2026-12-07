@@ -1,0 +1,204 @@
+import * as THREE from 'three';
+import { Environment } from './Environment.js';
+import { CameraController } from './CameraController.js';
+import { NatureBuilder } from './NatureBuilder.js';
+import { ProceduralTextures } from './ProceduralTextures.js';
+import { ScenicStreamSystem } from './ScenicStreamSystem.js';
+import { RendererManager } from '../engine/RendererManager.js';
+import { ChunkManager } from '../world/spatial/ChunkManager.js';
+import { MapManager } from '../maps/MapManager.js';
+import { DEFAULT_MAP_ID } from '../maps/MapRegistry.js';
+import { SpawnPointDef } from '../world/contracts/MapTypes.js';
+import { GRAPHICS_PRESETS, QualityTier } from '../config/graphicsPresets.js';
+
+/**
+ * Coordinates the Three.js Scene, Camera, Lighting Environment, RendererManager,
+ * ChunkManager (LOD/Culling), and MapManager (multi-map loading & disposal).
+ */
+export class SceneManager {
+  public scene: THREE.Scene;
+  public camera: THREE.PerspectiveCamera;
+  public rendererManager: RendererManager;
+  public renderer: THREE.WebGLRenderer;
+  public environment: Environment;
+  public cameraController: CameraController;
+  public chunkManager: ChunkManager;
+  public mapManager: MapManager;
+
+  public isWorldBuilt = false;
+  private buildPromise: Promise<void> | null = null;
+
+  constructor(container: HTMLElement) {
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.35, 650);
+
+    this.rendererManager = new RendererManager(container, this.camera);
+    this.renderer = this.rendererManager.renderer;
+
+    this.environment = new Environment(this.scene, this.renderer);
+    this.cameraController = new CameraController(this.camera);
+    this.chunkManager = new ChunkManager();
+
+    this.mapManager = new MapManager({
+      scene: this.scene,
+      camera: this.camera,
+      renderer: this.renderer,
+      sunLight: this.environment.sunLight,
+      lanternMatRef: this.environment.lanternMatRef,
+      cloudOpacity: this.environment.settings.cloudOpacity,
+      chunkManager: this.chunkManager,
+    });
+
+    const savedTier = localStorage.getItem('gfx-quality-tier');
+    if (savedTier === 'ultra' || savedTier === 'high' || savedTier === 'perf') {
+      this.setQualityTier(savedTier);
+    }
+  }
+
+  public get maxViewDistance(): number {
+    return this.chunkManager.maxViewDistance;
+  }
+
+  public set maxViewDistance(value: number) {
+    this.chunkManager.maxViewDistance = value;
+  }
+
+  public async buildWorldAsync(
+    onProgress?: (percent: number, msg: string) => void,
+    mapId: string = DEFAULT_MAP_ID
+  ): Promise<void> {
+    if (this.isWorldBuilt && this.mapManager.getCurrentMapId() === mapId) {
+      onProgress?.(100, 'Không gian Tiên Cảnh đã sẵn sàng!');
+      return;
+    }
+    if (this.buildPromise) {
+      return this.buildPromise;
+    }
+
+    this.buildPromise = (async () => {
+      try {
+        await this.loadMapInternal(mapId, undefined, onProgress);
+        this.isWorldBuilt = true;
+      } finally {
+        this.buildPromise = null;
+      }
+    })();
+
+    return this.buildPromise;
+  }
+
+  public async switchMap(
+    mapId: string,
+    spawnId?: string,
+    onProgress?: (percent: number, msg: string) => void
+  ): Promise<SpawnPointDef> {
+    this.isWorldBuilt = false;
+    const spawn = await this.loadMapInternal(mapId, spawnId, onProgress);
+    this.isWorldBuilt = true;
+    return spawn;
+  }
+
+  private async loadMapInternal(
+    mapId: string,
+    spawnId?: string,
+    onProgress?: (percent: number, msg: string) => void
+  ): Promise<SpawnPointDef> {
+    onProgress?.(10, 'Đang thiết lập môi trường & PMREM Environment Map...');
+    if (!this.scene.environment) {
+      const envTex = ProceduralTextures.generateJadePalaceEnvironmentMap(this.renderer);
+      if (envTex) this.scene.environment = envTex;
+    }
+
+    const spawn = await this.mapManager.loadMap(mapId, spawnId, onProgress);
+
+    // Register procedural trees into ChunkManager for unified distance + shadow LOD culling
+    if (NatureBuilder.treesRootGroup && NatureBuilder.treesRootGroup.children.length > 0) {
+      this.chunkManager.registerSpatialProps(NatureBuilder.treesRootGroup.children);
+      const getNearbyTreeTrunks = (playerPos: THREE.Vector3, maxDist: number): THREE.Object3D[] => {
+        const trees = NatureBuilder.treesRootGroup.children;
+        const maxDistSq = maxDist * maxDist;
+        const trunks: THREE.Object3D[] = [];
+        for (let i = 0; i < trees.length; i++) {
+          const tree = trees[i];
+          if (!tree.visible) continue;
+          const dx = playerPos.x - tree.position.x;
+          const dz = playerPos.z - tree.position.z;
+          if (dx * dx + dz * dz <= maxDistSq && tree.children[0]) {
+            trunks.push(tree.children[0]);
+          }
+        }
+        return trunks;
+      };
+      this.chunkManager.addExtraColliderProvider(getNearbyTreeTrunks);
+      this.chunkManager.addExtraPlayerObstacleProvider(getNearbyTreeTrunks);
+    }
+
+    // Register scenic stream rocks as extra nearby camera & player colliders when present
+    if (mapId === 'map_01_thien_ha') {
+      const getNearbyStreamRocks = (playerPos: THREE.Vector3, maxDist: number) => {
+        const stream = ScenicStreamSystem.getInstance();
+        if (!stream || !stream.rocksGroup || stream.rocksGroup.children.length === 0) return [];
+        const rocks = stream.rocksGroup.children;
+        const limitSq = Math.min(25, maxDist) ** 2;
+        const nearby: THREE.Object3D[] = [];
+        for (let i = 0; i < rocks.length; i++) {
+          const r = rocks[i];
+          const dx = playerPos.x - r.position.x;
+          const dz = playerPos.z - r.position.z;
+          if (dx * dx + dz * dz < limitSq) {
+            nearby.push(r);
+          }
+        }
+        return nearby;
+      };
+      this.chunkManager.addExtraColliderProvider(getNearbyStreamRocks);
+      this.chunkManager.addExtraPlayerObstacleProvider(getNearbyStreamRocks);
+    }
+
+    return spawn;
+  }
+
+  public getNearbyCollisionObjects(playerPos: THREE.Vector3, maxDist = 55): THREE.Object3D[] {
+    return this.chunkManager.getNearbyCollisionObjects(playerPos, maxDist);
+  }
+
+  public getNearbyPlayerObstacles(playerPos: THREE.Vector3, maxDist = 16): THREE.Object3D[] {
+    return this.chunkManager.getNearbyPlayerObstacles(playerPos, maxDist);
+  }
+
+  public render(dt: number, elapsed: number, targetPos: THREE.Vector3, targetVel?: THREE.Vector3): void {
+    if (!this.isWorldBuilt) return;
+
+    const colliders = this.chunkManager.getNearbyCollisionObjects(targetPos);
+    this.cameraController.update(dt, targetPos, colliders);
+    this.environment.update(this.camera.position, dt, this.chunkManager.maxViewDistance);
+
+    // Unified Chunk Frustum/Distance Culling + Distant Misty Silhouette LOD
+    this.chunkManager.setSilhouetteAppearance(this.environment.getCurrentFogColor());
+    this.chunkManager.update(this.camera, targetPos, dt);
+
+    // Update map-specific shaders, water, streams, clouds, rotating formations
+    this.mapManager.update(dt, elapsed, this.camera.position, targetPos, targetVel, this.chunkManager.maxViewDistance);
+    NatureBuilder.updateClouds(elapsed, this.environment.settings);
+
+    this.rendererManager.render(this.scene, this.camera);
+  }
+
+  public setQualityTier(tier: QualityTier): void {
+    this.rendererManager.setQualityTier(tier);
+    this.chunkManager.setQualityTier(tier);
+
+    const shadowSize = GRAPHICS_PRESETS[tier].shadowMapSize;
+    this.environment.sunLight.shadow.mapSize.set(shadowSize, shadowSize);
+    this.environment.settings.cloudDensity = Math.min(this.environment.settings.cloudDensity, GRAPHICS_PRESETS[tier].cloudDensityMultiplier);
+
+    if (this.mapManager.getCurrentMapId() === 'map_01_thien_ha') {
+      ScenicStreamSystem.getInstance().applyQualityTier(tier);
+    }
+  }
+
+  public dispose(): void {
+    this.mapManager.unloadCurrentMap();
+    this.rendererManager.dispose();
+  }
+}

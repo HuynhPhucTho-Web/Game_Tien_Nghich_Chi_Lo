@@ -1,0 +1,73 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Hồ sơ người dùng (users)
+    // Người dùng chỉ được sửa thông tin của chính mình
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // 2. Dữ liệu nhân vật tu tiên (characters)
+    match /characters/{characterId} {
+      // Cho phép đọc thông tin nhân vật
+      allow read: if true;
+
+      // Chỉ cho phép tạo nhân vật nếu userId trùng với UID đăng nhập
+      allow create: if request.auth != null 
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.name is string
+                    && request.resource.data.name.size() >= 2
+                    && request.resource.data.name.size() <= 20;
+
+      // Chỉ chủ sở hữu mới được cập nhật tiến trình nhân vật của mình và không được đổi userId
+      allow update: if request.auth != null 
+                    && resource.data.userId == request.auth.uid
+                    && (!('userId' in request.resource.data) || request.resource.data.userId == resource.data.userId);
+
+      // Chỉ chủ sở hữu mới được xóa nhân vật
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    // 3. Kênh chat thế giới (world_chat)
+    match /world_chat/{messageId} {
+      // Cho phép đọc tin nhắn công khai (tránh lỗi permission khi chưa đăng nhập)
+      allow read: if true;
+
+      // Người dùng đã đăng nhập mới được gửi tin nhắn mới (giới hạn tối đa 500 ký tự)
+      allow create: if request.auth != null 
+                    && request.resource.data.text is string 
+                    && request.resource.data.text.size() > 0 
+                    && request.resource.data.text.size() <= 500;
+
+      // Không cho phép chỉnh sửa hoặc xóa tin nhắn đã gửi trong chat log
+      allow update, delete: if false;
+    }
+
+    // 4. Thông báo toàn server & Đột phá cảnh giới (announcements)
+    match /announcements/{annId} {
+      // Ai mở game cũng đọc được thông báo hệ thống
+      allow read: if true;
+
+      // Chỉ người chơi đăng nhập mới được phát thông báo đột phá / sự kiện
+      allow create: if request.auth != null 
+                    && request.resource.data.title is string 
+                    && request.resource.data.message is string;
+
+      allow update, delete: if false;
+    }
+
+    // 5. Dữ liệu công khai & Bảng xếp hạng (publicData, leaderboards)
+    match /publicData/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /leaderboards/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}

@@ -1,0 +1,200 @@
+import { NPCDef } from '../data/npcData.js';
+import { QuestSystem } from '../systems/QuestSystem.js';
+import { CultivationSystem } from '../systems/CultivationSystem.js';
+import { InventorySystem } from '../systems/InventorySystem.js';
+import { eventBus } from '../core/EventBus.js';
+
+export class NPCDialogComponent {
+  private modal: HTMLElement;
+  private avatarEl: HTMLElement;
+  private roleEl: HTMLElement;
+  private nameEl: HTMLElement;
+  private textEl: HTMLElement;
+  private cursorEl: HTMLElement | null;
+  private skipHintEl: HTMLElement | null;
+  private contentAreaEl: HTMLElement | null;
+  private choicesWrapEl: HTMLElement;
+
+  private typeTimer: any = null;
+  private fullText: string = '';
+  private isTyping: boolean = false;
+  private currentFinishCallback: (() => void) | null = null;
+
+  constructor(
+    private questSystem: QuestSystem,
+    private cultivation: CultivationSystem,
+    private inventory?: InventorySystem
+  ) {
+    this.modal = document.getElementById('npc-dialog-modal')!;
+    this.avatarEl = document.getElementById('npc-dialog-avatar')!;
+    this.roleEl = document.getElementById('npc-dialog-role')!;
+    this.nameEl = document.getElementById('npc-dialog-name')!;
+    this.textEl = document.getElementById('npc-dialog-text')!;
+    this.cursorEl = document.getElementById('npc-dialog-cursor');
+    this.skipHintEl = document.getElementById('npc-dialog-skip-hint');
+    this.contentAreaEl = document.getElementById('npc-dialog-content-area');
+    this.choicesWrapEl = document.getElementById('npc-dialog-choices')!;
+
+    this.bindEvents();
+  }
+
+  private bindEvents(): void {
+    document.getElementById('btn-close-npc-dialog')?.addEventListener('click', () => {
+      this.close();
+    });
+
+    // Nhấp vào vùng nội dung để hoàn thành nhanh chữ chạy
+    this.contentAreaEl?.addEventListener('click', () => {
+      if (this.isTyping) {
+        this.skipTypewriter();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (this.modal.classList.contains('hidden')) return;
+      if (e.code === 'Space' || e.code === 'KeyE') {
+        if (this.isTyping) {
+          e.preventDefault();
+          this.skipTypewriter();
+        }
+      } else if (e.code === 'Escape') {
+        this.close();
+      }
+    });
+
+    eventBus.on('ui:open_npc_dialog', (npc: NPCDef) => {
+      this.open(npc);
+    });
+  }
+
+  public close(): void {
+    this.stopTypewriter();
+    this.modal.classList.add('hidden');
+  }
+
+  private stopTypewriter(): void {
+    if (this.typeTimer) {
+      clearInterval(this.typeTimer);
+      this.typeTimer = null;
+    }
+    this.isTyping = false;
+  }
+
+  private skipTypewriter(): void {
+    this.stopTypewriter();
+    this.textEl.textContent = this.fullText;
+    if (this.cursorEl) this.cursorEl.style.display = 'none';
+    if (this.skipHintEl) this.skipHintEl.style.display = 'none';
+    this.choicesWrapEl.classList.remove('opacity-40', 'pointer-events-none');
+    if (this.currentFinishCallback) {
+      const cb = this.currentFinishCallback;
+      this.currentFinishCallback = null;
+      cb();
+    }
+  }
+
+  private startTypewriter(text: string, onFinish?: () => void): void {
+    this.stopTypewriter();
+    this.fullText = text;
+    this.isTyping = true;
+    this.currentFinishCallback = onFinish || null;
+    this.textEl.textContent = '';
+
+    if (this.cursorEl) this.cursorEl.style.display = 'inline-block';
+    if (this.skipHintEl) this.skipHintEl.style.display = 'block';
+    this.choicesWrapEl.classList.add('opacity-40', 'pointer-events-none');
+
+    let charIdx = 0;
+    const len = text.length;
+
+    this.typeTimer = setInterval(() => {
+      if (charIdx < len) {
+        this.textEl.textContent += text.charAt(charIdx);
+        charIdx++;
+      } else {
+        this.stopTypewriter();
+        if (this.cursorEl) this.cursorEl.style.display = 'none';
+        if (this.skipHintEl) this.skipHintEl.style.display = 'none';
+        this.choicesWrapEl.classList.remove('opacity-40', 'pointer-events-none');
+        if (this.currentFinishCallback) {
+          const cb = this.currentFinishCallback;
+          this.currentFinishCallback = null;
+          cb();
+        }
+      }
+    }, 20); // 20ms mỗi ký tự: vừa mắt, thanh thoát
+  }
+
+  public open(npc: NPCDef): void {
+    this.avatarEl.textContent = npc.avatar;
+    this.roleEl.textContent = npc.role;
+    this.nameEl.textContent = npc.name;
+    this.choicesWrapEl.innerHTML = '';
+
+    const curQuest = this.questSystem.getCurrentQuest();
+    const isTargetQuest = curQuest && curQuest.type === 'talk' && curQuest.targetNpcId === npc.id;
+
+    // Chuẩn bị các nút lựa chọn
+    if (isTargetQuest) {
+      const qBtn = document.createElement('button');
+      qBtn.className = 'w-full text-left px-3 py-2 rounded-xl bg-gradient-to-r from-amber-600/50 via-yellow-600/30 to-amber-700/40 hover:from-amber-500/70 border border-amber-300 text-amber-100 text-xs font-bold flex flex-col gap-0.5 cursor-pointer transition shadow-md shadow-amber-950/40';
+      
+      const rewardDetail = `+${curQuest.rewardExp} Tu Vi • +${curQuest.rewardComp} Ngộ Đạo${curQuest.rewardStones ? ` • +${curQuest.rewardStones} Linh Thạch` : ''}`;
+      
+      qBtn.innerHTML = `
+        <div class="flex items-center justify-between w-full">
+          <span class="text-amber-200 text-xs sm:text-sm font-semibold truncate">✦ [Cốt Truyện] Hoàn thành: ${curQuest.title}</span>
+          <span class="text-amber-400 font-mono text-[10px] sm:text-xs font-bold ml-1">${rewardDetail}</span>
+        </div>
+        ${curQuest.rewardText ? `<div class="text-[10px] text-amber-300/80 font-normal italic">🎁 ${curQuest.rewardText}</div>` : ''}
+      `;
+      
+      qBtn.addEventListener('click', () => {
+        this.questSystem.checkNpcTalkQuest(npc.id);
+        this.cultivation.gainExp(curQuest.rewardExp, curQuest.rewardComp);
+        if (this.inventory && curQuest.rewardStones) {
+          this.inventory.spiritStones += curQuest.rewardStones;
+          eventBus.emit('inventory:updated');
+        }
+        
+        eventBus.emit('ui:banner', `✨ Hoàn thành [${curQuest.title}]! ${curQuest.rewardText || ''}`);
+        eventBus.emit('chat:system_notice', `[Thiên Đạo] Hoàn thành [${curQuest.title}]: ${rewardDetail}.`);
+        this.close();
+      });
+      this.choicesWrapEl.appendChild(qBtn);
+    }
+
+    // Lựa chọn 1: Luận Đạo Tăng Ngộ Đạo
+    const c1 = document.createElement('button');
+    c1.className = 'w-full text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-purple-400/50 text-purple-200 text-xs font-semibold flex items-center justify-between cursor-pointer transition';
+    c1.innerHTML = `<span>🧘 [Ngộ Đạo] Thỉnh giáo ${npc.name}</span><span class="text-purple-300 font-mono text-[10px]">+25 Ngộ Đạo • +200 Tu Vi</span>`;
+    c1.addEventListener('click', () => {
+      this.cultivation.gainExp(200, 25);
+      this.cultivation.karmaScore += 5;
+      eventBus.emit('ui:banner', `Lĩnh ngộ đạo lý từ ${npc.name}: +25 Ngộ Đạo, +200 Tu Vi!`);
+      this.close();
+    });
+    this.choicesWrapEl.appendChild(c1);
+
+    // Lựa chọn 2: Nhận linh khí gia trì Hộ Thân
+    const c2 = document.createElement('button');
+    c2.className = 'w-full text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-400/50 text-cyan-200 text-xs font-semibold flex items-center justify-between cursor-pointer transition';
+    c2.innerHTML = `<span>🛡️ [Cơ Duyên] Nhận linh khí gia trì</span><span class="text-cyan-300 font-mono text-[10px]">+300 Shield • Đầy HP/MP</span>`;
+    c2.addEventListener('click', () => {
+      this.cultivation.shield = Math.min(this.cultivation.maxShield, this.cultivation.shield + 300);
+      this.cultivation.hp = this.cultivation.maxHp;
+      this.cultivation.mp = this.cultivation.maxMp;
+      this.cultivation.lifespanRemaining = Math.min(this.cultivation.lifespanMax, this.cultivation.lifespanRemaining + 10);
+      this.cultivation.recalculateStats(false);
+      eventBus.emit('ui:banner', `${npc.name} truyền thụ Chân Nguyên: Hồi đầy HP/MP & +300 Hộ Thân!`);
+      this.close();
+    });
+    this.choicesWrapEl.appendChild(c2);
+
+    this.modal.classList.remove('hidden');
+
+    // Chạy hiệu ứng đánh chữ Typewriter
+    const dialogueContent = isTargetQuest && curQuest.dialogText ? curQuest.dialogText : `"${npc.greeting}"`;
+    this.startTypewriter(dialogueContent);
+  }
+}

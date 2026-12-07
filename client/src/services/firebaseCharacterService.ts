@@ -1,0 +1,224 @@
+import { 
+  collection, 
+  doc, 
+  getDocs, 
+  addDoc, 
+  setDoc, 
+  deleteDoc, 
+  query, 
+  where 
+} from 'firebase/firestore';
+import { db, auth } from '../firebase/firebaseConfig.js';
+
+export interface CharacterDef {
+  id?: string;
+  userId: string;
+  name: string;
+  title?: string;
+  faction?: string;
+  spiritualRoot?: string;
+  skinTexture?: string;
+  realmIndex?: number;
+  tuViExp?: number;
+  comprehension?: number;
+  ancientGodStars?: number;
+  spiritStones?: number;
+  lifespanRemaining?: number;
+  lifespanMax?: number;
+  questIndex?: number;
+  questProgress?: number;
+  position?: { x: number; y: number; z: number; yaw: number };
+  cultivation?: any;
+  storyProgress?: any;
+  inventory?: any[];
+  serverId?: string;
+  updatedAt?: number;
+}
+
+export class FirebaseCharacterService {
+  private static instance: FirebaseCharacterService;
+
+  public static getInstance(): FirebaseCharacterService {
+    if (!FirebaseCharacterService.instance) {
+      FirebaseCharacterService.instance = new FirebaseCharacterService();
+    }
+    return FirebaseCharacterService.instance;
+  }
+
+  /**
+   * Lấy danh sách nhân vật của người chơi từ Firestore
+   */
+  public async getCharacters(userId: string): Promise<CharacterDef[]> {
+    if (!userId) return [];
+    try {
+      const q = query(collection(db, 'characters'), where('userId', '==', userId));
+      const snap = await getDocs(q);
+      const list: CharacterDef[] = [];
+      snap.forEach(docSnap => {
+        list.push({ id: docSnap.id, ...(docSnap.data() as CharacterDef) });
+      });
+
+      // Nếu chưa có nhân vật nào trên Firestore, kiểm tra LocalStorage cache
+      if (list.length === 0) {
+        const localCached = localStorage.getItem(`chars_${userId}`);
+        if (localCached) {
+          try {
+            return JSON.parse(localCached);
+          } catch {}
+        }
+      } else {
+        localStorage.setItem(`chars_${userId}`, JSON.stringify(list));
+      }
+
+      return list;
+    } catch (err) {
+      console.warn('⚠️ [Firestore] Không thể tải nhân vật từ Cloud, dùng bộ nhớ máy khách:', err);
+      const localCached = localStorage.getItem(`chars_${userId}`);
+      if (localCached) {
+        try {
+          return JSON.parse(localCached);
+        } catch {}
+      }
+      return [];
+    }
+  }
+
+  /**
+   * Tạo nhân vật mới lưu vào Firestore
+   */
+  public async createCharacter(data: {
+    userId: string;
+    name: string;
+    faction: string;
+    spiritualRoot: string;
+    skinTexture?: string;
+    serverId?: string;
+  }): Promise<{ success: boolean; character?: CharacterDef; error?: string }> {
+    try {
+      const newChar: CharacterDef = {
+        userId: data.userId,
+        name: data.name,
+        title: 'Tán Tu Nhập Thế',
+        faction: data.faction || 'Vô Cực Kiếm Tôn',
+        spiritualRoot: data.spiritualRoot || 'Thiên Linh Căn (Thủy • Lôi)',
+        skinTexture: data.skinTexture || 'texture1',
+        realmIndex: 1, // Ngưng Khí Tầng 1
+        tuViExp: 0,
+        spiritStones: 500, // Quà tân thủ 500 linh thạch
+        ancientGodStars: 0,
+        lifespanRemaining: 100,
+        lifespanMax: 100,
+        questIndex: 0,
+        questProgress: 0,
+        serverId: data.serverId || 's1',
+        inventory: [
+          { id: 'wood_sword', name: 'Mộc Kiếm Tân Thủ', type: 'weapon', count: 1 },
+          { id: 'ling_stone', name: 'Hạ Phẩm Linh Thạch', type: 'currency', count: 100 }
+        ],
+        updatedAt: Date.now()
+      };
+
+      try {
+        const docRef = await addDoc(collection(db, 'characters'), newChar);
+        newChar.id = docRef.id;
+      } catch (fsErr) {
+        // Fallback offline ID cho sinh viên
+        newChar.id = 'char_' + Date.now();
+        console.warn('⚠️ [Firestore] Offline fallback ID:', newChar.id);
+      }
+
+      // Cập nhật local storage cache
+      const chars = await this.getCharacters(data.userId);
+      chars.push(newChar);
+      localStorage.setItem(`chars_${data.userId}`, JSON.stringify(chars));
+
+      return { success: true, character: newChar };
+    } catch (err: any) {
+      return { success: false, error: err.message || 'Không thể tạo nhân vật' };
+    }
+  }
+
+  /**
+   * Cập nhật bộ nhớ đệm máy khách (Local Cache) ngay lập tức
+   */
+  public updateLocalCache(characterId: string, updates: Partial<CharacterDef>): void {
+    try {
+      const savedCharStr = localStorage.getItem('current_active_char');
+      if (savedCharStr) {
+        const char = JSON.parse(savedCharStr);
+        if (char && (!char.id || char.id === characterId)) {
+          const merged = { ...char, ...updates, updatedAt: Date.now() };
+          localStorage.setItem('current_active_char', JSON.stringify(merged));
+          if (merged.userId) {
+            const listStr = localStorage.getItem(`chars_${merged.userId}`);
+            if (listStr) {
+              const list: CharacterDef[] = JSON.parse(listStr);
+              const idx = list.findIndex(c => c.id === characterId);
+              if (idx !== -1) {
+                list[idx] = merged;
+                localStorage.setItem(`chars_${merged.userId}`, JSON.stringify(list));
+              }
+            }
+          }
+        }
+      }
+    } catch {}
+  }
+
+  /**
+   * Tự động lưu tiến trình tu luyện (Tu vi, Linh thạch, Túi đồ, Nhiệm vụ) lên Firestore
+   */
+  private saveTimeout: any = null;
+  public saveProgressDebounced(characterId: string, updates: Partial<CharacterDef>): void {
+    this.updateLocalCache(characterId, updates);
+    if (this.saveTimeout) clearTimeout(this.saveTimeout);
+    this.saveTimeout = setTimeout(async () => {
+      await this.saveProgressImmediate(characterId, updates);
+    }, 1500);
+  }
+
+  /**
+   * Lưu tức thời lên Firestore (dùng khi hoàn thành nhiệm vụ, đột phá, hoặc trước khi thoát trang)
+   */
+  public async saveProgressImmediate(characterId: string, updates: Partial<CharacterDef>): Promise<void> {
+    this.updateLocalCache(characterId, updates);
+    if (!characterId) return;
+
+    // Chỉ thực hiện ghi lên Firestore Cloud nếu người dùng ĐÃ ĐĂNG NHẬP Firebase Auth
+    // và UID trùng khớp với tài khoản
+    if (!auth.currentUser) {
+      return;
+    }
+
+    if (updates.userId && updates.userId !== auth.currentUser.uid) {
+      return;
+    }
+
+    try {
+      const ref = doc(db, 'characters', characterId);
+      await setDoc(ref, { ...updates, updatedAt: Date.now() }, { merge: true });
+      console.log(`💾 [Firebase] Đã đồng bộ tiến trình nhân vật [${characterId}] lên Firestore Cloud!`);
+    } catch (e: any) {
+      if (e?.code !== 'permission-denied') {
+        console.warn('⚠️ [Firebase] Lưu tiến trình nhân vật (đã lưu cache nội bộ):', e?.message || e);
+      }
+    }
+  }
+
+  /**
+   * Xóa nhân vật
+   */
+  public async deleteCharacter(characterId: string, userId: string): Promise<boolean> {
+    try {
+      await deleteDoc(doc(db, 'characters', characterId));
+      const chars = await this.getCharacters(userId);
+      const filtered = chars.filter(c => c.id !== characterId);
+      localStorage.setItem(`chars_${userId}`, JSON.stringify(filtered));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+export const firebaseCharacter = FirebaseCharacterService.getInstance();

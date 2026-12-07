@@ -1,0 +1,177 @@
+import { eventBus } from '../core/EventBus.js';
+import { CultivationSystem } from '../systems/CultivationSystem.js';
+
+export class HUDComponent {
+  private playerNameEl: HTMLElement;
+  private levelEl: HTMLElement | null;
+  private flightPillEl: HTMLElement;
+  private hpFillEl: HTMLElement;
+  private hpTextEl: HTMLElement;
+  private mpFillEl: HTMLElement;
+  private mpTextEl: HTMLElement;
+  private tuViFillEl: HTMLElement;
+  private tuViTextEl: HTMLElement;
+  private realmBadgeEl: HTMLElement;
+  private breakthroughBtn: HTMLElement;
+
+  constructor(private cultivation: CultivationSystem) {
+    this.playerNameEl = document.getElementById('hud-player-name')!;
+    this.levelEl = document.getElementById('hud-player-level');
+    this.flightPillEl = document.getElementById('hud-flight-pill')!;
+    this.hpFillEl = document.getElementById('hp-bar-fill')!;
+    this.hpTextEl = document.getElementById('hp-bar-text')!;
+    this.mpFillEl = document.getElementById('mp-bar-fill')!;
+    this.mpTextEl = document.getElementById('mp-bar-text')!;
+    this.tuViFillEl = document.getElementById('tuvi-bar-fill')!;
+    this.tuViTextEl = document.getElementById('tuvi-bar-text')!;
+    this.realmBadgeEl = document.getElementById('hud-realm-badge')!;
+    this.breakthroughBtn = document.getElementById('btn-breakthrough-hud')!;
+
+    // Khôi phục tên đạo hiệu đã lưu
+    const savedName = localStorage.getItem('player_name');
+    if (savedName) this.setPlayerName(savedName);
+
+    this.bindEvents();
+    this.update();
+  }
+
+  private bindEvents(): void {
+    eventBus.on('player:rename', (name: string) => {
+      if (name) this.setPlayerName(name);
+    });
+
+    eventBus.on('game:character_selected', (char: any) => {
+      if (char && char.name) this.setPlayerName(char.name);
+      this.update();
+    });
+
+    eventBus.on('game:entered_world', (data: any) => {
+      if (data?.character?.name) this.setPlayerName(data.character.name);
+      this.update();
+    });
+
+    document.getElementById('btn-open-gdd')?.addEventListener('click', () => {
+      eventBus.emit('ui:toggle_gdd_modal');
+    });
+
+    document.getElementById('btn-open-bag-hud')?.addEventListener('click', () => {
+      eventBus.emit('ui:toggle_inventory');
+    });
+
+    document.getElementById('btn-toggle-sit-hud')?.addEventListener('click', () => {
+      eventBus.emit('player:toggle_sit');
+    });
+
+    document.getElementById('btn-scenic-stream')?.addEventListener('click', () => {
+      eventBus.emit('player:toggle_scenic_stream');
+    });
+
+    this.breakthroughBtn?.addEventListener('click', () => {
+      eventBus.emit('player:breakthrough');
+    });
+
+    document.getElementById('btn-rename-avatar')?.addEventListener('click', () => {
+      eventBus.emit('ui:open_rename_modal');
+    });
+    this.playerNameEl?.addEventListener('click', () => {
+      eventBus.emit('ui:open_rename_modal');
+    });
+
+    document.getElementById('btn-toggle-hud')?.addEventListener('click', () => {
+      eventBus.emit('ui:toggle_hud_visibility');
+    });
+
+    document.getElementById('btn-welfare')?.addEventListener('click', () => {
+      const banner = document.getElementById('center-banner');
+      const bannerText = document.getElementById('center-banner-text');
+      if (banner && bannerText) {
+        bannerText.textContent = '🎁 Đã nhận Điểm Danh Phúc Lợi Ngày: +100 Linh Thạch!';
+        banner.classList.remove('opacity-0', '-translate-y-2');
+        banner.classList.add('opacity-100', 'translate-y-0');
+        setTimeout(() => {
+          banner.classList.remove('opacity-100', 'translate-y-0');
+          banner.classList.add('opacity-0', '-translate-y-2');
+        }, 2500);
+      }
+    });
+
+    document.getElementById('btn-events')?.addEventListener('click', () => {
+      eventBus.emit('ui:toggle_gdd_modal');
+    });
+
+    this.flightPillEl?.addEventListener('click', () => {
+      eventBus.emit('player:toggle_flight');
+    });
+  }
+
+  public updateFlightPill(isFlying: boolean, isSitting = false, canFly = true): void {
+    if (!this.flightPillEl) return;
+    if (isSitting) {
+      this.flightPillEl.textContent = 'Tọa Thiền [X]';
+      this.flightPillEl.className = 'text-[9px] px-2 py-0.5 rounded-full bg-emerald-950/35 backdrop-blur-sm border border-[#10b981]/65 text-emerald-100 font-bold shadow';
+      this.flightPillEl.title = 'Nhấn [X] hoặc di chuyển để đứng dậy';
+    } else if (!canFly) {
+      this.flightPillEl.textContent = '🔒 Bộ hành [F]';
+      this.flightPillEl.className = 'text-[9px] px-2 py-0.5 rounded-full bg-slate-900/25 backdrop-blur-sm border border-white/25 text-slate-200 font-semibold shadow cursor-pointer hover:border-amber-400/50';
+      this.flightPillEl.title = 'Chưa nhận kiếm & học bay (Cần hoàn thành Khảo Hạch Nhập Môn hoặc đạt Tầng 3)';
+    } else if (isFlying) {
+      this.flightPillEl.textContent = 'Ngự Kiếm [F]';
+      this.flightPillEl.className = 'text-[9px] px-2 py-0.5 rounded-full bg-sky-950/35 backdrop-blur-sm border border-[#38bdf8]/70 text-sky-100 font-bold shadow animate-pulse cursor-pointer';
+      this.flightPillEl.title = 'Nhấn [F] để thu kiếm bộ hành';
+    } else {
+      this.flightPillEl.textContent = 'Bậc hành: [F]';
+      this.flightPillEl.className = 'text-[9px] px-2 py-0.5 rounded-full bg-slate-900/25 backdrop-blur-sm border border-[#38bdf8]/55 text-sky-100 font-semibold shadow hover:brightness-125 cursor-pointer';
+      this.flightPillEl.title = 'Nhấn [F] để Ngự Kiếm Phi Hành';
+    }
+  }
+
+  public setPlayerName(name: string): void {
+    if (!name) return;
+    if (this.playerNameEl) this.playerNameEl.textContent = name;
+    localStorage.setItem('player_name', name);
+  }
+
+  public update(): void {
+    const curRealm = this.cultivation.getCurrentRealm();
+    const hpPct = `${Math.min(100, Math.round((this.cultivation.hp / Math.max(1, this.cultivation.maxHp)) * 100))}%`;
+    const mpPct = `${Math.min(100, Math.round((this.cultivation.mp / Math.max(1, this.cultivation.maxMp)) * 100))}%`;
+    const tuViPct = `${Math.min(100, Math.round((this.cultivation.tuViExp / Math.max(1, curRealm.expReq)) * 100))}%`;
+
+    const hpStr = `${Math.round(this.cultivation.hp)}/${this.cultivation.maxHp}`;
+    const mpStr = `${Math.round(this.cultivation.mp)}/${this.cultivation.maxMp}`;
+    const tuViStr = `${Math.floor(this.cultivation.tuViExp)}/${curRealm.expReq}`;
+    const realmStr = `${curRealm.name} • ${curRealm.stage}`;
+
+    // Cập nhật Cấp độ hiển thị theo Cảnh giới (không hardcode Lv.99)
+    if (this.levelEl) {
+      const rIdx = this.cultivation.realmIndex;
+      let level = 1;
+      if (rIdx === 0) level = 3;
+      else if (rIdx === 1) level = 15;
+      else level = Math.min(100, 15 + (rIdx - 1) * 12);
+      const levelStr = `Lv.${level}`;
+      if (this.levelEl.textContent !== levelStr) this.levelEl.textContent = levelStr;
+    }
+
+    if (this.hpFillEl && this.hpFillEl.style.width !== hpPct) this.hpFillEl.style.width = hpPct;
+    if (this.hpTextEl && this.hpTextEl.textContent !== hpStr) this.hpTextEl.textContent = hpStr;
+
+    if (this.mpFillEl && this.mpFillEl.style.width !== mpPct) this.mpFillEl.style.width = mpPct;
+    if (this.mpTextEl && this.mpTextEl.textContent !== mpStr) this.mpTextEl.textContent = mpStr;
+
+    if (this.tuViFillEl && this.tuViFillEl.style.width !== tuViPct) this.tuViFillEl.style.width = tuViPct;
+    if (this.tuViTextEl && this.tuViTextEl.textContent !== tuViStr) this.tuViTextEl.textContent = tuViStr;
+
+    if (this.realmBadgeEl && this.realmBadgeEl.textContent !== realmStr) this.realmBadgeEl.textContent = realmStr;
+
+    if (this.breakthroughBtn) {
+      const isReady = this.cultivation.breakthroughReady;
+      const isHidden = this.breakthroughBtn.classList.contains('hidden');
+      if (isReady && isHidden) {
+        this.breakthroughBtn.classList.remove('hidden');
+      } else if (!isReady && !isHidden) {
+        this.breakthroughBtn.classList.add('hidden');
+      }
+    }
+  }
+}

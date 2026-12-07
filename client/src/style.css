@@ -1,0 +1,498 @@
+@import "tailwindcss";
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Philosopher:ital,wght@0,700;1,700&display=swap');
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d1217;
+  font-family: 'Inter', sans-serif;
+  color: #fffbeb;
+}
+
+.font-xianxia {
+  font-family: 'Philosopher', serif;
+}
+
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+
+canvas#webgl-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Lớp nhãn tên & sát thương nổi 3D */
+#world-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  overflow: hidden;
+}
+
+.entity-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  transform: translate3d(-9999px, -9999px, 0);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.dmg-float {
+  position: absolute;
+  font-weight: 800;
+  font-family: 'Philosopher', serif;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 12px rgba(251, 191, 36, 0.85);
+  pointer-events: none;
+  animation: floatUpDmg 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes floatUpDmg {
+  0%   { opacity: 0; transform: translate(-50%, 0) scale(0.6); }
+  18%  { opacity: 1; transform: translate(-50%, -16px) scale(1.18); }
+  100% { opacity: 0; transform: translate(-50%, -56px) scale(0.92); }
+}
+
+/* ========================================================================= */
+/* XIANXIA MMORPG DESIGN SYSTEM (DARK JADE & ANTIQUE GOLD)                   */
+/* ========================================================================= */
+
+:root {
+  --xx-gold-light: #fbe3a1;
+  --xx-gold-main: #d4a94e;
+  --xx-gold-dark: #8c6721;
+  --xx-gold-border: rgba(212, 169, 78, 0.45);
+  --xx-jade-dark: #09131a;
+  --xx-panel-bg: rgba(10, 15, 22, 0.16);
+  --xx-panel-border: 1px solid rgba(255, 255, 255, 0.16);
+  --xx-panel-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+
+/* Hộp giao diện cổ trang trong suốt thoáng nhẹ */
+.xx-panel {
+  background: var(--xx-panel-bg);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: var(--xx-panel-border);
+  box-shadow: var(--xx-panel-shadow);
+  position: relative;
+}
+
+/* Viền đồng cổ chạm khắc */
+.antique-gold-border {
+  border: 1.5px solid var(--xx-gold-main);
+  box-shadow: 0 0 10px rgba(212, 169, 78, 0.28), inset 0 0 6px rgba(212, 169, 78, 0.15);
+}
+
+/* Khung viền đôi cổ kính */
+.xx-double-border {
+  position: relative;
+  border: 1.5px solid #d4a94e;
+}
+.xx-double-border::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid rgba(251, 227, 161, 0.35);
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+/* Nút bấm phong cách Tiên Hiệp trong suốt */
+.xx-btn {
+  background: rgba(15, 23, 34, 0.24);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid rgba(212, 169, 78, 0.45);
+  color: #fffbeb;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.xx-btn:hover {
+  background: rgba(212, 169, 78, 0.22);
+  border-color: #fbe3a1;
+  color: #fffdf5;
+  box-shadow: 0 0 10px rgba(212, 169, 78, 0.35);
+}
+.xx-btn:active {
+  transform: scale(0.96);
+}
+
+/* Cụm capsule thanh menu trên trong suốt */
+.xx-menu-pill {
+  background: rgba(15, 23, 34, 0.24);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: all 0.18s ease;
+}
+.xx-menu-pill:hover {
+  background: rgba(212, 169, 78, 0.2);
+  border-color: #fbe3a1;
+  box-shadow: 0 0 10px rgba(212, 169, 78, 0.35);
+}
+
+/* ========================================================================= */
+/* THANH HP, MP, TU VI TRONG SUỐT (BỎ NỀN ĐEN ĐẶC)                         */
+/* ========================================================================= */
+
+.xx-bar-track {
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+  transform: skewX(-12deg);
+}
+
+.xx-bar-inner {
+  transform: skewX(12deg);
+}
+
+/* HP Ruby Sẫm */
+.xx-hp-fill {
+  background: linear-gradient(90deg, rgba(185, 28, 28, 0.92) 0%, rgba(239, 68, 68, 0.95) 65%, rgba(248, 113, 113, 0.98) 100%);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
+}
+
+/* MP Xanh Ngọc Sẫm */
+.xx-mp-fill {
+  background: linear-gradient(90deg, rgba(2, 132, 199, 0.9) 0%, rgba(14, 165, 233, 0.94) 65%, rgba(125, 211, 252, 0.98) 100%);
+  box-shadow: 0 0 8px rgba(14, 165, 233, 0.5);
+}
+
+/* Tu Vi Vàng Kim */
+.xx-tuvi-fill {
+  background: linear-gradient(90deg, rgba(217, 119, 6, 0.9) 0%, rgba(234, 179, 8, 0.94) 65%, rgba(254, 240, 138, 0.98) 100%);
+  box-shadow: 0 0 8px rgba(234, 179, 8, 0.55);
+}
+
+/* Icon đầu thanh chỉ số */
+.xx-bar-icon-badge {
+  position: absolute;
+  left: -3px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(15, 23, 34, 0.35);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+/* ========================================================================= */
+/* CỤM KỸ NĂNG VÀ PHÁP BẢO CỔ TRANG                                         */
+/* ========================================================================= */
+
+/* Nút đánh thường lớn trung tâm (thu gọn & trong suốt) */
+.xx-main-attack-btn {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 34, 0.28);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 2px solid rgba(212, 169, 78, 0.8);
+  box-shadow: 0 0 14px rgba(212, 169, 78, 0.35);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.xx-main-attack-btn::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 9999px;
+  border: 1px dashed rgba(251, 227, 161, 0.45);
+  pointer-events: none;
+}
+.xx-main-attack-btn:hover {
+  border-color: #fbe3a1;
+  background: rgba(212, 169, 78, 0.2);
+  box-shadow: 0 0 20px rgba(245, 158, 11, 0.65);
+  transform: scale(1.04);
+}
+.xx-main-attack-btn:active {
+  transform: scale(0.93);
+}
+
+/* Nút Pháp Bảo Hoa Sen Hoàng Kim */
+.xx-phap-bao-btn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: rgba(24, 18, 10, 0.28);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1.8px solid rgba(245, 158, 11, 0.8);
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.xx-phap-bao-btn:hover {
+  border-color: #fef08a;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.7);
+  transform: scale(1.06);
+}
+.xx-phap-bao-btn:active {
+  transform: scale(0.94);
+}
+
+/* Nút kỹ năng tròn cổ trang */
+.xx-sub-skill-btn {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 34, 0.26);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1.6px solid rgba(197, 160, 89, 0.75);
+  box-shadow: 0 0 8px rgba(197, 160, 89, 0.25);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.xx-sub-skill-btn::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 9999px;
+  border: 1px solid rgba(251, 227, 161, 0.25);
+  pointer-events: none;
+}
+.xx-sub-skill-btn:hover {
+  border-color: #fbe3a1;
+  box-shadow: 0 0 14px rgba(212, 169, 78, 0.5);
+  transform: scale(1.05);
+}
+.xx-sub-skill-btn:active {
+  transform: scale(0.93);
+}
+
+/* Nút Né và Tương Tác */
+.xx-action-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 34, 0.26);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1.5px solid rgba(197, 160, 89, 0.7);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+.xx-action-btn:hover {
+  border-color: #fbe3a1;
+  box-shadow: 0 0 12px rgba(212, 169, 78, 0.5);
+  transform: scale(1.05);
+}
+.xx-action-btn:active {
+  transform: scale(0.93);
+}
+
+/* Nút hình thoi "Hạ" */
+.xx-rhombus-btn {
+  position: relative;
+  width: 30px;
+  height: 40px;
+  background: rgba(15, 23, 34, 0.28);
+  backdrop-filter: blur(4px);
+  border: 1.5px solid rgba(197, 160, 89, 0.7);
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.xx-rhombus-btn:hover {
+  border-color: #fbe3a1;
+  filter: brightness(1.2);
+  transform: scale(1.05);
+}
+.xx-rhombus-btn:active {
+  transform: scale(0.93);
+}
+
+/* Nút tính năng tròn (Phúc Lợi, Sự Kiện) */
+.xx-feature-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 34, 0.26);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1.5px solid rgba(212, 169, 78, 0.75);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+.xx-feature-btn:hover {
+  border-color: #fbe3a1;
+  box-shadow: 0 0 16px rgba(212, 169, 78, 0.6);
+  transform: scale(1.06);
+}
+.xx-feature-btn:active {
+  transform: scale(0.94);
+}
+
+/* Lớp phủ Cooldown */
+.skill-cd-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 12, 20, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+  color: #fef08a;
+  opacity: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  z-index: 20;
+}
+
+/* ========================================================================= */
+/* CÁC THÀNH PHẦN CỔ TRANG KHÁC: MINIMAP, CHAT, QUEST TABS                   */
+/* ========================================================================= */
+
+/* Tab Nhiệm Vụ */
+.xx-quest-tab {
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  border-top-left-radius: 6px;
+  border-top-right-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.xx-quest-tab.active {
+  background: rgba(180, 83, 9, 0.55);
+  border: 1px solid rgba(212, 169, 78, 0.8);
+  border-bottom: none;
+  color: #fffdf5;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+.xx-quest-tab:not(.active) {
+  background: rgba(15, 23, 34, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom: none;
+  color: #f1e6cc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+.xx-quest-tab:not(.active):hover {
+  color: #fffbeb;
+  background: rgba(30, 41, 59, 0.35);
+}
+
+/* Tab Chat */
+.xx-chat-tab {
+  padding: 2px 7px;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s;
+  backdrop-filter: blur(3px);
+}
+.xx-chat-tab.active {
+  background: rgba(146, 64, 14, 0.6);
+  border: 1px solid rgba(212, 169, 78, 0.8);
+  color: #fffdf5;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+.xx-chat-tab:not(.active) {
+  background: rgba(15, 23, 34, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f1e6cc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+.xx-chat-tab:not(.active):hover {
+  color: #fffbeb;
+  background: rgba(30, 41, 59, 0.35);
+}
+
+/* Huy hiệu cấp độ Lv mây vàng */
+.xx-cloud-badge {
+  background: rgba(15, 23, 34, 0.45);
+  backdrop-filter: blur(3px);
+  border: 1px solid rgba(212, 169, 78, 0.8);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+/* Modal dark box */
+.mmorpg-dark-box {
+  background: linear-gradient(180deg, rgba(16, 21, 28, 0.96) 0%, rgba(9, 12, 18, 0.98) 100%);
+  border: 1.5px solid rgba(212, 169, 78, 0.55);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.85), inset 0 0 16px rgba(0, 0, 0, 0.6);
+}
+
+.gold-rim {
+  border: 2px solid #d4a94e;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), inset 0 0 8px rgba(255, 236, 179, 0.35);
+}
+
+/* Thanh cuộn mảnh tối giản */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 169, 78, 0.5);
+  border-radius: 9999px;
+}
