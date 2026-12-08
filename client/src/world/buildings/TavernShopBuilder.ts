@@ -11,11 +11,11 @@ export interface TavernShopConfig {
 
 // Đặt tại bãi cỏ Đông Bắc đảo Trung Tâm, mặt tiền hướng vào Quảng Trường Tụ Linh
 export const TAVERN_SHOP_CFG: TavernShopConfig = {
-  x: 16.8,
+  x: 14.5,
   y: 0.28,
-  z: -8.5,
-  rotY: Math.atan2(-16.8, 8.5),
-  scale: 1.05,
+  z: -7.5,
+  rotY: Math.atan2(-14.5, 7.5),
+  scale: 0.79,
 };
 
 const EPS = 0.004;
@@ -972,7 +972,13 @@ export class TavernShopBuilder {
     const sin = Math.sin(cfg.rotY);
     const lx = (dx * cos - dz * sin) / cfg.scale;
     const lz = (dx * sin + dz * cos) / cfg.scale;
-    return Math.abs(lx) <= 3.5 && lz >= -2.7 && lz <= 2.6 && playerPos.y >= cfg.y + 0.5 * cfg.scale;
+    return (
+      Math.abs(lx) <= 3.5 &&
+      lz >= -2.7 &&
+      lz <= 2.6 &&
+      playerPos.y >= cfg.y + 0.5 * cfg.scale &&
+      playerPos.y <= cfg.y + 5.2 * cfg.scale
+    );
   }
 
   public static update(dt: number, elapsed: number, playerPos?: THREE.Vector3): void {

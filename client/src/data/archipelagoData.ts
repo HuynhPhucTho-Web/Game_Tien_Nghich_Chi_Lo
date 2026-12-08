@@ -81,23 +81,22 @@ export interface MonsterDef {
 
 // 18 Hòn đảo bay: 9 Đại đảo có công trình + 4 Đảo phù không bí cảnh + 5 Đảo núi đá tự nhiên hoang sơ
 export const ISLANDS: IslandDef[] = [
-  // 1. Quảng Trường Tụ Linh (Trung tâm - Bán kính 24m chia đều 6 lối lục giác hoàn hảo 60 độ)
-  { id: 'center', name: 'Quảng Trường Tụ Linh', desc: 'Trung tâm hội tụ linh khí, Lư Hương Đồng & Song Đình Nghênh Khách', x: 0, z: 0, r: 24.0, y: 0.0, depth: 26, paved: false, teleX: 0, teleZ: 8, seed: 1.1, asymX: 1.05, asymZ: 1.05, rot: 0.0 },
-  // 2. Thiên Hà Đại Điện (Phía Bắc - Bắc 0° - r=41.0 để bờ đảo gọn gàng, tạo khoảng cách cầu dài & khớp lối đi)
-  // 2. Thiên Hà Đại Điện (Phía Bắc - Bắc 0° - mở rộng đảo r=52 để dãy núi hùng vĩ ôm quanh phía Bắc & Đông thành)
-  { id: 'northPalace', name: 'Thiên Hà Đại Điện', desc: 'Quần Thể Đại Điện Cổ 3 tầng nền, 4 Tháp Lầu Canh & Chính Điện', x: 0, z: -98.0, r: 52.0, y: 7.5, depth: 36, paved: false, teleX: 0, teleZ: -50, seed: 2.3, asymX: 1.08, asymZ: 1.0, rot: -0.15 },
+  // 1. Quảng Trường Tụ Linh (Trung tâm - thu gọn vừa ôm quảng trường & Tửu Quán)
+  { id: 'center', name: 'Quảng Trường Tụ Linh', desc: 'Trung tâm hội tụ linh khí, Lư Hương Đồng & Tửu Quán Cổ Trang', x: 0, z: 0, r: 22.0, y: 0.0, depth: 18, paved: false, teleX: 0, teleZ: 8, seed: 1.1, asymX: 1.05, asymZ: 1.05, rot: 0.0 },
+  // 2. Thiên Hà Đại Điện (Phía Bắc - thu gọn r=39.0 vừa ôm 4 Tháp Canh & dãy núi sau điện)
+  { id: 'northPalace', name: 'Thiên Hà Đại Điện', desc: 'Quần Thể Đại Điện Cổ 3 tầng nền, 4 Tháp Lầu Canh & Chính Điện', x: 0, z: -98.0, r: 39.0, y: 7.5, depth: 24, paved: false, teleX: 0, teleZ: -64, seed: 2.3, asymX: 1.08, asymZ: 1.0, rot: -0.15 },
   // 3. Tàng Kinh Các & Chung Cổ Lầu (Đông Bắc 60°)
-  { id: 'eastPagoda', name: 'Tàng Kinh Các', desc: 'Bảo Tháp Bát Giác 5 tầng, Tháp Chuông, Tháp Trống & Thư Đình', x: 58.0, z: -34.0, r: 25.0, y: 4.5, depth: 28, paved: false, teleX: 46, teleZ: -26, seed: 3.7, asymX: 0.95, asymZ: 1.05, rot: 0.45 },
-  // 4. Đan Đỉnh Điện & Linh Dược Viên (Tây Bắc 300° - mở rộng đảo chứa ngọn núi liền khối)
-  { id: 'westAlchemy', name: 'Đan Đỉnh Điện', desc: 'Luyện Đan Các, Thần Đỉnh Linh Hỏa, Dược Khố & Ruộng Linh Thảo', x: -62.5, z: -32.5, r: 29.5, y: 3.6, depth: 30, paved: false, teleX: -52.0, teleZ: -26.5, seed: 4.9, asymX: 1.05, asymZ: 0.95, rot: -0.35 },
+  { id: 'eastPagoda', name: 'Tàng Kinh Các', desc: 'Bảo Tháp Bát Giác 5 tầng, Tháp Chuông, Tháp Trống & Thư Đình', x: 58.0, z: -34.0, r: 18.5, y: 4.5, depth: 20, paved: false, teleX: 49, teleZ: -28, seed: 3.7, asymX: 0.95, asymZ: 1.05, rot: 0.45 },
+  // 4. Đan Đỉnh Điện & Linh Dược Viên (Tây Bắc 300° - vừa ôm Đan Đỉnh Điện & núi liền khối)
+  { id: 'westAlchemy', name: 'Đan Đỉnh Điện', desc: 'Luyện Đan Các, Thần Đỉnh Linh Hỏa, Dược Khố & Ruộng Linh Thảo', x: -62.5, z: -32.5, r: 22.0, y: 3.6, depth: 20, paved: false, teleX: -54.0, teleZ: -27.5, seed: 4.9, asymX: 1.05, asymZ: 0.95, rot: -0.35 },
   // 5. Chú Kiếm Phong & Lôi Đài Tỷ Võ (Đông Nam 120°)
-  { id: 'southEastSword', name: 'Chú Kiếm Phong', desc: 'Tàng Kiếm Các, Tượng Cự Kiếm Cổ Đại & Lôi Đài Bát Giác Tỷ Võ', x: 58.0, z: 34.0, r: 20.0, y: 1.8, depth: 28, paved: true, teleX: 46, teleZ: 26, seed: 6.1, asymX: 1.05, asymZ: 0.95, rot: 0.52 },
-  // 6. Vọng Nguyệt Thủy Tạ & Đào Hoa Đảo (Tây Nam 240° - Nới xa trung tâm cho cầu thoải dài)
-  { id: 'southWestPeach', name: 'Đào Hoa Thủy Tạ', desc: 'Vọng Nguyệt Lâu ven hồ ngọc, Cầu Gỗ chữ Z & Rừng Đào Hoa rơi', x: -60.5, z: 35.0, r: 21.0, y: -2.0, depth: 26, paved: false, teleX: -50, teleZ: 29, seed: 7.4, asymX: 0.94, asymZ: 1.05, rot: -0.4 },
-  // 7. Trích Tinh Đài (Tây Bắc Phù Không trên cao vượt mây - nới xa để cầu thoải mượt)
-  { id: 'northWestStar', name: 'Trích Tinh Đài', desc: 'Quan Tinh Lâu cao tầng trên mây, Lục Trụ Phù Văn & Tinh Tú Trận', x: -112.0, z: -90.0, r: 16.0, y: 13.8, depth: 26, paved: false, teleX: -107.0, teleZ: -85.0, seed: 8.8, asymX: 1.05, asymZ: 0.95, rot: 0.3 },
+  { id: 'southEastSword', name: 'Chú Kiếm Phong', desc: 'Tàng Kiếm Các, Tượng Cự Kiếm Cổ Đại & Lôi Đài Bát Giác Tỷ Võ', x: 58.0, z: 34.0, r: 14.5, y: 1.8, depth: 18, paved: true, teleX: 49, teleZ: 28, seed: 6.1, asymX: 1.05, asymZ: 0.95, rot: 0.52 },
+  // 6. Vọng Nguyệt Thủy Tạ & Đào Hoa Đảo (Tây Nam 240° - vừa ôm Trà Đình Thủy Tạ & hồ ngọc)
+  { id: 'southWestPeach', name: 'Đào Hoa Thủy Tạ', desc: 'Vọng Nguyệt Lâu ven hồ ngọc, Cầu Gỗ chữ Z & Rừng Đào Hoa rơi', x: -60.5, z: 35.0, r: 16.5, y: -2.0, depth: 18, paved: false, teleX: -52, teleZ: 30, seed: 7.4, asymX: 0.94, asymZ: 1.05, rot: -0.4 },
+  // 7. Trích Tinh Đài (Tây Bắc Phù Không trên cao vượt mây - vừa ôm Tế Đàn Linh Thạch)
+  { id: 'northWestStar', name: 'Trích Tinh Đài', desc: 'Quan Tinh Lâu cao tầng trên mây, Lục Trụ Phù Văn & Tinh Tú Trận', x: -112.0, z: -90.0, r: 11.5, y: 13.8, depth: 16, paved: false, teleX: -108.0, teleZ: -86.0, seed: 8.8, asymX: 1.05, asymZ: 0.95, rot: 0.3 },
   // 8. Sơn Môn Nghịch Tiên Sơn Môn (Phía Nam 180° - Cổng chính vào Tiên Môn)
-  { id: 'southGate', name: 'Nghịch Tiên Sơn Môn', desc: 'Cổ Đảo Vân Sơn • Tam Giới Chi Môn, Sân Thái Cực & Song Tuần Sơn Các', x: 0, z: 68.0, r: 20.0, y: -3.5, depth: 24, paved: true, teleX: 0, teleZ: 74, seed: 10.2, asymX: 1.10, asymZ: 0.90, rot: 0.08 }
+  { id: 'southGate', name: 'Nghịch Tiên Sơn Môn', desc: 'Cổ Đảo Vân Sơn • Tam Giới Chi Môn, Sân Thái Cực & Song Tuần Sơn Các', x: 0, z: 68.0, r: 15.0, y: -3.5, depth: 17, paved: true, teleX: 0, teleZ: 72, seed: 10.2, asymX: 1.10, asymZ: 0.90, rot: 0.08 }
 ];
 
 // Hàm toán học tính bán kính biên dạng hữu cơ bất quy tắc (khai báo trước BRIDGES để khóa đầu cầu đúng mép đảo)
@@ -116,7 +115,7 @@ export function getIslandOrganicRadius(isl: IslandDef, angle: number): number {
     + 0.018 * Math.sin(a * 11.0 + s * 1.3);
   let rad = isl.r * ellip * lobe;
   if (isl.id === 'center') {
-    rad = Math.max(24.5, rad);
+    rad = Math.max(22.0, rad);
   }
   return rad;
 }
@@ -143,14 +142,14 @@ const _sg = islById('southGate');
 const [b1x1, b1z1] = rimToward(_c, _np.x, _np.z);
 const [b1x2, b1z2] = rimToward(_np, _c.x, _c.z);
 
-const npEastDz = -52.0 - _np.z;
-let b2x1Est = 34.0;
+const npEastDz = -63.0 - _np.z;
+let b2x1Est = 24.0;
 for (let iter = 0; iter < 3; iter++) {
   const npEastR = getIslandOrganicRadius(_np, Math.atan2(npEastDz, b2x1Est)) - 0.10;
-  b2x1Est = Math.sqrt(Math.max(100, npEastR * npEastR - npEastDz * npEastDz));
+  b2x1Est = Math.sqrt(Math.max(64, npEastR * npEastR - npEastDz * npEastDz));
 }
 const b2x1 = Math.round(b2x1Est * 100) / 100;
-const b2z1 = -52.0;
+const b2z1 = -63.0;
 const [b2x2, b2z2] = rimToward(_ep, b2x1, b2z1);
 
 const [b3x1, b3z1] = rimToward(_c, _se.x, _se.z);
@@ -160,8 +159,7 @@ const [b4x1, b4z1] = rimToward(_c, _sw.x, _sw.z);
 const [b4x2, b4z2] = rimToward(_sw, _c.x, _c.z);
 
 const [b5x1, b5z1] = rimToward(_c, _sg.x, _sg.z);
-const b5x2 = 0;
-const b5z2 = Math.round((_sg.z - 14.96) * 100) / 100;
+const [b5x2, b5z2] = rimToward(_sg, _c.x, _c.z);
 
 const [b6x1, b6z1] = rimToward(_wa, _nw.x, _nw.z);
 const [b6x2, b6z2] = rimToward(_nw, _wa.x, _wa.z);
@@ -169,25 +167,25 @@ const [b6x2, b6z2] = rimToward(_nw, _wa.x, _wa.z);
 // 7 Cầu đá vòm cổ kính: khóa đầu cầu đúng mép đảo theo biên dạng hữu cơ, độ vòm êm ái giúp camera không giật khi lên xuống
 export const BRIDGES: BridgeDef[] = [
   // Cầu 1: Trung tâm <-> Thiên Hà Đại Điện (Bắc)
-  { x1: b1x1, z1: b1z1, y1: 0.42, x2: b1x2, z2: b1z2, y2: 7.90, halfWidth: 3.4, archHeight: 1.15, isStairs: true, hasTorii: false },
+  { x1: b1x1, z1: b1z1, y1: 0.42, x2: b1x2, z2: b1z2, y2: 7.90, halfWidth: 2.55, archHeight: 1.0, isStairs: true, hasTorii: false },
   // Cầu 2: Thiên Hà Đại Điện <-> Tàng Kinh Các
-  { x1: b2x1, z1: b2z1, y1: 7.90, x2: b2x2, z2: b2z2, y2: 4.90, halfWidth: 3.2, archHeight: 1.00, isStairs: true, hasTorii: false },
+  { x1: b2x1, z1: b2z1, y1: 7.90, x2: b2x2, z2: b2z2, y2: 4.90, halfWidth: 2.40, archHeight: 0.9, isStairs: true, hasTorii: false },
   // Cầu 3: Trung tâm <-> Chú Kiếm Phong (Đông Nam)
-  { x1: b3x1, z1: b3z1, y1: 0.42, x2: b3x2, z2: b3z2, y2: 2.16, halfWidth: 3.4, archHeight: 1.25, isStairs: false, hasTorii: false },
+  { x1: b3x1, z1: b3z1, y1: 0.42, x2: b3x2, z2: b3z2, y2: 2.16, halfWidth: 2.55, archHeight: 1.05, isStairs: false, hasTorii: false },
   // Cầu 4: Trung tâm <-> Đào Hoa Thủy Tạ (Tây Nam)
-  { x1: b4x1, z1: b4z1, y1: 0.42, x2: b4x2, z2: b4z2, y2: -1.60, halfWidth: 3.4, archHeight: 1.15, isStairs: false, hasTorii: false },
+  { x1: b4x1, z1: b4z1, y1: 0.42, x2: b4x2, z2: b4z2, y2: -1.60, halfWidth: 2.55, archHeight: 1.0, isStairs: false, hasTorii: false },
   // Cầu 5: Trung tâm <-> Nghịch Tiên Sơn Môn (Nam)
-  { x1: b5x1, z1: b5z1, y1: 0.42, x2: b5x2, z2: b5z2, y2: -3.22, halfWidth: 3.4, archHeight: 1.25, isStairs: true, hasTorii: false },
+  { x1: b5x1, z1: b5z1, y1: 0.42, x2: b5x2, z2: b5z2, y2: -3.22, halfWidth: 2.55, archHeight: 1.05, isStairs: true, hasTorii: false },
   // Cầu 6: Đan Đỉnh Điện <-> Trích Tinh Đài
-  { x1: b6x1, z1: b6z1, y1: 4.00, x2: b6x2, z2: b6z2, y2: 14.16, halfWidth: 2.6, archHeight: 1.00, isStairs: true, hasTorii: false }
+  { x1: b6x1, z1: b6z1, y1: 4.00, x2: b6x2, z2: b6z2, y2: 14.16, halfWidth: 1.95, archHeight: 0.9, isStairs: true, hasTorii: false }
 ];
 
 export const PLATFORMS: PlatformDef[] = [];
 
 export const GOLDEN_ARRAYS: GoldenArrayDef[] = [
-  { x: 0, y: 0.24, z: 0, radius: 7.6 },
-  { x: -60.5, y: -1.85, z: 37.0, radius: 5.5 },
-  { x: -112.0, y: 13.95, z: -90.0, radius: 5.5 }
+  { x: 0, y: 0.24, z: 0, radius: 5.7 },
+  { x: -60.5, y: -1.85, z: 37.0, radius: 4.1 },
+  { x: -112.0, y: 13.95, z: -90.0, radius: 4.1 }
 ];
 
 export const CHESTS_CONFIG: ChestDef[] = [];
@@ -285,14 +283,14 @@ export function getIslandSurfaceRelief(isl: IslandDef, wx: number, wz: number): 
   let mask = 1.0 - smoothstepRange(0.84, 1.0, normD);
 
   if (isl.id === 'center') {
-    // Khớp ranh giới quảng trường 3D trung tâm (r = 12.2m) và 4 nhánh đường đá nối tới đúng đầu cầu mép đảo
-    mask *= smoothstepRange(13.2, 16.2, dist);
+    // Khớp ranh giới quảng trường 3D trung tâm (r = 9.2m) và 4 nhánh đường đá nối tới đúng đầu cầu mép đảo
+    mask *= smoothstepRange(10.0, 12.6, dist);
     const arms: [number, number][] = [
       [b1x1, b1z1], [b5x1, b5z1], [b3x1, b3z1], [b4x1, b4z1]
     ];
     for (let i = 0; i < arms.length; i++) {
       const dArm = pointToSegDist2D(wx, wz, 0, 0, arms[i][0], arms[i][1]);
-      mask *= smoothstepRange(4.1, 6.6, dArm);
+      mask *= smoothstepRange(3.1, 5.0, dArm);
     }
     mask *= smoothstepRange(2.4, 4.8, Math.hypot(wx - 11.5, wz - 14.5));
 
@@ -347,39 +345,53 @@ export interface WalkableRoadDef {
   w: number;
 }
 
+const epDx = 58.0 - b2x2;
+const epDz = -34.0 - b2z2;
+const epLen = Math.hypot(epDx, epDz);
+const epStop = Math.max(0.2, (epLen - 4.6) / Math.max(0.1, epLen));
+const epRoadEndX = Math.round((b2x2 + epDx * epStop) * 100) / 100;
+const epRoadEndZ = Math.round((b2z2 + epDz * epStop) * 100) / 100;
+
+const nwDx = -112.0 - b6x2;
+const nwDz = -90.0 - b6z2;
+const nwLen = Math.hypot(nwDx, nwDz);
+const nwStop = Math.max(0.2, (nwLen - 4.2) / Math.max(0.1, nwLen));
+const nwRoadEndX = Math.round((b6x2 + nwDx * nwStop) * 100) / 100;
+const nwRoadEndZ = Math.round((b6z2 + nwDz * nwStop) * 100) / 100;
+
 export const WALKABLE_ROADS: WalkableRoadDef[] = [
-  // 1. Đại lộ Hoàng Cung Thiên Hà Điện + giao lộ vuông góc ra cầu Tàng Kinh Các (dời ra trước z = -52.0)
-  { x1: 0, z1: b1z2, y1: 7.90, x2: 0, z2: -62.0, y2: 7.90, w: 6.8 },
-  { x1: 0, z1: -52.0, y1: 7.90, x2: b2x1, z2: b2z1, y2: 7.90, w: 6.2 },
+  // 1. Đại lộ Hoàng Cung Thiên Hà Điện + giao lộ vuông góc ra cầu Tàng Kinh Các
+  { x1: 0, z1: b1z2, y1: 7.90, x2: 0, z2: -76.0, y2: 7.90, w: 5.1 },
+  { x1: 2.64, z1: -63.0, y1: 7.90, x2: b2x1, z2: b2z1, y2: 7.90, w: 4.65 },
   // 2. Đại Bài Phường Nghênh Tiên Sơn Môn
-  { x1: 0, z1: b5z2, y1: -3.22, x2: 0, z2: 76.0, y2: -3.22, w: 7.2 },
-  // 3. Tàng Kinh Các (đường đón cầu từ Thiên Hà Đại Điện)
-  { x1: b2x2, z1: b2z2, y1: 4.90, x2: 58.0, z2: -34.0, y2: 4.90, w: 6.2 },
-  // 4. Đan Đỉnh Điện (đường từ Thần Đỉnh tới cầu Trích Tinh Đài)
-  { x1: -60.0, z1: -30.5, y1: 4.00, x2: b6x1, z2: b6z1, y2: 4.00, w: 5.2 },
+  { x1: 0, z1: b5z2, y1: -3.22, x2: 0, z2: 76.0, y2: -3.22, w: 5.4 },
+  // 3. Tàng Kinh Các (đường đón cầu từ Thiên Hà Đại Điện, dừng trước chân bậc thang tháp)
+  { x1: b2x2, z1: b2z2, y1: 4.90, x2: epRoadEndX, z2: epRoadEndZ, y2: 4.90, w: 4.65 },
+  // 4. Đan Đỉnh Điện (đường từ sân Đan Đỉnh tới cầu Trích Tinh Đài)
+  { x1: -61.5, z1: -33.5, y1: 4.00, x2: b6x1, z2: b6z1, y2: 4.00, w: 3.9 },
   // 5. Chú Kiếm Phong
-  { x1: b3x2, z1: b3z2, y1: 2.16, x2: 55.5, z2: 32.5, y2: 2.95, w: 6.4 },
+  { x1: b3x2, z1: b3z2, y1: 2.16, x2: 55.5, z2: 32.5, y2: 2.95, w: 4.8 },
   // 6. Đào Hoa Thủy Tạ: lối đi dừng gọn ngay chân cầu thang Trà Đình Thủy Tạ (-60.2, 34.9)
-  { x1: b4x2, z1: b4z2, y1: -1.60, x2: -60.2, z2: 34.9, y2: -1.72, w: 5.4 },
-  // 7. Trích Tinh Đài
-  { x1: b6x2, z1: b6z2, y1: 14.16, x2: -112.0, z2: -90.0, y2: 14.30, w: 5.2 },
+  { x1: b4x2, z1: b4z2, y1: -1.60, x2: -60.2, z2: 34.9, y2: -1.72, w: 4.05 },
+  // 7. Trích Tinh Đài (dừng trước chân bậc thang Tế Đàn Linh Thạch, khớp mặt nền 14.08)
+  { x1: b6x2, z1: b6z2, y1: 14.16, x2: nwRoadEndX, z2: nwRoadEndZ, y2: 14.10, w: 3.9 },
   // 8. 4 nhánh đường đá 3D nối Quảng Trường Tụ Linh ra đúng 4 đầu cầu mép đảo
-  { x1: 0, z1: -12.0, y1: 0.42, x2: b1x1, z2: b1z1, y2: 0.42, w: 6.44 },
-  { x1: 0, z1: 12.0,  y1: 0.42, x2: b5x1, z2: b5z1, y2: 0.42, w: 6.44 },
-  { x1: 10.4, z1: 6.0,  y1: 0.42, x2: b3x1, z2: b3z1, y2: 0.42, w: 6.44 },
-  { x1: -10.4, z1: 6.0, y1: 0.42, x2: b4x1, z2: b4z1, y2: 0.42, w: 6.44 },
+  { x1: 0, z1: -9.0, y1: 0.42, x2: b1x1, z2: b1z1, y2: 0.42, w: 4.84 },
+  { x1: 0, z1: 9.0,  y1: 0.42, x2: b5x1, z2: b5z1, y2: 0.42, w: 4.84 },
+  { x1: 7.8, z1: 4.5,  y1: 0.42, x2: b3x1, z2: b3z1, y2: 0.42, w: 4.84 },
+  { x1: -7.8, z1: 4.5, y1: 0.42, x2: b4x1, z2: b4z1, y2: 0.42, w: 4.84 },
 ];
 
 // Hàm nội bộ tính cao độ đi bộ (rời rạc cho chân trên bậc thang) hoặc đường cong liên tục (cho camera không giật)
 function computeSurfaceHeight(x: number, z: number): number {
   let bestY = -999;
-  // Quảng Trường Tụ Linh phẳng sạch (chờ dựng kiến trúc mới)
+  // Quảng Trường Tụ Linh phẳng sạch
   const centerR = Math.hypot(x, z);
-  if (centerR <= 12.35) {
+  if (centerR <= 9.3) {
     bestY = Math.max(bestY, 0.460);
   }
-  // Giao lộ đá trung tâm phía Bắc (0, -52)
-  if (Math.abs(x) <= 4.6 && Math.abs(z - (-52.0)) <= 4.6) {
+  // Giao lộ đá trung tâm phía Bắc (0, -63)
+  if (Math.abs(x) <= 3.5 && Math.abs(z - (-63.0)) <= 3.5) {
     bestY = Math.max(bestY, 7.90);
   }
   // Trà Đình Thủy Tạ (bậc thang, sàn đá & sàn gỗ nội thất)

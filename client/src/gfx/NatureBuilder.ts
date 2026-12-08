@@ -603,8 +603,8 @@ export class NatureBuilder {
         }
       }
 
-      // 8b. Không mọc lên khu vực Quảng Trường Tụ Linh trung tâm (R = 15.5m) và các nhánh đường đá
-      if (Math.hypot(x, z) < 15.5) {
+      // 8b. Không mọc lên khu vực Quảng Trường Tụ Linh trung tâm (R = 11.6m) và các nhánh đường đá
+      if (Math.hypot(x, z) < 11.6) {
         return false;
       }
 
@@ -668,7 +668,7 @@ export class NatureBuilder {
         leafSize: 0.92,
         leafCount: 8,
         leafColor: 0xffffff,
-      }, 0.88, 1.12);
+      }, 0.66, 0.84);
 
       // 2. CỔ TÙNG VÁCH NÚI (Thân uốn lượn phong trần)
       spawnProceduralTrees(TREE_2_SPOTS, {
@@ -679,14 +679,14 @@ export class NatureBuilder {
         leafSize: 0.86,
         leafCount: 8,
         leafColor: 0x98e8a8,
-      }, 0.85, 1.08);
+      }, 0.64, 0.81);
 
-      // 2b. CỔ TÙNG TRÊN SƯỜN NÚI ĐAN ĐỈNH ĐIỆN (tránh đường mòn)
+      // 2b. CỔ TÙNG TRÊN SƯỜN NÚI ĐAN ĐỈNH ĐIỆN (tránh đường mòn, ôm gọn bán kính mới)
       const mountainPineSpots: [number, number][] = [
-        [-78.5, -18.5],
-        [-72.0, -11.5],
-        [-64.5, -10.5],
-        [-79.5, -29.5],
+        [-74.5, -21.0],
+        [-69.0, -15.5],
+        [-63.0, -15.0],
+        [-75.5, -28.0],
       ];
       for (let i = 0; i < mountainPineSpots.length; i++) {
         const [mx, mz] = mountainPineSpots[i];
@@ -704,7 +704,7 @@ export class NatureBuilder {
         });
         tree.position.set(mx, my, mz);
         tree.rotation.y = (i * 1.7) % (Math.PI * 2);
-        const sc = 0.78 + (i % 2) * 0.14;
+        const sc = 0.58 + (i % 2) * 0.11;
         tree.scale.set(sc, sc, sc);
         this.treesRootGroup.add(tree);
         spawnedTreePositions.push([mx, mz]);
@@ -719,7 +719,7 @@ export class NatureBuilder {
         leafSize: 0.82,
         leafCount: 8,
         leafColor: 0x85e6a0,
-      }, 0.85, 1.06);
+      }, 0.64, 0.80);
 
       // 4. PHONG ĐỎ & ĐÀO HOA TIÊN CẢNH (Đào Hoa Thủy Tạ)
       spawnProceduralTrees(TREE_RED_SPOTS, {
@@ -731,7 +731,7 @@ export class NatureBuilder {
         leafCount: 9,
         leafColor: 0xffc0cb,
         isPeach: true,
-      }, 0.88, 1.12);
+      }, 0.66, 0.84);
 
       console.log(`[NatureBuilder] Đã tạo thành công ${spawnedTreePositions.length} cây Tiên Hiệp tối ưu FPS!`);
     } catch (err) {

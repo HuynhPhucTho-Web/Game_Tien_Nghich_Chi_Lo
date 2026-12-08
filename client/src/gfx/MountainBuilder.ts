@@ -215,9 +215,9 @@ export class MountainBuilder {
         const c11 = c01 + 1;
 
         if (
-          gridInRim[c00] === 0 ||
-          gridInRim[c10] === 0 ||
-          gridInRim[c01] === 0 ||
+          gridInRim[c00] === 0 &&
+          gridInRim[c10] === 0 &&
+          gridInRim[c01] === 0 &&
           gridInRim[c11] === 0
         ) {
           continue;

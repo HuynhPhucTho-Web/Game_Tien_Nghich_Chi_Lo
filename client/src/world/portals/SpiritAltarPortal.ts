@@ -279,7 +279,7 @@ export class SpiritAltarPortal {
     rotY: number,
     scene: THREE.Scene,
     scope: ResourceScope,
-    scale = 0.85
+    scale = 0.64
   ) {
     this.group.name = 'te_dan_linh_thach_portal';
     this.group.position.set(pos.x, pos.y, pos.z);

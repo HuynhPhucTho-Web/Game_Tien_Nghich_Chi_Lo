@@ -15,7 +15,7 @@ export const DAO_HOA_PAVILION_CFG: TeaPavilionConfig = {
   y: -1.72,
   z: 38.5,
   rotY: 2.097, // Front stairs (+Z local) face NE directly toward Bridge 4 road (-60.2, 34.9)
-  scale: 0.98,
+  scale: 0.735,
 };
 
 export interface PavilionChairSeat extends TeaSeatDef {

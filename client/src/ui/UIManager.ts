@@ -17,6 +17,7 @@ import { SceneManager } from '../gfx/SceneManager.js';
 import { BotManager } from '../entities/BotManager.js';
 import { eventBus } from '../core/EventBus.js';
 import { GameStore } from '../bridge/GameStore.js';
+import { soundManager } from '../core/SoundManager.js';
 
 export class UIManager {
   public hud: HUDComponent;
@@ -34,6 +35,10 @@ export class UIManager {
   private bannerEl: HTMLElement;
   private bannerTextEl: HTMLElement;
   private bannerTimer: any = null;
+  private mapTransitionOverlay: HTMLElement | null = null;
+  private mapTransitionVideo: HTMLVideoElement | null = null;
+  private mapTransitionHideTimer: number | null = null;
+  private mapTransitionPlayFailed = false;
 
   constructor(
     cultivation: CultivationSystem,
@@ -115,19 +120,33 @@ export class UIManager {
     });
     document.body.appendChild(doorPrompt);
 
-    // Map transition loading overlay
+    // Map transition loading overlay (fullscreen teleport video + subtle status HUD)
     const loadingOverlay = document.createElement('div');
     loadingOverlay.id = 'map-transition-overlay';
     loadingOverlay.className =
-      'hidden fixed inset-0 z-50 bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-center text-center px-6';
+      'hidden fixed inset-0 z-[90] bg-slate-950 flex flex-col items-center justify-end text-center pb-12 px-6 select-none';
+    loadingOverlay.style.opacity = '0';
+    loadingOverlay.style.transition = 'opacity 500ms ease-out';
     loadingOverlay.innerHTML = `
-      <div class="text-cyan-300 font-xianxia text-2xl font-bold mb-2">✦ Truyền Tống Trận Đang Khai Mở ✦</div>
-      <div id="map-transition-msg" class="text-slate-300 text-sm mb-4">Đang dịch chuyển không gian...</div>
-      <div class="w-72 h-2.5 rounded-full bg-slate-800 overflow-hidden border border-cyan-500/40">
-        <div id="map-transition-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-150" style="width: 0%"></div>
+      <video
+        id="map-transition-video"
+        src="/models/video/video_dich_chuyen.mp4"
+        class="absolute inset-0 w-full h-full object-cover pointer-events-none"
+        playsinline
+        preload="auto"
+      ></video>
+      <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/35 pointer-events-none"></div>
+      <div class="relative z-10 flex flex-col items-center pointer-events-none">
+        <div class="text-cyan-300 font-xianxia text-xl md:text-2xl font-bold mb-1.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">✦ Truyền Tống Trận Đang Khai Mở ✦</div>
+        <div id="map-transition-msg" class="text-slate-200 text-xs md:text-sm mb-3 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">Đang dịch chuyển không gian...</div>
+        <div class="w-72 h-2 rounded-full bg-slate-900/80 overflow-hidden border border-cyan-400/50 shadow-lg">
+          <div id="map-transition-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-150" style="width: 0%"></div>
+        </div>
       </div>
     `;
     document.body.appendChild(loadingOverlay);
+    this.mapTransitionOverlay = loadingOverlay;
+    this.mapTransitionVideo = document.getElementById('map-transition-video') as HTMLVideoElement | null;
 
     const fpsEl = document.getElementById('hud-fps');
     const pingEl = document.getElementById('hud-ping');
@@ -170,12 +189,116 @@ export class UIManager {
       }
 
       if (state.isTransitioningMap) {
-        loadingOverlay.classList.remove('hidden');
         if (msgEl) msgEl.textContent = state.transitionMessage || 'Đang tải bản đồ...';
         if (barEl) barEl.style.width = `${Math.min(100, Math.max(5, state.transitionProgress))}%`;
-      } else {
-        loadingOverlay.classList.add('hidden');
       }
+    });
+  }
+
+  /**
+   * Hiển thị video hiệu ứng dịch chuyển toàn màn hình, tắt nhạc nền, bật âm thanh video và hiện rõ dần (fade-in).
+   */
+  public startMapTransitionVideo(): void {
+    const overlay = this.mapTransitionOverlay;
+    if (!overlay) return;
+
+    if (this.mapTransitionHideTimer !== null) {
+      window.clearTimeout(this.mapTransitionHideTimer);
+      this.mapTransitionHideTimer = null;
+    }
+
+    // Tạm tắt nhạc nền để lấy âm thanh của video dịch chuyển
+    soundManager.pauseBGM(400);
+
+    overlay.classList.remove('hidden', 'pointer-events-none');
+    overlay.classList.add('pointer-events-auto');
+    overlay.style.transition = 'opacity 600ms ease-out';
+    overlay.style.opacity = '0';
+    void overlay.offsetWidth;
+    overlay.style.opacity = '1';
+
+    const video = this.mapTransitionVideo;
+    this.mapTransitionPlayFailed = false;
+    if (video) {
+      video.currentTime = 0;
+      video.muted = soundManager.settings.isMuted;
+      video.volume = soundManager.settings.isMuted
+        ? 0
+        : Math.max(0, Math.min(1, soundManager.settings.masterVolume));
+      video.play().catch(() => {
+        // Fallback nếu trình duyệt chặn autoplay có tiếng
+        video.muted = true;
+        video.play().catch(() => {
+          this.mapTransitionPlayFailed = true;
+        });
+      });
+    }
+  }
+
+  /**
+   * Phát hết toàn bộ video dịch chuyển, mờ dần ở đoạn cuối (fade-out) để lộ map mới và bật lại nhạc nền.
+   */
+  public async finishMapTransitionVideo(): Promise<void> {
+    const overlay = this.mapTransitionOverlay;
+    const video = this.mapTransitionVideo;
+    if (!overlay || overlay.classList.contains('hidden')) {
+      soundManager.resumeBGM(800);
+      return;
+    }
+
+    const fadeDurationMs = 800;
+
+    if (video && !this.mapTransitionPlayFailed && !video.ended && !video.error) {
+      await new Promise<void>((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          video.removeEventListener('timeupdate', onTimeUpdate);
+          video.removeEventListener('ended', done);
+          video.removeEventListener('error', done);
+          window.clearTimeout(safetyTimer);
+          resolve();
+        };
+
+        const onTimeUpdate = () => {
+          if (
+            Number.isFinite(video.duration) &&
+            video.duration > 0 &&
+            video.duration - video.currentTime <= fadeDurationMs / 1000
+          ) {
+            done();
+          }
+        };
+
+        // Timeout an toàn lớn (30s) để phát hết toàn bộ video, chỉ thoát nếu video bị kẹt/lỗi
+        const safetyTimer = window.setTimeout(done, 30000);
+
+        video.addEventListener('timeupdate', onTimeUpdate);
+        video.addEventListener('ended', done);
+        video.addEventListener('error', done);
+        onTimeUpdate();
+      });
+    }
+
+    overlay.classList.remove('pointer-events-auto');
+    overlay.classList.add('pointer-events-none');
+    overlay.style.transition = `opacity ${fadeDurationMs}ms ease-in-out`;
+    overlay.style.opacity = '0';
+
+    // Bật lại nhạc nền mượt mà khi video bắt đầu mờ dần để lộ map mới
+    soundManager.resumeBGM(fadeDurationMs);
+
+    await new Promise<void>((resolve) => {
+      this.mapTransitionHideTimer = window.setTimeout(() => {
+        this.mapTransitionHideTimer = null;
+        overlay.classList.add('hidden');
+        if (video) {
+          video.pause();
+          video.currentTime = 0;
+        }
+        resolve();
+      }, fadeDurationMs);
     });
   }
 

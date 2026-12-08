@@ -18,8 +18,8 @@ export class IslandBuilder {
    * 2. Thềm Cỏ / Lát Đá Mặt Trên (topGeo): Bề mặt đi bộ mượt mà, khớp liền đường đá & cầu.
    */
   public static createOrganicFloatingIslandGeometries(isl: IslandDef): { rockGeo: THREE.BufferGeometry; topGeo: THREE.BufferGeometry } {
-    const radSegs = isl.r >= 18 ? 36 : 28;
-    const rockRings = isl.r >= 18 ? 14 : 10;
+    const radSegs = isl.r >= 18 ? 26 : 20;
+    const rockRings = isl.r >= 18 ? 9 : 7;
     const s = isl.seed || 1.0;
 
     const getReliefAt = (lx: number, lz: number) => {
@@ -175,9 +175,9 @@ export class IslandBuilder {
     // =========================================================================
     // 2. THỀM CỎ HOẶC LÁT ĐÁ BỀ MẶT TRÊN CÙNG (Viền mép bo tròn nhẹ vào sườn vách)
     // =========================================================================
-    const topCapH = 0.22;
-    const rings = isl.paved ? 3 : (isl.r >= 18 ? 12 : 8);
-    const segs = isl.paved ? 32 : (isl.r >= 18 ? 36 : 28);
+    const topCapH = 0.45;
+    const rings = isl.paved ? 3 : (isl.r >= 18 ? 8 : 6);
+    const segs = isl.paved ? 24 : (isl.r >= 18 ? 26 : 20);
 
     const positions: number[] = [];
     const normals: number[] = [];
@@ -246,7 +246,7 @@ export class IslandBuilder {
       rimTopRow.push(idxTop);
 
       const idxBot = positions.length / 3;
-      positions.push(lxTop * 0.982, lyTop - topCapH, lzTop * 0.982);
+      positions.push(lxTop * 0.988, lyTop - topCapH, lzTop * 0.988);
       normals.push(lxTop, -0.1, lzTop);
       uvs.push(ux, uz);
       rimBotRow.push(idxBot);

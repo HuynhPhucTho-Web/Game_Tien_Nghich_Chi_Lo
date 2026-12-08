@@ -102,6 +102,25 @@ export class HUDComponent {
     this.flightPillEl?.addEventListener('click', () => {
       eventBus.emit('player:toggle_flight');
     });
+
+    const autoMoveBtn = document.getElementById('btn-auto-move');
+    autoMoveBtn?.addEventListener('click', (e) => {
+      eventBus.emit('player:toggle_automove');
+      (e.currentTarget as HTMLButtonElement | null)?.blur();
+    });
+
+    eventBus.on('input:automove_changed', (payload: { active: boolean; isFlying: boolean }) => {
+      if (!autoMoveBtn) return;
+      const { active, isFlying } = payload;
+      const icon = isFlying ? '🪽' : '🏃';
+      const label = active
+        ? (isFlying ? 'Đang Tự Bay [Z]' : 'Đang Tự Chạy [Z]')
+        : (isFlying ? 'Tự Bay [Z]' : 'Tự Chạy [Z]');
+      autoMoveBtn.innerHTML = `<span>${icon}</span><span class="hidden sm:inline">${label}</span>`;
+      autoMoveBtn.className = active
+        ? 'xx-menu-pill px-2.5 py-1 rounded-lg text-[11px] font-bold text-cyan-100 border border-cyan-400/80 bg-cyan-950/60 shadow-md shadow-cyan-500/25 flex items-center gap-1 cursor-pointer transition-all animate-pulse'
+        : 'xx-menu-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold text-amber-100 flex items-center gap-1 cursor-pointer transition-all';
+    });
   }
 
   public updateFlightPill(isFlying: boolean, isSitting = false, canFly = true): void {

@@ -861,11 +861,14 @@ export class GameEngine {
    */
   public async switchMap(mapId: string, spawnId?: string): Promise<void> {
     this.gameLoop.pause();
+    eventBus.emit('player:set_automove', false);
+    this.uiManager.closeAllModals();
     GameStore.update({
       isTransitioningMap: true,
       transitionProgress: 0,
       transitionMessage: 'Đang khai mở Truyền Tống Trận...',
     });
+    this.uiManager.startMapTransitionVideo();
 
     try {
       this.entityManager.clearMapEntities();
@@ -897,9 +900,15 @@ export class GameEngine {
         });
       }
 
+      this.gameLoop.resume();
+      await this.uiManager.finishMapTransitionVideo();
+
       const mapTitle = currentMap?.name || mapId;
       this.uiManager.showBanner(`✦ Đã đặt chân tới [${mapTitle}]!`);
       this.uiManager.chat.appendMessage('Truyền Tống Trận', `Đã dịch chuyển sang [${mapTitle}]!`, true);
+    } catch (err) {
+      await this.uiManager.finishMapTransitionVideo();
+      throw err;
     } finally {
       GameStore.update({ isTransitioningMap: false, transitionProgress: 100 });
       this.gameLoop.resume();

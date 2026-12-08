@@ -286,7 +286,7 @@ export class BotManager {
 
     const group = new THREE.Group();
     const model = cloneSkinned(this.sharedAssets.tPoseScene);
-    model.scale.set(1.95, 1.95, 1.95);
+    model.scale.set(1.46, 1.46, 1.46);
     model.position.set(0, 0.03, 0);
     model.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {

@@ -177,6 +177,7 @@ export class NPCEntity {
     this.questBeaconGroup.visible = false;
 
     this.mesh.add(robe, head, crown, halo, this.markerRing, this.questBeaconGroup);
+    this.mesh.scale.setScalar(0.75);
     scene.add(this.mesh);
 
     // GLB hook for custom NPC models

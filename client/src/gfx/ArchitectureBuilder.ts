@@ -90,6 +90,12 @@ export class StaticGeometryBatcher {
         mesh.receiveShadow = !!matInfo.receiveShadow;
         mesh.userData.allowCastShadow = !!matInfo.castShadow;
         mesh.userData.allowReceiveShadow = !!matInfo.receiveShadow;
+        if (key === 'ancientBalustrade' || key === 'goldTrim') {
+          const mat = matInfo.mat as THREE.Material & { polygonOffset?: boolean; polygonOffsetFactor?: number; polygonOffsetUnits?: number };
+          mat.polygonOffset = true;
+          mat.polygonOffsetFactor = -1;
+          mat.polygonOffsetUnits = -1;
+        }
         if (key === 'stonePave' || key === 'ancientStoneRoad' || key === 'grass') {
           mesh.userData.isWalkableGround = true;
         }
@@ -223,28 +229,41 @@ export class ArchitectureBuilder {
       skipBalustradeStart = false,
       skipBalustradeEnd = false
     ) => {
-      const dx = x2 - x1, dz = z2 - z1;
-      const totalLen = Math.hypot(dx, dz);
-      if (totalLen < 0.5) return;
+      const dx = x2 - x1, dz = z2 - z1, dy = y2 - y1;
+      const horizLen = Math.hypot(dx, dz);
+      if (horizLen < 0.5) return;
+      const totalLen = Math.hypot(horizLen, dy);
       const angleY = Math.atan2(dx, dz);
-      const steps = Math.max(2, Math.round(totalLen / 2.0));
+      const pitchX = -Math.atan2(dy, horizLen);
+      const midX = (x1 + x2) * 0.5;
+      const midZ = (z1 + z2) * 0.5;
+      const midY = (y1 + y2) * 0.5;
 
+      // Dựng 1 khối đường đá liền mạch duy nhất (triệt tiêu hoàn toàn Z-fighting giữa các đốt đường lồng nhau)
+      const roadQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(pitchX, angleY, 0, 'YXZ'));
+      const roadMat4 = new THREE.Matrix4().compose(
+        new THREE.Vector3(midX, midY + 0.205, midZ),
+        roadQuat,
+        new THREE.Vector3(width + 0.16, 0.38, totalLen)
+      );
+      batcher.add(boxGeo, 'ancientStoneRoad', roadMat4, 0.95);
+
+      const baseMat4 = new THREE.Matrix4().compose(
+        new THREE.Vector3(midX, midY - 0.35, midZ),
+        roadQuat,
+        new THREE.Vector3(width * 0.96, 0.72, totalLen * 0.995)
+      );
+      batcher.add(boxGeo, 'rock', baseMat4, 1.35);
+
+      const steps = Math.max(2, Math.round(horizLen / 2.0));
+      const segLen = (totalLen / steps) * 1.12;
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
         const px = x1 + dx * t;
         const pz = z1 + dz * t;
-        const py = y1 + (y2 - y1) * t;
-        const segLen = (totalLen / steps) * 1.16;
-        const zFightY = (i % 2) * 0.003; // Tách mặt phẳng vi mô 3mm giữa các nhịp liền kề chống Z-fighting
-        const zFightW = (i % 2) * 0.005; // Tách mặt hông hai bên giữa nhịp chẵn và nhịp lẻ
-
-        // Mặt đường đá cổ chính nâng cao hơn nền cỏ 14cm (py + 0.40m) để đồi cỏ nhấp nhô không lấn lên mặt lối đi
-        batcher.add(boxGeo, 'ancientStoneRoad',
-          composeM(px, py + 0.21 + zFightY, pz, 0, angleY, 0, width + 0.16 + zFightW, 0.38, segLen), 0.95);
-
-        // Đế đá mỏng đỡ dưới mặt đường (gọn sát mặt đất, không trồi khối hộp xuống gầm bờ đảo)
-        batcher.add(boxGeo, 'rock',
-          composeM(px, py - 0.16 + zFightY, pz, 0, angleY, 0, width * 0.96 + zFightW, 0.36, segLen * 1.01), 1.35);
+        const py = y1 + dy * t;
+        const zFightY = (i % 2) * 0.008;
+        const zFightW = (i % 2) * 0.012;
 
         // Gờ đá bó vỉa 2 bên (Curbs) & Lan can đồng trục chuẩn xác 100%
         const isNearStart = i <= 1;
@@ -467,21 +486,21 @@ export class ArchitectureBuilder {
         const pz = b.z1 + dz * t;
         const py = b.y1 + (b.y2 - b.y1) * t + Math.sin(t * Math.PI) * b.archHeight;
         const segLen = (totalLen / steps) * 1.14;
-        const zFightY = (i % 2) * 0.003;
-        const zFightW = (i % 2) * 0.005;
+        const zFightY = (i % 2) * 0.008;
+        const zFightW = (i % 2) * 0.012;
 
         bridgeBatcher.add(boxGeo, 'stonePave',
           composeM(px, py - 0.16 + zFightY, pz, 0, angleY, 0, b.halfWidth * 2 + zFightW, 0.32, segLen), 0.95);
 
         const archT = 0.28;
         bridgeBatcher.add(boxGeo, 'stonePave',
-          composeM(px, py - 0.328 - archT * 0.5 + zFightY, pz, 0, angleY, 0, b.halfWidth * 1.84 + zFightW, archT, segLen), 0.95);
+          composeM(px, py - 0.335 - archT * 0.5 + zFightY, pz, 0, angleY, 0, b.halfWidth * 1.82 + zFightW, archT, segLen), 0.95);
 
         [-1, 1].forEach(side => {
-          const ox = Math.cos(angleY) * (b.halfWidth - 0.05) * side;
-          const oz = -Math.sin(angleY) * (b.halfWidth - 0.05) * side;
+          const ox = Math.cos(angleY) * (b.halfWidth - 0.01) * side;
+          const oz = -Math.sin(angleY) * (b.halfWidth - 0.01) * side;
           bridgeBatcher.add(boxGeo, 'ancientBalustrade',
-            composeM(px + ox, py - 0.34 - archT * 0.5 + zFightY, pz + oz, 0, angleY, 0, 0.36 + zFightW, archT * 1.08, segLen), 0.95);
+            composeM(px + ox, py - 0.345 - archT * 0.5 + zFightY, pz + oz, 0, angleY, 0, 0.36 + zFightW, archT * 1.06, segLen), 0.95);
         });
 
         if (i % 2 === 0) {
@@ -523,10 +542,10 @@ export class ArchitectureBuilder {
     // 4. QUẢNG TRƯỜNG TRUNG TÂM & LỐI ĐI SẠCH (BỎ TOÀN BỘ KIẾN TRÚC / HIỆU ỨNG TRÊN CÁC ĐẢO KHÁC)
     // =========================================================================
     const centerBatcher = islandBatchers.get('center')!;
-    const PLAZA_R = 12.2;
+    const PLAZA_R = 9.2;
     const PLAZA_TOP_Y = 0.46;
     const ROAD_TOP_Y = 0.42;
-    const ROAD_HALF_W = 3.22;
+    const ROAD_HALF_W = 2.42;
     const STONE_UV = 0.95;
 
     // Đài phẳng lát đá trung tâm nối các lối đi (không hiệu ứng trận pháp rực)
@@ -591,61 +610,77 @@ export class ArchitectureBuilder {
           y: ROAD_TOP_Y + 0.04,
           z: gateZ,
           rotY: angleY + (side > 0 ? -Math.PI / 2 : Math.PI / 2),
-          scale: 0.54
+          scale: 0.40
         });
       });
     });
 
-    // Giữ lại duy nhất các tuyến đường đi bộ lát đá trên các đảo (loại bỏ toàn bộ kiến trúc & hiệu ứng cũ)
+    // Giữ lại duy nhất các tuyến đường đi bộ lát đá trên các đảo (nối khít chân bậc thang công trình, không chồng chéo)
     const [b1, b2, b3, b4, , b6] = BRIDGES;
-    // Đảo Bắc: dời lối đi ra cầu 2 về phía trước (z = -52.0), bỏ bệ vuông trùng nền tại ngã ba
-    buildAncientStoneRoad(0, b1.z2 - 0.2, 7.50, 0, -61.5, 7.50, 6.8, false, false, true, true);
-    buildAncientStoneRoad(4.68, -52.0, 7.498, b2.x1 + 0.2, b2.z1, 7.498, 6.2, false, false, true, true);
+    // Đảo Bắc: nối thẳng vào chân bậc thang Thiên Hà Đại Điện (z = -76.0) & nhánh cầu 2 bắt đầu từ đúng mép đường chính (x = 2.64)
+    buildAncientStoneRoad(0, b1.z2 - 0.2, 7.492, 0, -76.0, 7.50, 5.1, false, false, true, true);
+    buildAncientStoneRoad(2.64, -63.0, 7.498, b2.x1 + 0.2, b2.z1, 7.492, 4.65, false, false, true, true);
     [-1, 1].forEach(side => {
       this.stoneLanternSpots.push({
-        x: side * (6.8 * 0.5 + 0.72),
+        x: side * (5.1 * 0.5 + 0.54),
         y: 7.75,
-        z: b1.z2 - 2.4,
+        z: b1.z2 - 2.0,
         rotY: side > 0 ? -Math.PI / 2 : Math.PI / 2,
-        scale: 0.48
+        scale: 0.36
       });
     });
 
-    // Đảo Đông Bắc: chỉ giữ lối đi từ cầu 2 vào giữa đảo
-    buildAncientStoneRoad(b2.x2, b2.z2, 4.50, 58.0, -34.0, 4.50, 6.2, false, true, true, true);
-
-    // Đảo Tây Bắc (Đan Đỉnh Điện): lối đi ra cầu 6, chỉ đặt 2 cặp đèn ở hai đầu đường (bỏ 4 đèn ở giữa)
-    buildAncientStoneRoad(-60.0, -30.5, 3.60, b6.x1, b6.z1, 3.60, 5.2, false, false, true, true);
+    // Đảo Đông Bắc: dừng tại chân bậc thang Tàng Kinh Các (cách tâm 4.6m) để không đâm xuyên công trình
     {
-      const dx = b6.x1 - (-60.0);
-      const dz = b6.z1 - (-30.5);
+      const epDx = 58.0 - b2.x2;
+      const epDz = -34.0 - b2.z2;
+      const epLen = Math.hypot(epDx, epDz);
+      const epStop = Math.max(0.2, (epLen - 4.6) / Math.max(0.1, epLen));
+      const epEndX = b2.x2 + epDx * epStop;
+      const epEndZ = b2.z2 + epDz * epStop;
+      buildAncientStoneRoad(b2.x2, b2.z2, 4.50, epEndX, epEndZ, 4.50, 4.65, false, true, true, true);
+    }
+
+    // Đảo Tây Bắc (Đan Đỉnh Điện): lối đi từ mép sân Đan Đỉnh Điện ra cầu 6
+    buildAncientStoneRoad(-61.5, -33.5, 3.60, b6.x1, b6.z1, 3.60, 3.9, false, false, true, true);
+    {
+      const dx = b6.x1 - (-61.5);
+      const dz = b6.z1 - (-33.5);
       const angleY = Math.atan2(dx, dz);
       [0.14, 0.86].forEach(t => {
-        const px = -60.0 + dx * t;
-        const pz = -30.5 + dz * t;
+        const px = -61.5 + dx * t;
+        const pz = -33.5 + dz * t;
         [-1, 1].forEach(side => {
-          const ox = Math.cos(angleY) * (5.2 * 0.5 + 0.72) * side;
-          const oz = -Math.sin(angleY) * (5.2 * 0.5 + 0.72) * side;
+          const ox = Math.cos(angleY) * (3.9 * 0.5 + 0.54) * side;
+          const oz = -Math.sin(angleY) * (3.9 * 0.5 + 0.54) * side;
           this.stoneLanternSpots.push({
             x: px + ox,
             y: 3.85,
             z: pz + oz,
             rotY: angleY + (side > 0 ? -Math.PI / 2 : Math.PI / 2),
-            scale: 0.48
+            scale: 0.36
           });
         });
       });
     }
 
     // Đảo Đông Nam: chỉ giữ lối đi từ cầu 3 vào giữa đảo (không gắn lan can trên đảo)
-    buildAncientStoneRoad(b3.x2, b3.z2, 1.76, 55.5, 32.5, 2.55, 6.8, false, true, true, true);
+    buildAncientStoneRoad(b3.x2, b3.z2, 1.76, 55.5, 32.5, 2.55, 5.1, false, true, true, true);
 
     // Đảo Tây Nam (Đào Hoa Thủy Tạ): lối đi dừng gọn ngay chân cầu thang Trà Đình Thủy Tạ (-60.2, 34.9)
-    buildAncientStoneRoad(b4.x2, b4.z2, -2.00, -60.2, 34.9, -2.12, 5.4, false, true, true, true);
-    this.buildingFootprints.push({ x: -66.0, z: 38.4, w: 14.2, d: 12.2 });
+    buildAncientStoneRoad(b4.x2, b4.z2, -2.00, -60.2, 34.9, -2.12, 4.05, false, true, true, true);
+    this.buildingFootprints.push({ x: -66.0, z: 38.4, w: 10.6, d: 9.2 });
 
-    // Đảo Trích Tinh Đài: chỉ giữ lối đi từ cầu 6 lên đảo (không gắn lan can hay đèn đá trên đảo, hạ khớp nền cỏ tự nhiên)
-    buildAncientStoneRoad(b6.x2, b6.z2, 13.76, -112.0, -90.0, 13.90, 5.0, false, false, true, true);
+    // Đảo Trích Tinh Đài: dừng tại chân bậc thang Tế Đàn Linh Thạch (cách tâm 4.2m) và áp sát mặt nền (y = 14.08)
+    {
+      const nwDx = -112.0 - b6.x2;
+      const nwDz = -90.0 - b6.z2;
+      const nwLen = Math.hypot(nwDx, nwDz);
+      const nwStop = Math.max(0.2, (nwLen - 4.2) / Math.max(0.1, nwLen));
+      const nwEndX = b6.x2 + nwDx * nwStop;
+      const nwEndZ = b6.z2 + nwDz * nwStop;
+      buildAncientStoneRoad(b6.x2, b6.z2, 13.76, nwEndX, nwEndZ, 13.70, 3.8, false, false, true, true);
+    }
 
     // Build consolidated batched mesh cho từng Chunk đảo
     islandBatchers.forEach((b, islId) => {

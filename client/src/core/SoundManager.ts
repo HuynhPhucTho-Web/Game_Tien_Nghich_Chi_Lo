@@ -418,6 +418,75 @@ export class SoundManager {
       this.activeBgmEl.volume = this.getEffectiveBgmVolume();
     }
   }
+
+  /**
+   * Tạm tắt nhạc nền mượt mà (ví dụ khi phát video dịch chuyển có âm thanh riêng).
+   */
+  public pauseBGM(fadeDuration = 400): void {
+    if (this.fadeTimer) {
+      clearInterval(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+
+    const el = this.activeBgmEl;
+    if (el.paused) return;
+
+    const initialVol = el.volume;
+    if (fadeDuration <= 0 || initialVol <= 0.001) {
+      el.volume = 0;
+      el.pause();
+      return;
+    }
+
+    const startTime = performance.now();
+    this.fadeTimer = setInterval(() => {
+      const progress = Math.min(1, (performance.now() - startTime) / fadeDuration);
+      const ease = progress * progress * (3 - 2 * progress);
+      el.volume = Math.max(0, initialVol * (1 - ease));
+      if (progress >= 1) {
+        clearInterval(this.fadeTimer);
+        this.fadeTimer = null;
+        el.volume = 0;
+        el.pause();
+      }
+    }, 30);
+  }
+
+  /**
+   * Phát lại nhạc nền mượt mà sau khi video kết thúc.
+   */
+  public resumeBGM(fadeDuration = 800): void {
+    if (!this.currentTrack) return;
+    if (this.fadeTimer) {
+      clearInterval(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+
+    const el = this.activeBgmEl;
+    const targetVolume = this.getEffectiveBgmVolume();
+    el.volume = 0;
+
+    if (el.paused) {
+      el.play().catch(() => {});
+    }
+
+    if (fadeDuration <= 0 || targetVolume <= 0.001) {
+      el.volume = targetVolume;
+      return;
+    }
+
+    const startTime = performance.now();
+    this.fadeTimer = setInterval(() => {
+      const progress = Math.min(1, (performance.now() - startTime) / fadeDuration);
+      const ease = progress * progress * (3 - 2 * progress);
+      el.volume = targetVolume * ease;
+      if (progress >= 1) {
+        clearInterval(this.fadeTimer);
+        this.fadeTimer = null;
+        el.volume = targetVolume;
+      }
+    }, 30);
+  }
 }
 
 export const soundManager = SoundManager.getInstance();

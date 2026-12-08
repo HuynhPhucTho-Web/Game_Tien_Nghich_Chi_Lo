@@ -14,7 +14,7 @@ export const DAN_DINH_PALACE_CFG: DanDinhPalaceConfig = {
   y: 3.84,
   z: -28.7,
   rotY: -2.35, // Mặt tiền hướng Tây Bắc đón lối cầu Trích Tinh Đài
-  scale: 0.62,
+  scale: 0.465,
 };
 
 const EPS = 0.005;
@@ -1144,7 +1144,13 @@ export class DanDinhPalaceBuilder {
     const sin = Math.sin(cfg.rotY);
     const lx = (dx * cos - dz * sin) / cfg.scale;
     const lz = (dx * sin + dz * cos) / cfg.scale;
-    return Math.abs(lx) <= 10.2 && lz >= -6.4 && lz <= 6.8 && playerPos.y >= cfg.y + 1.5 * cfg.scale;
+    return (
+      Math.abs(lx) <= 10.2 &&
+      lz >= -6.4 &&
+      lz <= 6.8 &&
+      playerPos.y >= cfg.y + 1.5 * cfg.scale &&
+      playerPos.y <= cfg.y + 8.5 * cfg.scale
+    );
   }
 
   public static isNearDoor(playerPos: THREE.Vector3, maxDist = 6.0, cfg: DanDinhPalaceConfig = DAN_DINH_PALACE_CFG): boolean {

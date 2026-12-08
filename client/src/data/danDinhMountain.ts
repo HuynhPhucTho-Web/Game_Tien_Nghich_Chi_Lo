@@ -15,10 +15,10 @@ export interface RidgePoint {
  * Đi từ đỉnh cao nhất ở Tây Bắc (-76.5, -25.0) uốn xuống sườn Nam (-59.5, -13.0).
  */
 export const DAN_DINH_RIDGE_POINTS: RidgePoint[] = [
-  { x: -76.5, z: -25.0, peakHeight: 13.8, radius: 9.8 },
-  { x: -74.0, z: -17.0, peakHeight: 9.6, radius: 8.8 },
-  { x: -67.5, z: -12.5, peakHeight: 6.2, radius: 7.8 },
-  { x: -59.5, z: -13.0, peakHeight: 2.6, radius: 6.4 },
+  { x: -74.0, z: -26.5, peakHeight: 12.2, radius: 8.2 },
+  { x: -71.5, z: -19.5, peakHeight: 8.6, radius: 7.4 },
+  { x: -66.0, z: -15.5, peakHeight: 5.5, radius: 6.6 },
+  { x: -59.5, z: -16.0, peakHeight: 2.4, radius: 5.6 },
 ];
 
 export interface TrailWaypoint {
@@ -82,10 +82,10 @@ export function computeOrganicRadius(
 }
 
 export function getWestAlchemyOrganicRadius(angle: number): number {
-  return computeOrganicRadius(29.5, 4.9, 1.05, 0.95, -0.35, angle);
+  return computeOrganicRadius(22.0, 4.9, 1.05, 0.95, -0.35, angle);
 }
 
-export function isInsideWestAlchemyRim(wx: number, wz: number, margin = 1.0): boolean {
+export function isInsideWestAlchemyRim(wx: number, wz: number, margin = 0.4): boolean {
   const dx = wx - DAN_DINH_ISLAND_CENTER.x;
   const dz = wz - DAN_DINH_ISLAND_CENTER.z;
   const dist = Math.hypot(dx, dz);
@@ -100,16 +100,16 @@ export const EAST_PAGODA_CENTER = { x: 58.0, z: -34.0, y: 4.5 };
 export const EAST_PAGODA_GRASS_Y = EAST_PAGODA_CENTER.y + 0.28; // 4.78
 
 export const EAST_PAGODA_RIDGE_POINTS: RidgePoint[] = [
-  { x: 68.5, z: -43.0, peakHeight: 9.2, radius: 7.8 },
-  { x: 71.5, z: -34.5, peakHeight: 14.5, radius: 9.0 },
-  { x: 67.5, z: -26.0, peakHeight: 6.8, radius: 7.2 },
+  { x: 66.5, z: -41.5, peakHeight: 8.5, radius: 6.8 },
+  { x: 69.0, z: -34.5, peakHeight: 13.0, radius: 7.6 },
+  { x: 66.0, z: -27.5, peakHeight: 6.0, radius: 6.4 },
 ];
 
 export function getEastPagodaOrganicRadius(angle: number): number {
-  return computeOrganicRadius(25.0, 3.7, 0.95, 1.05, 0.45, angle);
+  return computeOrganicRadius(18.5, 3.7, 0.95, 1.05, 0.45, angle);
 }
 
-export function isInsideEastPagodaRim(wx: number, wz: number, margin = 1.0): boolean {
+export function isInsideEastPagodaRim(wx: number, wz: number, margin = 0.4): boolean {
   const dx = wx - EAST_PAGODA_CENTER.x;
   const dz = wz - EAST_PAGODA_CENTER.z;
   const dist = Math.hypot(dx, dz);
@@ -168,20 +168,20 @@ export const NORTH_PALACE_CENTER = { x: 0, z: -98.0, y: 7.5 };
 export const NORTH_PALACE_GRASS_Y = NORTH_PALACE_CENTER.y + 0.28; // 7.78
 
 export const NORTH_PALACE_RIDGE_POINTS: RidgePoint[] = [
-  { x: -16.0, z: -136.5, peakHeight: 19.5, radius: 10.5 },
-  { x: 2.0, z: -138.0, peakHeight: 27.5, radius: 12.5 },
-  { x: 24.0, z: -135.0, peakHeight: 25.0, radius: 12.0 },
-  { x: 39.5, z: -122.0, peakHeight: 23.0, radius: 11.5 },
-  { x: 42.5, z: -104.0, peakHeight: 20.5, radius: 11.0 },
-  { x: 40.5, z: -87.0, peakHeight: 16.5, radius: 10.0 },
-  { x: 36.5, z: -74.0, peakHeight: 10.5, radius: 8.5 },
+  { x: -14.0, z: -127.0, peakHeight: 16.5, radius: 9.0 },
+  { x: 2.0, z: -128.5, peakHeight: 22.5, radius: 10.5 },
+  { x: 21.0, z: -125.0, peakHeight: 20.5, radius: 10.0 },
+  { x: 31.5, z: -114.0, peakHeight: 18.5, radius: 9.5 },
+  { x: 33.5, z: -99.0, peakHeight: 16.5, radius: 9.0 },
+  { x: 31.5, z: -85.0, peakHeight: 13.5, radius: 8.5 },
+  { x: 28.0, z: -74.0, peakHeight: 8.8, radius: 7.2 },
 ];
 
 export function getNorthPalaceOrganicRadius(angle: number): number {
-  return computeOrganicRadius(52.0, 2.3, 1.08, 1.0, -0.15, angle);
+  return computeOrganicRadius(39.0, 2.3, 1.08, 1.0, -0.15, angle);
 }
 
-export function isInsideNorthPalaceRim(wx: number, wz: number, margin = 1.0): boolean {
+export function isInsideNorthPalaceRim(wx: number, wz: number, margin = 0.4): boolean {
   const dx = wx - NORTH_PALACE_CENTER.x;
   const dz = wz - NORTH_PALACE_CENTER.z;
   const dist = Math.hypot(dx, dz);
@@ -197,15 +197,15 @@ export function sampleNorthPalaceMountainHeight(wx: number, wz: number): number 
   const rimFade = 1.0 - smoothstep(maxR - 5.5, maxR - 1.4, distRim);
   if (rimFade <= 0.001) return NORTH_PALACE_GRASS_Y;
 
-  // Giữ khoảng trống sạch xung quanh toàn bộ tường thành Thiên Hà Đại Điện (|x| < 27.8, z: -125.5 .. -66.5)
-  const dxPalace = Math.max(0, 28.2 - Math.abs(wx));
-  const dzPalace = wz < -126.0 ? (-126.0 - wz) : wz > -66.5 ? (wz - (-66.5)) : 0;
-  const palaceClearance = dzPalace > 0 && Math.abs(wx) < 28.2
+  // Giữ khoảng trống sạch xung quanh toàn bộ tường thành Thiên Hà Đại Điện (đã thu gọn 0.75x)
+  const dxPalace = Math.max(0, 21.5 - Math.abs(wx));
+  const dzPalace = wz < -116.5 ? (-116.5 - wz) : wz > -73.5 ? (wz - (-73.5)) : 0;
+  const palaceClearance = dzPalace > 0 && Math.abs(wx) < 21.5
     ? dzPalace
-    : Math.max(0, Math.abs(wx) - 28.2);
-  const palaceFade = Math.abs(wx) < 28.2 && wz >= -126.0 && wz <= -66.5
+    : Math.max(0, Math.abs(wx) - 21.5);
+  const palaceFade = Math.abs(wx) < 21.5 && wz >= -116.5 && wz <= -73.5
     ? 0
-    : smoothstep(0.0, 3.2, palaceClearance + (dzPalace > 0 ? 0 : 0));
+    : smoothstep(0.0, 3.2, palaceClearance);
   if (palaceFade <= 0.001) return NORTH_PALACE_GRASS_Y;
 
   let maxAdd = 0;

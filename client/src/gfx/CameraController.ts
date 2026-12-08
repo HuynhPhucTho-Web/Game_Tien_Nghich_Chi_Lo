@@ -27,13 +27,13 @@ export const CAMERA_PRESETS: Record<CameraMode, CameraPresetConfig> = {
     name: 'classic_rpg',
     label: 'Tiêu chuẩn',
     icon: '🧘',
-    targetDist: 17.5,
-    minDist: 6.5,
-    maxDist: 38.0,
+    targetDist: 13.1,
+    minDist: 4.9,
+    maxDist: 28.5,
     pitch: 0.36,
     minPitch: 0.06,
     maxPitch: 1.22,
-    heightOffset: 1.95,
+    heightOffset: 1.46,
     shoulderX: 0.0,
     lookLead: 0.0,
     fov: 46
@@ -42,14 +42,14 @@ export const CAMERA_PRESETS: Record<CameraMode, CameraPresetConfig> = {
     name: 'action_shoulder',
     label: 'Qua vai (ARPG)',
     icon: '⚔️',
-    targetDist: 4.2,
-    minDist: 1.6,
-    maxDist: 6.8,
+    targetDist: 3.15,
+    minDist: 1.2,
+    maxDist: 5.1,
     pitch: 0.18,
     minPitch: -0.35,
     maxPitch: 0.95,
-    heightOffset: 1.52,
-    shoulderX: 0.68, // Lệch vai phải vừa phải, luôn ghim nhân vật gọn trong khung hình
+    heightOffset: 1.14,
+    shoulderX: 0.51, // Lệch vai phải vừa phải, luôn ghim nhân vật gọn trong khung hình
     lookLead: 0.0,   // Luôn khóa tâm ngắm vào trục nhân vật khi xoay yaw/pitch
     fov: 54
   },
@@ -63,7 +63,7 @@ export const CAMERA_PRESETS: Record<CameraMode, CameraPresetConfig> = {
     pitch: 0.05,
     minPitch: -1.35, // Nhìn thẳng lên bầu trời/thiên thanh
     maxPitch: 1.35,  // Nhìn xuống chân ngắm phi kiếm & biển mây
-    heightOffset: 2.05, // Ngang tầm mắt nhân vật
+    heightOffset: 1.48, // Ngang tầm mắt nhân vật (nhìn thấy tay chân khi cúi/vung tay)
     shoulderX: 0.0,
     lookLead: 15.0,
     fov: 58
@@ -72,13 +72,13 @@ export const CAMERA_PRESETS: Record<CameraMode, CameraPresetConfig> = {
     name: 'panoramic',
     label: 'Viễn cảnh Thần Thức',
     icon: '🦅',
-    targetDist: 36.0,
-    minDist: 22.0,
-    maxDist: 48.0, // Giới hạn tầm nhìn viễn cảnh 48m, ngăn nhìn toàn cảnh quá rộng gây tụt FPS và lag UI
+    targetDist: 27.0,
+    minDist: 16.5,
+    maxDist: 36.0, // Giới hạn tầm nhìn viễn cảnh 36m, ngăn nhìn toàn cảnh quá rộng gây tụt FPS và lag UI
     pitch: 0.52,
     minPitch: 0.20,
     maxPitch: 1.15,
-    heightOffset: 2.1,
+    heightOffset: 1.58,
     shoulderX: 0.0,
     lookLead: 0.0,
     fov: 46
@@ -87,15 +87,15 @@ export const CAMERA_PRESETS: Record<CameraMode, CameraPresetConfig> = {
     name: 'scenic_stream',
     label: 'Suối Tiên Cỏ Biếc',
     icon: '🌿',
-    targetDist: 13.5,
-    minDist: 4.5,
-    maxDist: 26.0,
+    targetDist: 10.1,
+    minDist: 3.4,
+    maxDist: 19.5,
     pitch: 0.24,
     minPitch: 0.05,
     maxPitch: 0.75,
-    heightOffset: 1.5,
-    shoulderX: -0.65,
-    lookLead: 4.0,
+    heightOffset: 1.12,
+    shoulderX: -0.49,
+    lookLead: 3.0,
     fov: 44
   }
 };
@@ -105,13 +105,14 @@ const MODE_ORDER: CameraMode[] = ['classic_rpg', 'action_shoulder', 'first_perso
 export class CameraController {
   public camYaw = 0.22;
   public camPitch = 0.36;
-  public camDist = 17.5;
-  public targetCamDist = 17.5;
-  public currentCollisionDist = 17.5;
+  public camDist = 13.1;
+  public targetCamDist = 13.1;
+  public currentCollisionDist = 13.1;
 
   public currentMode: CameraMode = 'classic_rpg';
+  private isPlayerFlying = false;
   private curShoulderX = 0.0;
-  private curHeight = 1.95;
+  private curHeight = 1.46;
   private indoorFactor = 0.0;
   private smoothedTarget = new THREE.Vector3();
   private hasTargetInit = false;
@@ -142,6 +143,10 @@ export class CameraController {
   }
 
   private bindEvents(): void {
+    eventBus.on('player:flight_state', (flying: boolean) => {
+      this.isPlayerFlying = flying;
+    });
+
     // Xoay góc nhìn bằng chuột hoặc chạm vuốt
     eventBus.on('camera:orbit', (delta: { dx: number; dy: number }) => {
       const preset = CAMERA_PRESETS[this.currentMode];
@@ -176,7 +181,7 @@ export class CameraController {
   }
 
   public shouldHidePlayer(): boolean {
-    return this.isFirstPerson() || this.currentCollisionDist < 0.55;
+    return !this.isFirstPerson() && this.currentCollisionDist < 0.45;
   }
 
   public setMode(mode: CameraMode, resetDist = true): void {
@@ -209,9 +214,9 @@ export class CameraController {
 
   public update(dt: number, targetPos: THREE.Vector3, colliders?: THREE.Object3D[]): void {
     const safeDt = Math.min(Math.max(dt, 0.0001), 0.05);
-    // Phát hiện tự động khi nhân vật vào công trình (có mái che, Tiên Cung, Tửu Quán) hoặc chỗ hẹp:
-    // tự chuyển sang Góc nhìn thứ nhất và giữ nguyên cho tới khi người chơi chủ động đổi bằng [V] hoặc nút UI.
-    if (this.currentMode !== 'first_person') {
+    // Phát hiện tự động khi nhân vật đi bộ vào bên trong công trình (Tiên Cung, Tửu Quán) hoặc chỗ hẹp:
+    // KHÔNG tự chuyển khi đang Ngự Kiếm bay qua nóc nhà/công trình.
+    if (this.currentMode !== 'first_person' && !this.isPlayerFlying) {
       let isConfined = DanDinhPalaceBuilder.isInsideInterior(targetPos) || TavernShopBuilder.isInsideInterior(targetPos);
       if (!isConfined && this.camDist < 4.5 && colliders && colliders.length > 0) {
         this.headPos.set(targetPos.x, targetPos.y + 1.5, targetPos.z);
@@ -241,15 +246,11 @@ export class CameraController {
         }
       }
 
-      if (!isConfined && this.currentCollisionDist < 1.25 && this.camDist > 2.0) {
-        isConfined = true;
-      }
-
       if (isConfined) {
         this.currentMode = 'first_person';
         this.camPitch = CAMERA_PRESETS.first_person.pitch;
         this.updateHUDButton();
-        eventBus.emit('ui:banner', '👁️ Vào khu vực hẹp: Đã chuyển Góc nhìn thứ nhất (Nhấn [V] để đổi)');
+        eventBus.emit('ui:banner', '👁️ Vào trong công trình: Đã chuyển Góc nhìn thứ nhất (Nhấn [V] để đổi)');
       }
     }
 
@@ -288,21 +289,31 @@ export class CameraController {
     this.camPitch = THREE.MathUtils.clamp(this.camPitch, activePreset.minPitch, activePreset.maxPitch);
     const effectivePitch = this.camPitch;
 
-    // Chuyển đổi mượt trường nhìn (Field of View) khi đổi góc nhìn
+    // Chuyển đổi mượt trường nhìn (Field of View) và Near Plane khi đổi góc nhìn
+    const targetNear = this.isFirstPerson() ? 0.22 : 0.35;
+    let projDirty = false;
+    if (Math.abs(this.camera.near - targetNear) > 0.005) {
+      this.camera.near = targetNear;
+      projDirty = true;
+    }
     if (Math.abs(this.camera.fov - activePreset.fov) > 0.05) {
       this.camera.fov += (activePreset.fov - this.camera.fov) * (1 - Math.exp(-10 * safeDt));
-      this.camera.updateProjectionMatrix();
+      projDirty = true;
     } else if (this.camera.fov !== activePreset.fov) {
       this.camera.fov = activePreset.fov;
+      projDirty = true;
+    }
+    if (projDirty) {
       this.camera.updateProjectionMatrix();
     }
 
     if (this.isFirstPerson()) {
-      // 1. GÓC NHÌN THỨ NHẤT: Camera đặt ngay mắt nhân vật, nhìn theo hướng tự do
+      // 1. GÓC NHÌN THỨ NHẤT: Đặt camera hơi tiến về trước tầm mắt để nhìn rõ tay chân & thân nhân vật
       this.currentCollisionDist = 0.05;
-      const eyeX = this.smoothedTarget.x;
+      const forwardOffset = 0.18;
+      const eyeX = this.smoothedTarget.x - Math.sin(this.camYaw) * forwardOffset;
       const eyeY = this.smoothedTarget.y + this.curHeight;
-      const eyeZ = this.smoothedTarget.z;
+      const eyeZ = this.smoothedTarget.z - Math.cos(this.camYaw) * forwardOffset;
 
       this.camera.position.set(eyeX, eyeY, eyeZ);
 

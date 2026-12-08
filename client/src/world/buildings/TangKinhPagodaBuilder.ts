@@ -152,7 +152,7 @@ export class TangKinhPagodaBuilder {
     scope: ResourceScope,
     pos: { x: number; y: number; z: number },
     rotY = 0,
-    scale = 1.08
+    scale = 0.81
   ): THREE.Group {
     const pagoda = new THREE.Group();
     pagoda.name = 'tang_kinh_cac_pagoda';

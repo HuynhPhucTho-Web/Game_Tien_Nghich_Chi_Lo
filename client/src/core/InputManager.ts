@@ -5,6 +5,7 @@ export class InputManager {
   public keys: Record<string, boolean> = {};
   public isDraggingCam = false;
   public isFlying = false;
+  public autoMove = false;
   private pointerDownPos = { x: 0, y: 0 };
   private prevMouse = { x: 0, y: 0 };
   private touchId: number | null = null;
@@ -25,6 +26,15 @@ export class InputManager {
   private bindEvents(): void {
     eventBus.on('player:flight_state', (flying: boolean) => {
       this.isFlying = flying;
+      eventBus.emit('input:automove_changed', { active: this.autoMove, isFlying: this.isFlying });
+    });
+
+    eventBus.on('player:toggle_automove', () => {
+      this.setAutoMove(!this.autoMove, true);
+    });
+
+    eventBus.on('player:set_automove', (active: boolean) => {
+      this.setAutoMove(active, false);
     });
 
     window.addEventListener('keydown', (e) => {
@@ -44,8 +54,14 @@ export class InputManager {
       this.keys[e.code] = true;
       if (e.repeat) return;
 
+      // Nếu người chơi chủ động bấm W/S để tự điều khiển tiến/lùi thì tắt chế độ tự động
+      if (this.autoMove && (e.code === 'KeyW' || e.code === 'KeyS' || e.code === 'ArrowUp' || e.code === 'ArrowDown')) {
+        this.setAutoMove(false, false);
+      }
+
       // Event triggers
       if (e.code === 'KeyV') eventBus.emit('camera:cycle_mode');
+      else if (e.code === 'KeyZ') this.setAutoMove(!this.autoMove, true);
       else if (e.code === 'KeyF') eventBus.emit('player:toggle_flight');
       else if (e.code === 'KeyJ') eventBus.emit('player:cast_attack');
       else if (e.code === 'KeyE') eventBus.emit('player:interact_npc');
@@ -74,6 +90,10 @@ export class InputManager {
 
     window.addEventListener('keyup', (e) => {
       this.keys[e.code] = false;
+    });
+
+    window.addEventListener('blur', () => {
+      this.keys = {};
     });
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -173,6 +193,24 @@ export class InputManager {
     eventBus.emit('input:raycast_click', { raycaster: this.raycaster });
   }
 
+  private setAutoMove(active: boolean, showBanner: boolean): void {
+    if (this.autoMove === active) return;
+    this.autoMove = active;
+    eventBus.emit('input:automove_changed', { active: this.autoMove, isFlying: this.isFlying });
+    if (showBanner) {
+      if (this.autoMove) {
+        eventBus.emit(
+          'ui:banner',
+          this.isFlying
+            ? '🪽 Đã bật Tự Động Bay [Phím Z / W-S để tắt]'
+            : '🏃 Đã bật Tự Động Chạy [Phím Z / W-S để tắt]'
+        );
+      } else {
+        eventBus.emit('ui:banner', '✦ Đã tắt tự động di chuyển');
+      }
+    }
+  }
+
   public getMoveVector(): { x: number; z: number } {
     let x = 0;
     let z = 0;
@@ -180,6 +218,9 @@ export class InputManager {
     if (this.keys['KeyS'] || this.keys['ArrowDown']) z += 1;
     if (this.keys['KeyA'] || this.keys['ArrowLeft']) x -= 1;
     if (this.keys['KeyD'] || this.keys['ArrowRight']) x += 1;
+    if (this.autoMove && z === 0) {
+      z = -1;
+    }
     if (x !== 0 || z !== 0) {
       const len = Math.hypot(x, z);
       x /= len;

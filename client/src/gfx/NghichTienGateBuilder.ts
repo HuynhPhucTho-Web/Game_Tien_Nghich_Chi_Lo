@@ -393,7 +393,8 @@ export class NghichTienGateBuilder {
 
     // --- CỔNG CHÍNH NGHỊCH TIÊN SƠN MÔN (Đặt tại z = -7.8 relative, tức z = 48.2 world) ---
     const gateGroup = new THREE.Group();
-    gateGroup.position.set(0, 0.28, -7.8);
+    gateGroup.position.set(0, 0.28, -6.2);
+    gateGroup.scale.setScalar(0.75);
     islandGroup.add(gateGroup);
 
     const gateBase = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.45, 2.2), carvedStoneMat);
@@ -503,14 +504,14 @@ export class NghichTienGateBuilder {
         y: isl.y + 0.28,
         z: isl.z + lz,
         rotY,
-        scale: 0.62
+        scale: 0.46
       });
     };
 
-    registerGateLantern(-12.2, 4.8, Math.PI * 0.25);
-    registerGateLantern(12.2, 4.8, -Math.PI * 0.25);
-    registerGateLantern(-13.8, -1.5, Math.PI * 0.5);
-    registerGateLantern(13.8, -1.5, -Math.PI * 0.5);
+    registerGateLantern(-9.5, 3.6, Math.PI * 0.25);
+    registerGateLantern(9.5, 3.6, -Math.PI * 0.25);
+    registerGateLantern(-10.5, -1.2, Math.PI * 0.5);
+    registerGateLantern(10.5, -1.2, -Math.PI * 0.5);
 
     // --- 4. GIỮ NGUYÊN TRẮC LINH THẠCH CỔ CHO CỐT TRUYỆN (BỎ BỤC ĐỨNG, ĐỨNG TRỰC TIẾP TRÊN NỀN) ---
     // (Trắc Linh Thạch cắm trực tiếp trên nền đá bên cạnh Chấp Sự Trần Mặc tại x = -5.5, z = 53.0)
@@ -530,14 +531,14 @@ export class NghichTienGateBuilder {
     });
 
     const mJadeStone = new THREE.Mesh(boxGeo, jadeMat);
-    mJadeStone.scale.set(0.65, 2.2, 0.65);
+    mJadeStone.scale.set(0.49, 1.65, 0.49);
     mJadeStone.rotation.set(0.05, 0.35, -0.05);
-    mJadeStone.position.set(-5.5, 0.284 + 1.1, relZ_TLT);
+    mJadeStone.position.set(-4.2, 0.284 + 0.82, relZ_TLT);
     islandGroup.add(mJadeStone);
 
     const mJadeOrb = new THREE.Mesh(sphereGeo, jadeMat);
-    mJadeOrb.scale.set(0.48, 0.48, 0.48);
-    mJadeOrb.position.set(-5.5, 0.28 + 2.35, relZ_TLT);
+    mJadeOrb.scale.set(0.36, 0.36, 0.36);
+    mJadeOrb.position.set(-4.2, 0.28 + 1.76, relZ_TLT);
     islandGroup.add(mJadeOrb);
 
     // --- 5. 12 CỤM MÂY SƯƠNG BỒNG BỀNH QUANH CHÂN ĐẢO (dùng chung 1 SpriteMaterial tối ưu GPU) ---

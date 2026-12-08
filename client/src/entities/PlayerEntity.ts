@@ -48,6 +48,8 @@ export class PlayerEntity {
   public isModelLoaded = false;
   public selectedSkinTexture: string = 'texture1';
   private appliedSkinTexture: THREE.Texture | null = null;
+  private headBone: THREE.Bone | null = null;
+  private headBoneBaseScale = new THREE.Vector3(1, 1, 1);
   private loadModelPromise: Promise<void> | null = null;
 
   // Thanh phi kiếm ngự hành xuất hiện dưới chân khi cưỡi kiếm bay
@@ -90,7 +92,7 @@ export class PlayerEntity {
   public isFirstPerson = false;
   public moveTarget: { x: number; z: number; threshold?: number } | null = null;
 
-  private readonly PLAYER_RADIUS = 0.45;
+  private readonly PLAYER_RADIUS = 0.34;
   private readonly MAX_STEP_HEIGHT = 0.62;
   private readonly MAX_CLIMB_SLOPE = 1.45;
   private readonly JUMP_VEL_Y = 8.2;
@@ -355,11 +357,16 @@ export class PlayerEntity {
 
       // Clone mô hình T-Pose gốc bằng SkeletonUtils để bảo toàn xương & skin độc lập
       const characterScene = clone(tPoseGltf.scene);
-      characterScene.scale.set(1.95, 1.95, 1.95);
+      characterScene.scale.set(1.46, 1.46, 1.46);
       characterScene.rotation.y = 0;
       characterScene.position.set(0, 0.03, 0);
 
+      this.headBone = null;
       characterScene.traverse((child) => {
+        if ((child as THREE.Bone).isBone && !this.headBone && /head/i.test(child.name)) {
+          this.headBone = child as THREE.Bone;
+          this.headBoneBaseScale.copy(child.scale);
+        }
         if ((child as THREE.Mesh).isMesh) {
           child.castShadow = true;
           child.receiveShadow = true;
@@ -696,9 +703,11 @@ export class PlayerEntity {
       const dz = b.z2 - b.z1;
       const lenSq = dx * dx + dz * dz;
       const t = ((resolvedX - b.x1) * dx + (resolvedZ - b.z1) * dz) / lenSq;
-      if (t > 0.05 && t < 0.95) {
+      if (t > 0.08 && t < 0.92) {
         const projX = b.x1 + dx * t;
         const projZ = b.z1 + dz * t;
+        const bridgeY = b.y1 + (b.y2 - b.y1) * t + Math.sin(t * Math.PI) * b.archHeight;
+        if (Math.abs(this.pos.y - bridgeY) > 1.35) continue;
         const offset = Math.hypot(resolvedX - projX, resolvedZ - projZ);
         const maxWalkWidth = Math.max(0.6, b.halfWidth - this.PLAYER_RADIUS);
         // Chỉ giới hạn khi người chơi ở trên mặt cầu và va chạm vào dải lan can hai bên
@@ -847,7 +856,7 @@ export class PlayerEntity {
     const perpZ = dirX;
     const backstep = 0.10;
     const lateralOffsets = [0, -this.PLAYER_RADIUS * 0.72, this.PLAYER_RADIUS * 0.72];
-    const probeHeights = [0.75, 1.35];
+    const probeHeights = [0.72, 1.25];
 
     let closest: THREE.Intersection | null = null;
     let minHitDist = Infinity;
@@ -945,6 +954,22 @@ export class PlayerEntity {
     const slideZ = this.resolveCollisions(curX, coll.z);
     if (Math.abs(slideZ.z - curZ) > 1e-5 && isClear(slideZ.x, slideZ.z).ok) {
       return { x: slideZ.x, z: slideZ.z, blocked: false };
+    }
+
+    // Thử trượt theo góc chéo (±35°, ±65°) để không bị kẹt khi nhấn W dọc mép cong hoặc bậc thang
+    const stepDx = coll.x - curX;
+    const stepDz = coll.z - curZ;
+    const slideAngles = [0.61, -0.61, 1.13, -1.13];
+    for (let ai = 0; ai < slideAngles.length; ai++) {
+      const ang = slideAngles[ai];
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const rx = curX + (stepDx * ca - stepDz * sa) * 0.72;
+      const rz = curZ + (stepDx * sa + stepDz * ca) * 0.72;
+      const angled = this.resolveCollisions(rx, rz);
+      if (Math.hypot(angled.x - curX, angled.z - curZ) > 1e-5 && isClear(angled.x, angled.z).ok) {
+        return { x: angled.x, z: angled.z, blocked: false };
+      }
     }
 
     return { x: curX, z: curZ, blocked: true };
@@ -1320,6 +1345,15 @@ export class PlayerEntity {
     this.root.position.set(this.pos.x, this.pos.y + bob, this.pos.z);
     this.root.rotation.y = this.yaw;
     this.body.rotation.z = this.bankRoll;
+
+    // Ở góc nhìn thứ nhất, thu nhỏ xương đầu để không che camera trong khi vẫn thấy rõ tay chân
+    if (this.headBone) {
+      if (this.isFirstPerson) {
+        this.headBone.scale.setScalar(0.0001);
+      } else {
+        this.headBone.scale.copy(this.headBoneBaseScale);
+      }
+    }
   }
 
   /**

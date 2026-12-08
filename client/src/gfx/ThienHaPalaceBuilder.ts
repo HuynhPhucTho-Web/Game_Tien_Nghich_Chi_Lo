@@ -769,9 +769,9 @@ export class ThienHaPalaceBuilder {
   public static build(scene: THREE.Scene): THREE.Group {
     const complexRoot = new THREE.Group();
     complexRoot.name = 'thien_ha_dai_dien_complex';
-    // Tăng kích thước Thiên Hà Đại Điện lên 1.45x cho cân đối hoành tráng với nhân vật và lùi nhẹ về -96.5
+    // Thu gọn Thiên Hà Đại Điện theo tỷ lệ 0.75x đồng bộ với đảo mới (1.45 * 0.75 = 1.09)
     complexRoot.position.set(0, 7.5, -96.5);
-    complexRoot.scale.setScalar(1.45);
+    complexRoot.scale.setScalar(1.09);
 
     const balustradePosts: Array<{ x: number; y: number; z: number; rotY: number }> = [];
     const balustradeRails: Array<{ x: number; y: number; z: number; len: number; rotY: number }> = [];
