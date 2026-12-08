@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import { ResourceScope } from '../../resources/ResourceScope.js';
+import {
+  createLanternGlowMaterials,
+  createLanternGroundGlowGeometry,
+  createLanternHaloGeometry,
+  updateLanternGlowMaterials,
+} from './StoneLanternBuilder.js';
 
 export interface DanDinhPalaceConfig {
   x: number;
@@ -262,12 +268,12 @@ function createTaijiTexture(): THREE.CanvasTexture {
 
 function createRoofTileTexture(): THREE.CanvasTexture {
   const size = 128;
-  const colorCanvas = createNoiseCanvas(size, [42, 54, 68], 20, 0.1, false, false);
+  const colorCanvas = createNoiseCanvas(size, [42, 66, 65], 18, 0.1, false, false);
   const ctx = colorCanvas.getContext('2d')!;
   for (let x = 0; x < size; x += 8) {
-    ctx.fillStyle = 'rgba(12, 16, 22, 0.56)';
+    ctx.fillStyle = 'rgba(12, 20, 20, 0.56)';
     ctx.fillRect(x, 0, 2, size);
-    ctx.fillStyle = 'rgba(125, 144, 164, 0.18)';
+    ctx.fillStyle = 'rgba(98, 128, 122, 0.16)';
     ctx.fillRect(x + 2, 0, 3, size);
   }
   for (let y = 0; y < size; y += 11) {
@@ -360,6 +366,10 @@ function createDoorLeafTexture(): THREE.CanvasTexture {
  */
 export class DanDinhPalaceBuilder {
   private static animatedBanners: Array<{ group: THREE.Group; phase: number }> = [];
+  private static lanternMatRef: THREE.MeshStandardMaterial | null = null;
+  private static warmWindowMatRef: THREE.MeshStandardMaterial | null = null;
+  private static lanternHaloMatRef: THREE.MeshBasicMaterial | null = null;
+  private static lanternGroundMatRef: THREE.MeshBasicMaterial | null = null;
   private static isDoorOpen = false;
   private static doorProgress = 0;
   private static autoCloseTimer = 0;
@@ -417,12 +427,19 @@ export class DanDinhPalaceBuilder {
     }));
     const pillarMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ map: createPillarCarvedTexture(), roughness: 0.78, metalness: 0.08 }));
     const roofMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ map: createRoofTileTexture(), roughness: 0.84, metalness: 0.06, side: THREE.DoubleSide }));
-    const ridgeStoneMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ map: stoneTex, color: 0xb6b2a8, roughness: 0.86, metalness: 0.04 }));
+    const ridgeStoneMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ map: stoneTex, color: 0x8e918d, roughness: 0.88, metalness: 0.04 }));
     const bronzeMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ color: 0x8f7444, roughness: 0.52, metalness: 0.58 }));
     const darkBronzeMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ color: 0x453b2e, roughness: 0.58, metalness: 0.52 }));
     const jadeMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ color: 0x439eb5, emissive: 0x16596e, emissiveIntensity: 0.45, roughness: 0.36, metalness: 0.14 }));
-    const lanternMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ color: 0xffe09c, emissive: 0xff9d32, emissiveIntensity: 1.4, roughness: 0.5 }));
-    const warmWindowMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ color: 0xf0c272, emissive: 0xd98028, emissiveIntensity: 0.65, roughness: 0.6 }));
+    const lanternMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ color: 0xffe09c, emissive: 0xff9d32, emissiveIntensity: 0, roughness: 0.5 }));
+    const warmWindowMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ color: 0xf0c272, emissive: 0xd98028, emissiveIntensity: 0, roughness: 0.6 }));
+    const { haloMat: lanternHaloMat, groundMat: lanternGroundMat } = createLanternGlowMaterials(scope);
+    const lanternHaloGeo = scope.trackGeometry(createLanternHaloGeometry(1.35));
+    const lanternGroundGeo = scope.trackGeometry(createLanternGroundGlowGeometry(9.5));
+    this.lanternMatRef = lanternMat;
+    this.warmWindowMatRef = warmWindowMat;
+    this.lanternHaloMatRef = lanternHaloMat;
+    this.lanternGroundMatRef = lanternGroundMat;
     const glassMat = scope.trackMaterial(new THREE.MeshStandardMaterial({
       color: 0xcbe3e8, transparent: true, opacity: 0.22,
       roughness: 0.14, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false
@@ -529,7 +546,15 @@ export class DanDinhPalaceBuilder {
       const roof = new THREE.Mesh(lanternRoofGeo, ridgeStoneMat);
       roof.rotation.y = Math.PI / 4;
       roof.position.y = 1.88;
-      g.add(post, rim, lamp, roof);
+      const halo = new THREE.Mesh(lanternHaloGeo, lanternHaloMat);
+      halo.position.y = 1.44;
+      halo.userData.isCameraCollider = false;
+      halo.userData.isPlayerObstacle = false;
+      const gGlow = new THREE.Mesh(lanternGroundGeo, lanternGroundMat);
+      gGlow.position.y = 0.04;
+      gGlow.userData.isCameraCollider = false;
+      gGlow.userData.isPlayerObstacle = false;
+      g.add(post, rim, lamp, roof, halo, gGlow);
       palace.add(g);
     };
 
@@ -1035,7 +1060,11 @@ export class DanDinhPalaceBuilder {
       cap.position.set(lx, y + 0.12, z);
       const lamp = new THREE.Mesh(hLampGeo, lanternMat);
       lamp.position.set(lx, y - 0.12, z);
-      palace.add(cord, cap, lamp);
+      const halo = new THREE.Mesh(lanternHaloGeo, lanternHaloMat);
+      halo.position.set(lx, y - 0.12, z);
+      halo.userData.isCameraCollider = false;
+      halo.userData.isPlayerObstacle = false;
+      palace.add(cord, cap, lamp, halo);
     });
 
     const roof1 = createPalaceRoof(24.4, 15.6, 2.35, false);
@@ -1112,6 +1141,10 @@ export class DanDinhPalaceBuilder {
     scope.trackObject(palace, true);
     scope.addDisposer(() => {
       this.animatedBanners = [];
+      this.lanternMatRef = null;
+      this.warmWindowMatRef = null;
+      this.lanternHaloMatRef = null;
+      this.lanternGroundMatRef = null;
       this.leftDoorPivot = null;
       this.rightDoorPivot = null;
       this.doorLeafMeshes = [];
@@ -1164,7 +1197,18 @@ export class DanDinhPalaceBuilder {
     return Math.hypot(lx, lz - doorLocalZ) * cfg.scale <= maxDist && Math.abs(playerPos.y - (cfg.y + 2.16 * cfg.scale)) <= 3.5;
   }
 
-  public static update(dt: number, elapsed: number, playerPos?: THREE.Vector3): void {
+  public static update(dt: number, elapsed: number, playerPos?: THREE.Vector3, nightFactor = 0): void {
+    const nightGlow = updateLanternGlowMaterials(
+      { haloMat: this.lanternHaloMatRef, groundMat: this.lanternGroundMatRef },
+      nightFactor
+    );
+    if (this.lanternMatRef) {
+      this.lanternMatRef.emissiveIntensity = nightGlow * 3.4;
+    }
+    if (this.warmWindowMatRef) {
+      this.warmWindowMatRef.emissiveIntensity = nightGlow * 2.4;
+    }
+
     for (let i = 0; i < this.animatedBanners.length; i++) {
       const b = this.animatedBanners[i];
       b.group.rotation.x = Math.sin(elapsed * 1.6 + b.phase) * 0.04;

@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { ResourceScope } from '../../resources/ResourceScope.js';
 import { TeaSeatDef } from '../../data/archipelagoData.js';
+import {
+  createLanternGlowMaterials,
+  createLanternGroundGlowGeometry,
+  updateLanternGlowMaterials,
+} from './StoneLanternBuilder.js';
 
 export interface TeaPavilionConfig {
   x: number;
@@ -218,7 +223,7 @@ function createWoodTexture(
 
 function createRoofTileTextures(): { map: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture } {
   const size = 256;
-  const colorCanvas = createNoiseCanvas(size, [44, 58, 74], 22, 0.08, false, false);
+  const colorCanvas = createNoiseCanvas(size, [42, 66, 65], 18, 0.08, false, false);
   const ctx = colorCanvas.getContext('2d')!;
   const bumpCanvas = document.createElement('canvas');
   bumpCanvas.width = bumpCanvas.height = size;
@@ -227,9 +232,9 @@ function createRoofTileTextures(): { map: THREE.CanvasTexture; bumpMap: THREE.Ca
   bctx.fillRect(0, 0, size, size);
 
   for (let x = 0; x < size; x += 16) {
-    ctx.fillStyle = 'rgba(12, 18, 26, 0.54)';
+    ctx.fillStyle = 'rgba(12, 20, 20, 0.54)';
     ctx.fillRect(x, 0, 3, size);
-    ctx.fillStyle = 'rgba(135, 158, 182, 0.2)';
+    ctx.fillStyle = 'rgba(98, 128, 122, 0.18)';
     ctx.fillRect(x + 4, 0, 5, size);
     const grad = bctx.createLinearGradient(x, 0, x + 16, 0);
     grad.addColorStop(0, '#111');
@@ -355,6 +360,7 @@ export class TeaPavilionBuilder {
   private static waterfallTex: THREE.CanvasTexture | null = null;
   private static channelWaterTex: THREE.CanvasTexture | null = null;
   private static lanternMat: THREE.MeshStandardMaterial | null = null;
+  private static groundGlowMat: THREE.MeshBasicMaterial | null = null;
   private static interiorLight: THREE.PointLight | null = null;
   private static glowSprites: THREE.Sprite[] = [];
   private static splashParticles: THREE.Mesh[] = [];
@@ -821,6 +827,10 @@ export class TeaPavilionBuilder {
       }
     });
 
+    const { groundMat: deckGroundGlowMat } = createLanternGlowMaterials(scope);
+    const deckGroundGlowGeo = scope.trackGeometry(createLanternGroundGlowGeometry(9.0));
+    this.groundGlowMat = deckGroundGlowMat;
+
     const createDeckStoneLantern = (x: number, y: number, z: number) => {
       const g = new THREE.Group();
       g.position.set(x, y + EPS, z);
@@ -841,6 +851,12 @@ export class TeaPavilionBuilder {
       halo.scale.set(1.9, 1.9, 1);
       g.add(halo);
       this.glowSprites.push(halo);
+
+      const gGlow = new THREE.Mesh(deckGroundGlowGeo, deckGroundGlowMat);
+      gGlow.position.y = 0.04;
+      gGlow.userData.isCameraCollider = false;
+      gGlow.userData.isPlayerObstacle = false;
+      g.add(gGlow);
       g.traverse((o) => {
         if (o instanceof THREE.Mesh) {
           o.userData.isCameraCollider = false;
@@ -1045,6 +1061,23 @@ export class TeaPavilionBuilder {
         o.userData.isPlayerObstacle = true;
       }
     });
+
+    const tableColH = tableH + 0.55;
+    const tableColliderMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      colorWrite: false,
+    });
+    const tableCollider = new THREE.Mesh(
+      new THREE.BoxGeometry(tableW * 0.95, tableColH, tableD * 0.95),
+      tableColliderMat
+    );
+    tableCollider.position.y = tableColH * 0.5;
+    tableCollider.userData.isPlayerObstacle = true;
+    tableCollider.userData.isCameraCollider = false;
+    tableGroup.add(tableCollider);
+
     interior.add(tableGroup);
 
     const createChair = (
@@ -1747,6 +1780,7 @@ export class TeaPavilionBuilder {
       this.waterfallTex = null;
       this.channelWaterTex = null;
       this.lanternMat = null;
+      this.groundGlowMat = null;
       this.interiorLight = null;
       this.glowSprites = [];
       this.splashParticles = [];
@@ -1808,16 +1842,21 @@ export class TeaPavilionBuilder {
       }
     }
 
-    // Scale lantern emissive & glow with Day/Night cycle
+    // Scale lantern emissive & glow with Day/Night cycle (only lit when dark)
+    const nightGlow = updateLanternGlowMaterials({ groundMat: this.groundGlowMat }, nightFactor);
+    const isLit = nightGlow > 0.01;
     if (this.lanternMat) {
-      this.lanternMat.emissiveIntensity = 1.1 + nightFactor * 2.2;
+      this.lanternMat.emissiveIntensity = nightGlow * 3.3;
     }
     if (this.interiorLight) {
-      this.interiorLight.intensity = 1.1 + nightFactor * 2.4;
+      this.interiorLight.intensity = nightGlow * 3.5;
+      this.interiorLight.visible = isLit;
     }
-    const glowOp = 0.32 + nightFactor * 0.6;
+    const glowOp = nightGlow * 0.92;
     for (let i = 0; i < this.glowSprites.length; i++) {
-      (this.glowSprites[i].material as THREE.SpriteMaterial).opacity = glowOp;
+      const sp = this.glowSprites[i];
+      sp.visible = isLit;
+      (sp.material as THREE.SpriteMaterial).opacity = glowOp;
     }
   }
 }

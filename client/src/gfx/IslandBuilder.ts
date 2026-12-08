@@ -36,9 +36,8 @@ export class IslandBuilder {
     const rockIndices: number[] = [];
 
     // Độ sâu đồ sộ tương xứng với quy mô đảo & dãy núi xung quanh
-    // Rút gọn chóp đảo xuống còn khoảng 1/2 chiều sâu, tránh phần dưới kéo dài quá xa khỏi mặt đất.
-    const mtnDepthScale = isl.depth * (isl.r >= 20 ? 1.38 : 1.28) * 0.50;
-    const cliffWallDrop = isl.depth * 0.26 * 0.50;
+    const mtnDepthScale = isl.depth * (isl.r >= 20 ? 1.38 : 1.28);
+    const cliffWallDrop = isl.depth * 0.26;
     const underSeed = s * 1.37 + 14.5;
 
     const evalInvertedDepth = (lx: number, lz: number, rimR: number, frac: number): number => {
@@ -53,8 +52,8 @@ export class IslandBuilder {
         underSeed,
         true
       );
-      // Đường thuôn phụ giúp các sườn bên ngoài vẫn hội tụ về thế núi ngược vững chãi
-      const coreSpine = isl.depth * 0.34 * 0.50 * Math.pow(Math.max(0, 1.0 - frac * 0.92), 1.15);
+      // Đường thuôn trung tâm giúp chóp đảo vươn dài cân đối và hội tụ về thế núi ngược vững chãi
+      const coreSpine = isl.depth * 0.62 * Math.pow(Math.max(0, 1.0 - frac * 0.92), 1.25);
       return cliffWall + Math.max(mtnH, coreSpine);
     };
 

@@ -191,30 +191,21 @@ export class ChunkManager {
     if (prevLod === lod) return;
     chunk.group.userData.lodState = lod;
 
-    const isSilhouette = lod === 'silhouette';
     const enableShadow = lod === 'near';
 
     chunk.group.traverse((obj) => {
       if (obj instanceof THREE.Sprite) {
-        obj.visible = !isSilhouette;
+        obj.visible = true;
         return;
       }
       if (!(obj instanceof THREE.Mesh)) return;
 
       const mesh = obj as THREE.Mesh;
-      if (!mesh.userData.origMaterial) {
-        mesh.userData.origMaterial = mesh.material;
-      }
-
-      if (isSilhouette) {
-        mesh.material = this.silhouetteMat;
-        mesh.castShadow = false;
-        mesh.receiveShadow = false;
-      } else {
+      if (mesh.userData.origMaterial && mesh.material !== mesh.userData.origMaterial) {
         mesh.material = mesh.userData.origMaterial;
-        mesh.castShadow = enableShadow && mesh.userData.allowCastShadow !== false;
-        mesh.receiveShadow = enableShadow && mesh.userData.allowReceiveShadow !== false;
       }
+      mesh.castShadow = enableShadow && mesh.userData.allowCastShadow !== false;
+      mesh.receiveShadow = enableShadow && mesh.userData.allowReceiveShadow !== false;
     });
   }
 
@@ -235,7 +226,6 @@ export class ChunkManager {
 
     const maxDist = this.maxViewDistance;
     const nearDist = maxDist * this.nearFactor;
-    const silhouetteMaxDist = Math.max(220, maxDist * 5.0);
     const px = targetPos.x;
     const pz = targetPos.z;
 
@@ -246,14 +236,6 @@ export class ChunkManager {
       const dSq = dx * dx + dz * dz;
       const dist = Math.sqrt(dSq);
 
-      const clearDist = maxDist + Math.min(chunk.radius * 0.45, 14);
-      const maxOuterDist = silhouetteMaxDist + chunk.radius;
-
-      if (dist > maxOuterDist) {
-        chunk.group.visible = false;
-        continue;
-      }
-
       // Frustum check (always keep immediate near chunks visible)
       this.tmpSphere.set(chunk.center, chunk.radius + 8);
       const inFrustum = dSq <= nearDist * nearDist || this.frustum.intersectsSphere(this.tmpSphere);
@@ -263,27 +245,19 @@ export class ChunkManager {
       }
 
       chunk.group.visible = true;
-      const nextLod: ChunkLOD = chunk.group.userData.alwaysSilhouette
-        ? 'silhouette'
-        : dist <= nearDist
-          ? 'near'
-          : dist <= clearDist
-            ? 'mid'
-            : 'silhouette';
-
+      const nextLod: ChunkLOD = dist <= nearDist ? 'near' : 'mid';
       this.applyChunkLOD(chunk, nextLod);
     }
 
-    // Strictly hide trees/foliage props outside maxViewDistance or behind camera frustum
-    const propMaxDistSq = (maxDist + 6) * (maxDist + 6);
+    // Show all foliage/trees in camera frustum (no pop-in distance cutoff)
     const propShadowDistSq = nearDist * nearDist;
     for (let i = 0; i < this.spatialProps.length; i++) {
       const prop = this.spatialProps[i];
       const dx = px - prop.x;
       const dz = pz - prop.z;
       const dSq = dx * dx + dz * dz;
-      let visible = dSq <= propMaxDistSq;
-      if (visible && dSq > 144) {
+      let visible = true;
+      if (dSq > 144) {
         this.tmpSphere.center.set(prop.x, prop.object.position.y + 3.0, prop.z);
         this.tmpSphere.radius = (prop.radius ?? 6) + 2.0;
         visible = this.frustum.intersectsSphere(this.tmpSphere);

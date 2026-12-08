@@ -821,7 +821,8 @@ export class PlayerEntity {
     toX: number,
     toZ: number,
     curY: number,
-    obstacles: THREE.Object3D[]
+    obstacles: THREE.Object3D[],
+    isFlying = false
   ): { nx: number; nz: number } | null {
     if (!obstacles || obstacles.length === 0) return null;
 
@@ -836,7 +837,8 @@ export class PlayerEntity {
         obj.userData.isStairVisual !== true &&
         obj.userData.isWalkable !== true &&
         obj.userData.noPlayerCollision !== true &&
-        obj.userData.isPlayerObstacle !== false
+        obj.userData.isPlayerObstacle !== false &&
+        (!isFlying || obj.userData.walkOnlyBarrier !== true)
       ) {
         solidObstacles.push(obj);
       }
@@ -855,8 +857,14 @@ export class PlayerEntity {
     const perpX = -dirZ;
     const perpZ = dirX;
     const backstep = 0.10;
-    const lateralOffsets = [0, -this.PLAYER_RADIUS * 0.72, this.PLAYER_RADIUS * 0.72];
-    const probeHeights = [0.72, 1.25];
+    const lateralOffsets = [
+      0,
+      -this.PLAYER_RADIUS * 0.42,
+      this.PLAYER_RADIUS * 0.42,
+      -this.PLAYER_RADIUS * 0.85,
+      this.PLAYER_RADIUS * 0.85,
+    ];
+    const probeHeights = isFlying ? [0.75, 1.35] : [0.38, 0.78, 1.25];
 
     let closest: THREE.Intersection | null = null;
     let minHitDist = Infinity;
@@ -1123,7 +1131,7 @@ export class PlayerEntity {
       const takeOffNextX = this.pos.x + this.vel.x * dt;
       const takeOffNextZ = this.pos.z + this.vel.z * dt;
       const takeOffObs = this.worldObstacleProvider ? this.worldObstacleProvider() : [];
-      if (!this.checkSolidMeshHit(this.pos.x, this.pos.z, takeOffNextX, takeOffNextZ, this.pos.y, takeOffObs)) {
+      if (!this.checkSolidMeshHit(this.pos.x, this.pos.z, takeOffNextX, takeOffNextZ, this.pos.y, takeOffObs, true)) {
         this.pos.x = takeOffNextX;
         this.pos.z = takeOffNextZ;
       }
@@ -1157,7 +1165,7 @@ export class PlayerEntity {
       const nextFlyX = this.pos.x + this.vel.x * dt;
       const nextFlyZ = this.pos.z + this.vel.z * dt;
       const flyObs = this.worldObstacleProvider ? this.worldObstacleProvider() : [];
-      const flyHit = this.checkSolidMeshHit(this.pos.x, this.pos.z, nextFlyX, nextFlyZ, this.pos.y, flyObs);
+      const flyHit = this.checkSolidMeshHit(this.pos.x, this.pos.z, nextFlyX, nextFlyZ, this.pos.y, flyObs, true);
       const toDanMtn = sampleDanDinhMountainMeshHeight(nextFlyX, nextFlyZ);
       const fromDanMtn = sampleDanDinhMountainMeshHeight(this.pos.x, this.pos.z);
       const toEastMtn = sampleEastPagodaMountainHeight(nextFlyX, nextFlyZ);
@@ -1176,12 +1184,21 @@ export class PlayerEntity {
         const dx = nextFlyX - this.pos.x;
         const dz = nextFlyZ - this.pos.z;
         const dot = dx * flyHit.nx + dz * flyHit.nz;
+        let moved = false;
         if (dot < 0) {
           const sx = this.pos.x + (dx - dot * flyHit.nx);
           const sz = this.pos.z + (dz - dot * flyHit.nz);
-          if (!this.checkSolidMeshHit(this.pos.x, this.pos.z, sx, sz, this.pos.y, flyObs)) {
+          if (!this.checkSolidMeshHit(this.pos.x, this.pos.z, sx, sz, this.pos.y, flyObs, true)) {
             this.pos.x = sx;
             this.pos.z = sz;
+            moved = true;
+          }
+        }
+        if (!moved) {
+          if (Math.abs(dx) > 1e-5 && !this.checkSolidMeshHit(this.pos.x, this.pos.z, nextFlyX, this.pos.z, this.pos.y, flyObs, true)) {
+            this.pos.x = nextFlyX;
+          } else if (Math.abs(dz) > 1e-5 && !this.checkSolidMeshHit(this.pos.x, this.pos.z, this.pos.x, nextFlyZ, this.pos.y, flyObs, true)) {
+            this.pos.z = nextFlyZ;
           }
         }
       }
@@ -1208,8 +1225,9 @@ export class PlayerEntity {
       if (surfaceY > -50 && this.pos.y <= surfaceY + 0.65) {
         this.pos.y = surfaceY + 0.6;
         if (this.vel.y < 0) this.vel.y = 0;
-        // Tiếp đất an toàn nếu giữ nút hạ độ cao
-        if (isDescending) {
+        // Chỉ tự động tiếp đất khi giữ nút hạ độ cao lúc đang đứng yên (không giữ WASD)
+        const hasHorizInput = Math.hypot(inputVec.x, inputVec.z) > 0.1;
+        if (isDescending && !hasHorizInput) {
           this.landTimer += dt;
           if (this.landTimer > 0.3) {
             this.landTimer = 0;
@@ -1370,6 +1388,7 @@ export class PlayerEntity {
         this.isAirborneJump = false;
         this.playDirectAction(this.actions['RidingLeap'] ? 'RidingLeap' : 'Jump', 0.12);
         this.flyingSwordMesh.visible = true;
+        eventBus.emit('player:flight_state', true);
         eventBus.emit('ui:show_banner', '✦ Bật nhảy khởi động Ngự Kiếm Phi Hành...');
       }
     } else {

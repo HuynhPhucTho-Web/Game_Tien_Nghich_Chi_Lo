@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import { ResourceScope } from '../../resources/ResourceScope.js';
+import {
+  createLanternGlowMaterials,
+  createLanternGroundGlowGeometry,
+  createLanternHaloGeometry,
+  updateLanternGlowMaterials,
+} from './StoneLanternBuilder.js';
 
 export interface TavernShopConfig {
   x: number;
@@ -111,14 +117,14 @@ function createWoodTexture(
   return tex;
 }
 
-function createRoofTileTexture(): THREE.CanvasTexture {
+export function createRoofTileTexture(): THREE.CanvasTexture {
   const size = 128;
-  const colorCanvas = createNoiseCanvas(size, [42, 54, 68], 20, 0.1, false);
+  const colorCanvas = createNoiseCanvas(size, [42, 66, 65], 18, 0.1, false);
   const ctx = colorCanvas.getContext('2d')!;
   for (let x = 0; x < size; x += 8) {
-    ctx.fillStyle = 'rgba(12, 16, 22, 0.58)';
+    ctx.fillStyle = 'rgba(12, 20, 20, 0.58)';
     ctx.fillRect(x, 0, 2, size);
-    ctx.fillStyle = 'rgba(130, 148, 166, 0.2)';
+    ctx.fillStyle = 'rgba(98, 128, 122, 0.18)';
     ctx.fillRect(x + 2, 0, 3, size);
   }
   for (let y = 0; y < size; y += 10) {
@@ -219,6 +225,10 @@ function createWindowTexture(): THREE.CanvasTexture {
  */
 export class TavernShopBuilder {
   private static bannerSwing: THREE.Group | null = null;
+  private static lanternMatRef: THREE.MeshStandardMaterial | null = null;
+  private static windowMatRef: THREE.MeshStandardMaterial | null = null;
+  private static lanternHaloMatRef: THREE.MeshBasicMaterial | null = null;
+  private static lanternGroundMatRef: THREE.MeshBasicMaterial | null = null;
   private static isDoorOpen = false;
   private static doorProgress = 0;
   private static autoCloseTimer = 0;
@@ -290,19 +300,26 @@ export class TavernShopBuilder {
     const roofMat = scope.trackMaterial(new THREE.MeshStandardMaterial({
       map: createRoofTileTexture(), roughness: 0.72, metalness: 0.14, side: THREE.DoubleSide
     }));
-    const ridgeMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ map: stoneTex, color: 0xb2aea4, roughness: 0.84 }));
+    const ridgeMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ map: stoneTex, color: 0x8c8f8b, roughness: 0.86 }));
     const awningMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ map: createAwningTexture(), roughness: 0.88, side: THREE.DoubleSide }));
     const bannerMat = scope.trackMaterial(new THREE.MeshStandardMaterial({ map: createBannerTexture(), roughness: 0.88, side: THREE.DoubleSide }));
     const winTex = createWindowTexture();
     const windowMat = scope.trackMaterial(new THREE.MeshStandardMaterial({
-      map: winTex, emissive: 0xe88e35, emissiveMap: winTex, emissiveIntensity: 0.65, roughness: 0.55
+      map: winTex, emissive: 0xe88e35, emissiveMap: winTex, emissiveIntensity: 0, roughness: 0.55
     }));
     const glassViewMat = scope.trackMaterial(new THREE.MeshStandardMaterial({
       color: 0xcce0e3, transparent: true, opacity: 0.22, roughness: 0.14, side: THREE.DoubleSide, depthWrite: false
     }));
     const lanternMat = scope.trackMaterial(new THREE.MeshStandardMaterial({
-      color: 0xffe09e, emissive: 0xff982a, emissiveIntensity: 1.45, roughness: 0.4
+      color: 0xffe09e, emissive: 0xff982a, emissiveIntensity: 0, roughness: 0.4
     }));
+    const { haloMat: lanternHaloMat, groundMat: lanternGroundMat } = createLanternGlowMaterials(scope);
+    const lanternHaloGeo = scope.trackGeometry(createLanternHaloGeometry(1.15));
+    const lanternGroundGeo = scope.trackGeometry(createLanternGroundGlowGeometry(7.5));
+    this.windowMatRef = windowMat;
+    this.lanternMatRef = lanternMat;
+    this.lanternHaloMatRef = lanternHaloMat;
+    this.lanternGroundMatRef = lanternGroundMat;
 
     // --- A. NỀN MÓNG ĐÁ & CẦU THANG ---
     const baseW = 9.4, baseD = 7.4, baseH = 0.85;
@@ -849,7 +866,15 @@ export class TavernShopBuilder {
       lamp.position.set(tipX, mountY - 0.45, tipZ);
       const frameBot = frameTop.clone();
       frameBot.position.set(tipX, mountY - 0.66, tipZ);
-      g.add(mount, arm, cord, frameTop, lamp, frameBot);
+      const halo = new THREE.Mesh(lanternHaloGeo, lanternHaloMat);
+      halo.position.set(tipX, mountY - 0.45, tipZ);
+      halo.userData.isCameraCollider = false;
+      halo.userData.isPlayerObstacle = false;
+      const gGlow = new THREE.Mesh(lanternGroundGeo, lanternGroundMat);
+      gGlow.position.set(tipX, deckY + 0.04, tipZ);
+      gGlow.userData.isCameraCollider = false;
+      gGlow.userData.isPlayerObstacle = false;
+      g.add(mount, arm, cord, frameTop, lamp, frameBot, halo, gGlow);
       tavern.add(g);
     };
 
@@ -930,6 +955,10 @@ export class TavernShopBuilder {
     scope.trackObject(tavern, true);
     scope.addDisposer(() => {
       this.bannerSwing = null;
+      this.lanternMatRef = null;
+      this.windowMatRef = null;
+      this.lanternHaloMatRef = null;
+      this.lanternGroundMatRef = null;
       this.leftDoorPivot = null;
       this.rightDoorPivot = null;
       this.doorLeafMeshes = [];
@@ -981,7 +1010,17 @@ export class TavernShopBuilder {
     );
   }
 
-  public static update(dt: number, elapsed: number, playerPos?: THREE.Vector3): void {
+  public static update(dt: number, elapsed: number, playerPos?: THREE.Vector3, nightFactor = 0): void {
+    const nightGlow = updateLanternGlowMaterials(
+      { haloMat: this.lanternHaloMatRef, groundMat: this.lanternGroundMatRef },
+      nightFactor
+    );
+    if (this.lanternMatRef) {
+      this.lanternMatRef.emissiveIntensity = nightGlow * 3.4;
+    }
+    if (this.windowMatRef) {
+      this.windowMatRef.emissiveIntensity = nightGlow * 2.4;
+    }
     if (this.bannerSwing) {
       this.bannerSwing.rotation.x = Math.sin(elapsed * 2.2) * 0.06;
     }

@@ -23,6 +23,7 @@ import { NetworkClient } from '../systems/NetworkClient.js';
 import { UIManager } from '../ui/UIManager.js';
 import { TeaSeatDef } from '../data/archipelagoData.js';
 import { TeaPavilionBuilder, PavilionChairSeat } from '../world/buildings/TeaPavilionBuilder.js';
+import { HexPavilionBuilder } from '../world/buildings/HexPavilionBuilder.js';
 import { DanDinhPalaceBuilder } from '../world/buildings/DanDinhPalaceBuilder.js';
 import { TavernShopBuilder } from '../world/buildings/TavernShopBuilder.js';
 import { STORY_NPCS } from '../data/npcData.js';
@@ -488,10 +489,10 @@ export class GameEngine {
         if (this.chairSitSequence.phase === 'to_side' || this.chairSitSequence.phase === 'pulling_chair' || this.chairSitSequence.phase === 'entering_seat') {
           this.chairSitSequence = null;
           this.player.moveTarget = null;
-          TeaPavilionBuilder.releaseAllChairs();
+          this.releaseAllPavilionChairs();
         }
       } else {
-        const chair = TeaPavilionBuilder.getNearestChair(this.player.pos.x, this.player.pos.z, 7.5);
+        const chair = this.getNearestPavilionChair(this.player.pos.x, this.player.pos.z, 1.8);
         if (chair) {
           this.beginSitOnChair(chair);
         } else {
@@ -528,11 +529,21 @@ export class GameEngine {
     eventBus.on('player:descend_end', () => {
       this.isDescending = false;
     });
+    eventBus.on('player:flight_state', (flying: boolean) => {
+      if (!flying) {
+        this.isDescending = false;
+        this.isJumping = false;
+      }
+    });
+    window.addEventListener('blur', () => {
+      this.isDescending = false;
+      this.isJumping = false;
+    });
 
     eventBus.on('player:teleport', (isl: IslandDef) => {
       this.chairSitSequence = null;
       this.activeSeatedChair = null;
-      TeaPavilionBuilder.releaseAllChairs();
+      this.releaseAllPavilionChairs();
       const tx = isl.teleX !== undefined ? isl.teleX : isl.x;
       const tz = isl.teleZ !== undefined ? isl.teleZ : isl.z;
       const ty = TerrainService.getWalkableSurfaceHeight(tx, tz);
@@ -742,13 +753,13 @@ export class GameEngine {
         }
       }
 
-      const teaRoot = TeaPavilionBuilder.getInteractiveRoot();
-      if (teaRoot) {
-        const chairHits = raycaster.intersectObject(teaRoot, true);
+      for (const rootObj of [TeaPavilionBuilder.getInteractiveRoot(), HexPavilionBuilder.getInteractiveRoot()]) {
+        if (!rootObj) continue;
+        const chairHits = raycaster.intersectObject(rootObj, true);
         for (let i = 0; i < chairHits.length; i++) {
           const chairId = chairHits[i].object.userData?.chairId as string | undefined;
           if (chairId) {
-            const seat = TeaPavilionBuilder.getChairById(chairId);
+            const seat = this.getChairProvider(chairId).getChairById(chairId);
             if (seat && Math.hypot(this.player.pos.x - seat.x, this.player.pos.z - seat.z) < 14.0) {
               if (this.player.isSitting) {
                 this.beginStandFromChair();
@@ -822,9 +833,29 @@ export class GameEngine {
    * 2. Kéo ghế ra hoàn toàn trước khi nhân vật bước vào ghế
    * 3. Nhân vật bước vào đúng vị trí ghế rồi mới ngồi xuống (StandToSit)
    */
+  private getChairProvider(chairId: string) {
+    return chairId.startsWith('hex_pav_') ? HexPavilionBuilder : TeaPavilionBuilder;
+  }
+
+  private releaseAllPavilionChairs(): void {
+    TeaPavilionBuilder.releaseAllChairs();
+    HexPavilionBuilder.releaseAllChairs();
+  }
+
+  private getNearestPavilionChair(wx: number, wz: number, maxDist = 7.5): PavilionChairSeat | null {
+    const c1 = TeaPavilionBuilder.getNearestChair(wx, wz, maxDist);
+    const c2 = HexPavilionBuilder.getNearestChair(wx, wz, maxDist);
+    if (!c1) return c2;
+    if (!c2) return c1;
+    const d1 = Math.hypot(wx - c1.x, wz - c1.z);
+    const d2 = Math.hypot(wx - c2.x, wz - c2.z);
+    return d1 <= d2 ? c1 : c2;
+  }
+
   private beginSitOnChair(seat: PavilionChairSeat): void {
     this.targetSeatToSit = null;
-    const sidePos = TeaPavilionBuilder.getChairSidePos(seat.chairId, this.player.pos.x, this.player.pos.z) ?? {
+    const provider = this.getChairProvider(seat.chairId);
+    const sidePos = provider.getChairSidePos(seat.chairId, this.player.pos.x, this.player.pos.z) ?? {
       x: seat.x,
       z: seat.z,
     };
@@ -835,7 +866,7 @@ export class GameEngine {
       this.player.moveTarget = { x: sidePos.x, z: sidePos.z, threshold: 0.22 };
       eventBus.emit('ui:show_banner', `🍵 Đang tiến tới bên cạnh [${seat.tableName}]...`);
     } else {
-      TeaPavilionBuilder.pullChair(seat.chairId, true);
+      provider.pullChair(seat.chairId, true);
       this.player.moveTarget = null;
       this.chairSitSequence = { phase: 'pulling_chair', seat, sidePos, waitTimer: 0 };
       eventBus.emit('ui:show_banner', `🍵 Đang kéo [${seat.tableName}] ra...`);
@@ -944,7 +975,7 @@ export class GameEngine {
           const dSide = Math.hypot(this.player.pos.x - seq.sidePos.x, this.player.pos.z - seq.sidePos.z);
           if (dSide <= 0.42) {
             this.player.moveTarget = null;
-            TeaPavilionBuilder.pullChair(seq.seat.chairId, true);
+            this.getChairProvider(seq.seat.chairId).pullChair(seq.seat.chairId, true);
             this.chairSitSequence = { phase: 'pulling_chair', seat: seq.seat, sidePos: seq.sidePos, waitTimer: 0 };
             eventBus.emit('ui:show_banner', `🍵 Đang kéo [${seq.seat.tableName}] ra...`);
           }
@@ -952,7 +983,7 @@ export class GameEngine {
       } else if (seq.phase === 'pulling_chair') {
         if (inputVec.x !== 0 || inputVec.z !== 0 || isJumpingNow) {
           this.chairSitSequence = null;
-          TeaPavilionBuilder.releaseAllChairs();
+          this.releaseAllPavilionChairs();
         } else {
           seq.waitTimer += dt;
           // Xoay nhẹ hướng về phía ghế trong lúc chờ kéo ghế ra
@@ -962,7 +993,7 @@ export class GameEngine {
           while (diffYaw < -Math.PI) diffYaw += Math.PI * 2;
           this.player.yaw += diffYaw * Math.min(1, dt * 8.0);
 
-          if (TeaPavilionBuilder.isChairPulledReady(seq.seat.chairId) || seq.waitTimer >= 0.72) {
+          if (this.getChairProvider(seq.seat.chairId).isChairPulledReady(seq.seat.chairId) || seq.waitTimer >= 0.72) {
             this.player.moveTarget = { x: seq.seat.x, z: seq.seat.z, threshold: 0.12 };
             this.chairSitSequence = { phase: 'entering_seat', seat: seq.seat, sidePos: seq.sidePos, timer: 0 };
           }
@@ -970,7 +1001,7 @@ export class GameEngine {
       } else if (seq.phase === 'entering_seat') {
         if (inputVec.x !== 0 || inputVec.z !== 0 || isJumpingNow) {
           this.chairSitSequence = null;
-          TeaPavilionBuilder.releaseAllChairs();
+          this.releaseAllPavilionChairs();
         } else {
           seq.timer += dt;
           const dSeat = Math.hypot(this.player.pos.x - seq.seat.x, this.player.pos.z - seq.seat.z);
@@ -992,7 +1023,7 @@ export class GameEngine {
         const dSide = Math.hypot(this.player.pos.x - seq.sidePos.x, this.player.pos.z - seq.sidePos.z);
         const dSeat = Math.hypot(this.player.pos.x - seq.seat.x, this.player.pos.z - seq.seat.z);
         if (dSide <= 0.24 || dSeat >= 1.15 || seq.timer >= 1.45) {
-          TeaPavilionBuilder.releaseAllChairs();
+          this.releaseAllPavilionChairs();
           this.player.moveTarget = null;
           this.chairSitSequence = null;
           this.activeSeatedChair = null;
@@ -1000,9 +1031,9 @@ export class GameEngine {
       }
     }
 
-    // Cập nhật gợi ý ngồi ghế Trà Đình khi đứng gần bàn trà
+    // Cập nhật gợi ý ngồi ghế Trà Đình / Đình Lục Giác khi đứng ngay cạnh ghế (<= 1.8m)
     const nearChair = (!this.player.isSitting && !this.player.isFlying && !this.chairSitSequence)
-      ? TeaPavilionBuilder.getNearestChair(this.player.pos.x, this.player.pos.z, 7.5)
+      ? this.getNearestPavilionChair(this.player.pos.x, this.player.pos.z, 1.8)
       : null;
     const nearChairId = nearChair?.id ?? null;
     if (nearChairId !== this.lastNearbyChairId) {

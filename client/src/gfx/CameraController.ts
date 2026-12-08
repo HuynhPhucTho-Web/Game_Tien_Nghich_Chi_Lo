@@ -158,6 +158,23 @@ export class CameraController {
       );
     });
 
+    // Lăn chuột thu phóng khoảng cách camera
+    eventBus.on('camera:zoom', (deltaY: number) => {
+      const preset = CAMERA_PRESETS[this.currentMode];
+      if (this.currentMode === 'first_person') {
+        if (deltaY > 0) {
+          this.setMode('classic_rpg', false);
+          this.targetCamDist = CAMERA_PRESETS.classic_rpg.minDist;
+        }
+        return;
+      }
+      this.targetCamDist = THREE.MathUtils.clamp(
+        this.targetCamDist + deltaY * 0.012,
+        preset.minDist,
+        preset.maxDist
+      );
+    });
+
     // Cố định khoảng cách camera theo từng góc nhìn; chỉ đổi khi người chơi bấm nút hoặc nhấn [V]
     eventBus.on('camera:cycle_mode', () => {
       this.cycleMode();
@@ -214,48 +231,20 @@ export class CameraController {
 
   public update(dt: number, targetPos: THREE.Vector3, colliders?: THREE.Object3D[]): void {
     const safeDt = Math.min(Math.max(dt, 0.0001), 0.05);
-    // Phát hiện tự động khi nhân vật đi bộ vào bên trong công trình (Tiên Cung, Tửu Quán) hoặc chỗ hẹp:
+    // Phát hiện tự động khi nhân vật đi bộ vào bên trong công trình (Tiên Cung, Tửu Quán):
     // KHÔNG tự chuyển khi đang Ngự Kiếm bay qua nóc nhà/công trình.
-    if (this.currentMode !== 'first_person' && !this.isPlayerFlying) {
-      let isConfined = DanDinhPalaceBuilder.isInsideInterior(targetPos) || TavernShopBuilder.isInsideInterior(targetPos);
-      if (!isConfined && this.camDist < 4.5 && colliders && colliders.length > 0) {
-        this.headPos.set(targetPos.x, targetPos.y + 1.5, targetPos.z);
-        this.raycaster.set(this.headPos, this.worldUp);
-        this.raycaster.near = 0.2;
-        this.raycaster.far = 6.0;
-        if (this.raycaster.intersectObjects(colliders, false).length > 0) {
-          isConfined = true;
-        }
+    const isInsideBuilding =
+      DanDinhPalaceBuilder.isInsideInterior(targetPos) ||
+      TavernShopBuilder.isInsideInterior(targetPos);
 
-        if (!isConfined) {
-          const rx = Math.cos(this.camYaw);
-          const rz = -Math.sin(this.camYaw);
-          this.shoulderDir.set(rx, 0, rz);
-          this.raycaster.set(this.headPos, this.shoulderDir);
-          this.raycaster.near = 0.15;
-          this.raycaster.far = 1.55;
-          const hitRight = this.raycaster.intersectObjects(colliders, false).length > 0;
-
-          this.shoulderDir.set(-rx, 0, -rz);
-          this.raycaster.set(this.headPos, this.shoulderDir);
-          const hitLeft = this.raycaster.intersectObjects(colliders, false).length > 0;
-
-          if (hitRight && hitLeft) {
-            isConfined = true;
-          }
-        }
-      }
-
-      if (isConfined) {
-        this.currentMode = 'first_person';
-        this.camPitch = CAMERA_PRESETS.first_person.pitch;
-        this.updateHUDButton();
-        eventBus.emit('ui:banner', '👁️ Vào trong công trình: Đã chuyển Góc nhìn thứ nhất (Nhấn [V] để đổi)');
-      }
+    if (this.currentMode !== 'first_person' && !this.isPlayerFlying && isInsideBuilding) {
+      this.currentMode = 'first_person';
+      this.camPitch = CAMERA_PRESETS.first_person.pitch;
+      this.updateHUDButton();
+      eventBus.emit('ui:banner', '👁️ Vào trong công trình: Đã chuyển Góc nhìn thứ nhất (Nhấn [V] để đổi)');
     }
 
     const activePreset = CAMERA_PRESETS[this.currentMode];
-    this.targetCamDist = activePreset.targetDist;
 
     if (!this.hasTargetInit) {
       this.smoothedTarget.copy(targetPos);
@@ -308,9 +297,9 @@ export class CameraController {
     }
 
     if (this.isFirstPerson()) {
-      // 1. GÓC NHÌN THỨ NHẤT: Đặt camera hơi tiến về trước tầm mắt để nhìn rõ tay chân & thân nhân vật
+      // 1. GÓC NHÌN THỨ NHẤT: Đặt camera ngay tầm mắt phía trước đầu để nhìn thấy tay chân & thân nhân vật
       this.currentCollisionDist = 0.05;
-      const forwardOffset = 0.18;
+      const forwardOffset = 0.22;
       const eyeX = this.smoothedTarget.x - Math.sin(this.camYaw) * forwardOffset;
       const eyeY = this.smoothedTarget.y + this.curHeight;
       const eyeZ = this.smoothedTarget.z - Math.cos(this.camYaw) * forwardOffset;
@@ -341,8 +330,8 @@ export class CameraController {
       let centerFocusZ = headZ + rightZ;
       const focusY = headY;
 
-      // Nếu có lệch vai, kiểm tra xem vị trí lệch vai có bị xuyên vào tường/cột/đá không
-      if (Math.abs(activeShoulderX) > 0.05 && colliders && colliders.length > 0) {
+      // Chỉ kiểm tra lệch vai va chạm tường khi đang ở bên trong nhà/công trình
+      if (isInsideBuilding && Math.abs(activeShoulderX) > 0.05 && colliders && colliders.length > 0) {
         const shoulderDist = Math.abs(activeShoulderX);
         this.shoulderDir.set(rightX, 0, rightZ).normalize();
         this.raycaster.set(this.headPos, this.shoulderDir);
@@ -371,7 +360,8 @@ export class CameraController {
 
       let safeDist = idealDist;
 
-      if (idealDist > 0.05 && colliders && colliders.length > 0) {
+      // Ngoài trời giữ nguyên khoảng cách camera cố định; chỉ thu gần tránh tường khi ở trong nhà/công trình
+      if (isInsideBuilding && idealDist > 0.05 && colliders && colliders.length > 0) {
         this.normDir.copy(this.camDirVec).normalize();
 
         // Vector cơ sở trực giao để bắn 5 tia kiểm tra toàn bộ 4 góc Near Plane (không cho nhìn xuyên vật thể)

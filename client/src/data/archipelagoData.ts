@@ -1,6 +1,7 @@
 import { TeaPavilionBuilder } from '../world/buildings/TeaPavilionBuilder.js';
 import { DanDinhPalaceBuilder } from '../world/buildings/DanDinhPalaceBuilder.js';
 import { TavernShopBuilder } from '../world/buildings/TavernShopBuilder.js';
+import { HexPavilionBuilder } from '../world/buildings/HexPavilionBuilder.js';
 import {
   getDanDinhMountainWalkableHeight,
   sampleDanDinhMountainMeshHeight,
@@ -96,11 +97,15 @@ export const ISLANDS: IslandDef[] = [
   // 7. Trích Tinh Đài (Tây Bắc Phù Không trên cao vượt mây - vừa ôm Tế Đàn Linh Thạch)
   { id: 'northWestStar', name: 'Trích Tinh Đài', desc: 'Quan Tinh Lâu cao tầng trên mây, Lục Trụ Phù Văn & Tinh Tú Trận', x: -112.0, z: -90.0, r: 11.5, y: 13.8, depth: 16, paved: false, teleX: -108.0, teleZ: -86.0, seed: 8.8, asymX: 1.05, asymZ: 0.95, rot: 0.3 },
   // 8. Sơn Môn Nghịch Tiên Sơn Môn (Phía Nam 180° - Cổng chính vào Tiên Môn)
-  { id: 'southGate', name: 'Nghịch Tiên Sơn Môn', desc: 'Cổ Đảo Vân Sơn • Tam Giới Chi Môn, Sân Thái Cực & Song Tuần Sơn Các', x: 0, z: 68.0, r: 15.0, y: -3.5, depth: 17, paved: true, teleX: 0, teleZ: 72, seed: 10.2, asymX: 1.10, asymZ: 0.90, rot: 0.08 }
+  { id: 'southGate', name: 'Nghịch Tiên Sơn Môn', desc: 'Cổ Đảo Tu Tiên • Tiên Cảnh Môn Bát Quái, Tam Giới Bài Phường & Thang Đá Long Đầu', x: 0, z: 68.0, r: 10.6, y: -3.5, depth: 12, paved: true, teleX: 0, teleZ: 72, seed: 10.2, asymX: 1.0, asymZ: 1.0, rot: 0.0 }
 ];
 
 // Hàm toán học tính bán kính biên dạng hữu cơ bất quy tắc (khai báo trước BRIDGES để khóa đầu cầu đúng mép đảo)
 export function getIslandOrganicRadius(isl: IslandDef, angle: number): number {
+  if (isl.id === 'southGate') {
+    const octAngle = ((((angle % (Math.PI / 4)) + Math.PI / 4) % (Math.PI / 4)) - Math.PI / 8);
+    return (isl.r * Math.cos(Math.PI / 8)) / Math.cos(octAngle);
+  }
   const s = isl.seed || 1.0;
   const rot = isl.rot || 0.0;
   const a = angle - rot;
@@ -364,7 +369,7 @@ export const WALKABLE_ROADS: WalkableRoadDef[] = [
   { x1: 0, z1: b1z2, y1: 7.90, x2: 0, z2: -76.0, y2: 7.90, w: 5.1 },
   { x1: 2.64, z1: -63.0, y1: 7.90, x2: b2x1, z2: b2z1, y2: 7.90, w: 4.65 },
   // 2. Đại Bài Phường Nghênh Tiên Sơn Môn
-  { x1: 0, z1: b5z2, y1: -3.22, x2: 0, z2: 76.0, y2: -3.22, w: 5.4 },
+  { x1: 0, z1: b5z2, y1: -3.22, x2: 0, z2: 75.5, y2: -3.22, w: 5.4 },
   // 3. Tàng Kinh Các (đường đón cầu từ Thiên Hà Đại Điện, dừng trước chân bậc thang tháp)
   { x1: b2x2, z1: b2z2, y1: 4.90, x2: epRoadEndX, z2: epRoadEndZ, y2: 4.90, w: 4.65 },
   // 4. Đan Đỉnh Điện (đường từ sân Đan Đỉnh tới cầu Trích Tinh Đài)
@@ -427,6 +432,11 @@ function computeSurfaceHeight(x: number, z: number): number {
   const tavernY = TavernShopBuilder.getWalkableHeight(x, z);
   if (tavernY > -500) {
     bestY = Math.max(bestY, tavernY);
+  }
+  // Các Đình Lục Giác Cổ trên Quảng Trường, Tàng Kinh Các và Thiên Hà Đại Điện
+  const hexPavY = HexPavilionBuilder.getWalkableHeight(x, z);
+  if (hexPavY > -500) {
+    bestY = Math.max(bestY, hexPavY);
   }
   for (let i = 0; i < BRIDGES.length; i++) {
     const b = BRIDGES[i];

@@ -512,6 +512,27 @@ export class NatureBuilder {
         }
       }
 
+      // 1b. Không mọc trên đảo lát đá (paved) hoặc sát mép vực
+      for (let i = 0; i < ISLANDS.length; i++) {
+        const isl = ISLANDS[i];
+        if (isl.paved && Math.hypot(x - isl.x, z - isl.z) < isl.r * 1.15) {
+          return false;
+        }
+      }
+      if (
+        getWalkableSurfaceHeight(x + 1.8, z) < -40 ||
+        getWalkableSurfaceHeight(x - 1.8, z) < -40 ||
+        getWalkableSurfaceHeight(x, z + 1.8) < -40 ||
+        getWalkableSurfaceHeight(x, z - 1.8) < -40
+      ) {
+        return false;
+      }
+
+      // 1c. Giữ thông thoáng khu vực trước cổng Nghênh Tiên Sơn Môn
+      if (Math.abs(x) < 10.5 && z >= 44 && z <= 66) {
+        return false;
+      }
+
       // 2. Không được nằm trên Bát Hướng Trận Đồ & Điểm truyền tống trung tâm (bán kính 14.5m)
       if (Math.hypot(x, z) < 14.5) return false;
 
@@ -616,10 +637,10 @@ export class NatureBuilder {
         }
       }
 
-      // 10. BỘ LỌC KHOẢNG CÁCH CÂY: Không được mọc quá gần cây đã sinh trước đó (tối thiểu 6.5m)
+      // 10. BỘ LỌC KHOẢNG CÁCH CÂY: Không được mọc quá gần cây đã sinh trước đó (tối thiểu 5.2m)
       for (let s = 0; s < spawnedTreePositions.length; s++) {
         const [sx, sz] = spawnedTreePositions[s];
-        if (Math.hypot(x - sx, z - sz) < 6.5) {
+        if (Math.hypot(x - sx, z - sz) < 5.2) {
           return false;
         }
       }
@@ -732,6 +753,71 @@ export class NatureBuilder {
         leafColor: 0xffc0cb,
         isPeach: true,
       }, 0.66, 0.84);
+
+      // 5. PHỦ THÊM CÂY XANH & ĐÀO HOA VÀO CÁC KHOẢNG ĐẤT TRỐNG TRÊN CÁC ĐẢO CỎ
+      const extraGreenSpots: [number, number][] = [];
+      const extraPineSpots: [number, number][] = [];
+      const extraPeachSpots: [number, number][] = [];
+
+      let prng = 13579;
+      const nextRand = () => {
+        prng = (prng * 16807) % 2147483647;
+        return (prng - 1) / 2147483646;
+      };
+
+      for (let i = 0; i < ISLANDS.length; i++) {
+        const isl = ISLANDS[i];
+        if (isl.isWild || isl.paved) continue;
+
+        const attempts = Math.min(70, Math.max(24, Math.floor(isl.r * 1.6)));
+        for (let a = 0; a < attempts; a++) {
+          const angle = nextRand() * Math.PI * 2;
+          const rad = Math.sqrt(nextRand()) * (isl.r * 0.84);
+          const cx = Math.round((isl.x + Math.cos(angle) * rad) * 10) / 10;
+          const cz = Math.round((isl.z + Math.sin(angle) * rad) * 10) / 10;
+
+          if (isl.id === 'southWestPeach') {
+            extraPeachSpots.push([cx, cz]);
+          } else if (a % 5 === 0) {
+            extraPeachSpots.push([cx, cz]);
+          } else if (a % 2 === 0) {
+            extraGreenSpots.push([cx, cz]);
+          } else {
+            extraPineSpots.push([cx, cz]);
+          }
+        }
+      }
+
+      spawnProceduralTrees(extraGreenSpots, {
+        levels: 2,
+        trunkLength: 5.0,
+        trunkRadius: 0.32,
+        gnarliness: 0.14,
+        leafSize: 0.88,
+        leafCount: 8,
+        leafColor: 0x8be6a2,
+      }, 0.60, 0.82);
+
+      spawnProceduralTrees(extraPineSpots, {
+        levels: 2,
+        trunkLength: 4.6,
+        trunkRadius: 0.29,
+        gnarliness: 0.20,
+        leafSize: 0.84,
+        leafCount: 8,
+        leafColor: 0x9beaa8,
+      }, 0.58, 0.78);
+
+      spawnProceduralTrees(extraPeachSpots, {
+        levels: 2,
+        trunkLength: 4.6,
+        trunkRadius: 0.30,
+        gnarliness: 0.16,
+        leafSize: 0.86,
+        leafCount: 8,
+        leafColor: 0xffc0cb,
+        isPeach: true,
+      }, 0.60, 0.80);
 
       console.log(`[NatureBuilder] Đã tạo thành công ${spawnedTreePositions.length} cây Tiên Hiệp tối ưu FPS!`);
     } catch (err) {

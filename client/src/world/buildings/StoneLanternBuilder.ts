@@ -24,6 +24,8 @@ interface LanternTemplate {
   flameInnerMat: THREE.MeshBasicMaterial;
   glowGeo: THREE.BufferGeometry;
   glowMat: THREE.MeshBasicMaterial;
+  groundGlowGeo: THREE.BufferGeometry;
+  groundGlowMat: THREE.MeshBasicMaterial;
   candleMat: THREE.MeshStandardMaterial;
 }
 
@@ -532,6 +534,87 @@ function createCandleGlowTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+let sharedGlowTexture: THREE.CanvasTexture | null = null;
+
+/** Returns a cached radial warm-amber glow texture shared across building lanterns. */
+export function getSharedLanternGlowTexture(): THREE.CanvasTexture {
+  if (!sharedGlowTexture) {
+    sharedGlowTexture = createCandleGlowTexture();
+  }
+  return sharedGlowTexture;
+}
+
+/** Creates a 360-degree crossed-plane halo geometry for architectural lanterns. */
+export function createLanternHaloGeometry(size = 1.25): THREE.BufferGeometry {
+  const p1 = new THREE.PlaneGeometry(size, size);
+  const p2 = new THREE.PlaneGeometry(size, size);
+  p2.rotateY(Math.PI / 2);
+  const geo = mergeGeometries([normalizeForMerge(p1), normalizeForMerge(p2)], false)!;
+  p1.dispose();
+  p2.dispose();
+  return geo;
+}
+
+/** Creates a flat XZ-plane light pool geometry for lanterns above floors/decks. */
+export function createLanternGroundGlowGeometry(diameter = 10.0): THREE.BufferGeometry {
+  const geo = new THREE.PlaneGeometry(diameter, diameter);
+  geo.rotateX(-Math.PI / 2);
+  return geo;
+}
+
+/** Creates shared additive halo & ground glow materials controlled by nightFactor. */
+export function createLanternGlowMaterials(
+  scope?: { trackMaterial: <T extends THREE.Material>(m: T) => T }
+): { haloMat: THREE.MeshBasicMaterial; groundMat: THREE.MeshBasicMaterial } {
+  const glowTex = getSharedLanternGlowTexture();
+  const haloMat = new THREE.MeshBasicMaterial({
+    map: glowTex,
+    color: 0xffa644,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: true,
+  });
+  const groundMat = new THREE.MeshBasicMaterial({
+    map: glowTex,
+    color: 0xff9438,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    fog: true,
+  });
+  if (scope) {
+    scope.trackMaterial(haloMat);
+    scope.trackMaterial(groundMat);
+  }
+  return { haloMat, groundMat };
+}
+
+/** Updates architectural lantern halo & ground glow materials so they only light up when dark. */
+export function updateLanternGlowMaterials(
+  mats: { haloMat?: THREE.MeshBasicMaterial | null; groundMat?: THREE.MeshBasicMaterial | null },
+  nightFactor: number
+): number {
+  const nf = THREE.MathUtils.clamp(nightFactor, 0, 1);
+  const nightGlow = THREE.MathUtils.smoothstep(nf, 0.12, 0.55);
+  const isLit = nightGlow > 0.01;
+  if (mats.haloMat) {
+    mats.haloMat.opacity = nightGlow * 0.85;
+    mats.haloMat.visible = isLit;
+  }
+  if (mats.groundMat) {
+    mats.groundMat.opacity = nightGlow * 0.44;
+    mats.groundMat.visible = isLit;
+  }
+  return nightGlow;
+}
+
 function createSculptedLotusPetalGeo(
   width = 0.22,
   length = 0.42,
@@ -708,6 +791,7 @@ export class StoneLanternSystem {
   private static flameOuterInst: THREE.InstancedMesh | null = null;
   private static flameInnerInst: THREE.InstancedMesh | null = null;
   private static glowInst: THREE.InstancedMesh | null = null;
+  private static groundGlowInst: THREE.InstancedMesh | null = null;
   private static candleLights: THREE.PointLight[] = [];
   private static lastCullX = Infinity;
   private static lastCullZ = Infinity;
@@ -1300,14 +1384,31 @@ export class StoneLanternSystem {
     p1.dispose();
     p2.dispose();
 
+    const glowTex = createCandleGlowTexture();
     const glowMat = new THREE.MeshBasicMaterial({
-      map: createCandleGlowTexture(),
+      map: glowTex,
       color: 0xffa644,
       transparent: true,
       opacity: 0.72,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
+    });
+
+    // Horizontal ground light pool so EVERY lantern in the map casts a warm glow on the floor at night (1 draw call)
+    const groundGlowGeo = new THREE.PlaneGeometry(16, 16);
+    groundGlowGeo.rotateX(-Math.PI / 2);
+    const groundGlowMat = new THREE.MeshBasicMaterial({
+      map: glowTex,
+      color: 0xff9438,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      fog: true,
     });
 
     this.template = {
@@ -1318,6 +1419,8 @@ export class StoneLanternSystem {
       flameInnerMat,
       glowGeo,
       glowMat,
+      groundGlowGeo,
+      groundGlowMat,
       candleMat: mats.waxCandle,
     };
     return this.template;
@@ -1335,6 +1438,7 @@ export class StoneLanternSystem {
     this.flameOuterInst = null;
     this.flameInnerInst = null;
     this.glowInst = null;
+    this.groundGlowInst = null;
     this.candleLights = [];
     this.lastCullX = Infinity;
     this.lastCullZ = Infinity;
@@ -1386,8 +1490,24 @@ export class StoneLanternSystem {
       group.add(inst);
     });
 
-    // 2 pooled warm PointLights that follow the 2 closest lanterns to the player
-    for (let i = 0; i < 2; i++) {
+    this.groundGlowInst = new THREE.InstancedMesh(tpl.groundGlowGeo, tpl.groundGlowMat, count);
+    this.groundGlowInst.userData.isCameraCollider = false;
+    this.groundGlowInst.frustumCulled = false;
+    for (let i = 0; i < count; i++) {
+      const p = placements[i];
+      const s = (p.scale ?? 0.52) / 0.52;
+      pos.set(p.x, p.y + 0.04, p.z);
+      quat.identity();
+      scale.setScalar(s);
+      mat4.compose(pos, quat, scale);
+      this.groundGlowInst.setMatrixAt(i, mat4);
+    }
+    this.groundGlowInst.instanceMatrix.needsUpdate = true;
+    this.groundGlowInst.computeBoundingSphere();
+    group.add(this.groundGlowInst);
+
+    // 4 pooled warm PointLights for dynamic 3D illumination on nearby characters & pillars
+    for (let i = 0; i < 4; i++) {
       const light = new THREE.PointLight(0xff9438, 2.0, 18.0, 1.4);
       light.castShadow = false;
       group.add(light);
@@ -1405,6 +1525,7 @@ export class StoneLanternSystem {
         this.flameOuterInst = null;
         this.flameInnerInst = null;
         this.glowInst = null;
+        this.groundGlowInst = null;
         this.candleLights = [];
       });
     }
@@ -1412,22 +1533,27 @@ export class StoneLanternSystem {
   }
 
   /**
-   * Animates flickering candle flames across visible lanterns within maxViewDistance
-   * and scales warm illumination smoothly with nightFactor.
+   * Animates flickering candle flames across all lanterns in the map when it gets dark
+   * (no distance culling) and scales warm illumination smoothly with nightFactor.
    */
   public static update(
     elapsed: number,
     nightFactor: number,
     playerPos?: THREE.Vector3,
-    maxViewDistance = 40
+    _maxViewDistance = 40
   ): void {
     const count = this.activePlacements.length;
     if (count === 0 || !this.flameOuterInst || !this.flameInnerInst || !this.glowInst) return;
 
+    const nf = THREE.MathUtils.clamp(nightFactor, 0, 1);
+    const nightGlow = THREE.MathUtils.smoothstep(nf, 0.12, 0.55);
+    const isLit = nightGlow > 0.01;
+
     const tpl = this.getTemplate();
-    const glowIntensity = 0.65 + nightFactor * 1.45;
-    tpl.glowMat.opacity = Math.min(1.0, 0.45 + nightFactor * 0.55);
-    tpl.candleMat.emissiveIntensity = 0.4 + nightFactor * 2.6;
+    const glowIntensity = nightGlow * 2.1;
+    tpl.glowMat.opacity = Math.min(1.0, nightGlow * 0.95);
+    tpl.groundGlowMat.opacity = Math.min(0.6, nightGlow * 0.44);
+    tpl.candleMat.emissiveIntensity = nightGlow * 3.0;
 
     const mat4 = this.tmpMat;
     const pos = this.tmpPos;
@@ -1435,27 +1561,13 @@ export class StoneLanternSystem {
     const scale = this.tmpScale;
     const euler = this.tmpEuler;
 
-    const cullDist = Math.max(maxViewDistance + 32, 120);
-    const cullDistSq = cullDist * cullDist;
-
-    // Update static stone body matrices only when player moves >1.5m or viewDistance changes
-    const px = playerPos?.x ?? 0;
-    const pz = playerPos?.z ?? 0;
-    const needStoneUpdate =
-      this.lastCullDist !== maxViewDistance ||
-      Math.hypot(px - this.lastCullX, pz - this.lastCullZ) > 1.5;
-
-    if (needStoneUpdate && this.stoneInsts.length > 0) {
-      this.lastCullX = px;
-      this.lastCullZ = pz;
-      this.lastCullDist = maxViewDistance;
+    // Populate static stone body matrices once per map load (no distance culling)
+    if (this.lastCullDist !== count && this.stoneInsts.length > 0) {
+      this.lastCullDist = count;
 
       for (let i = 0; i < count; i++) {
         const p = this.activePlacements[i];
-        const dx = p.x - px;
-        const dz = p.z - pz;
-        const inRange = !playerPos || dx * dx + dz * dz <= cullDistSq;
-        const s = inRange ? (p.scale ?? 0.52) : 0.0001;
+        const s = p.scale ?? 0.52;
         pos.set(p.x, p.y, p.z);
         euler.set(0, p.rotY ?? 0, 0);
         quat.setFromEuler(euler);
@@ -1470,21 +1582,22 @@ export class StoneLanternSystem {
       }
     }
 
+    this.flameOuterInst.visible = isLit;
+    this.flameInnerInst.visible = isLit;
+    this.glowInst.visible = isLit;
+    if (this.groundGlowInst) {
+      this.groundGlowInst.visible = isLit;
+    }
+
+    if (!isLit) {
+      for (let k = 0; k < this.candleLights.length; k++) {
+        this.candleLights[k].visible = false;
+      }
+      return;
+    }
+
     for (let i = 0; i < count; i++) {
       const p = this.activePlacements[i];
-      const dx = p.x - px;
-      const dz = p.z - pz;
-      const inRange = !playerPos || dx * dx + dz * dz <= cullDistSq;
-      if (!inRange) {
-        pos.set(p.x, p.y, p.z);
-        quat.identity();
-        scale.setScalar(0.0001);
-        mat4.compose(pos, quat, scale);
-        this.flameOuterInst.setMatrixAt(i, mat4);
-        this.flameInnerInst.setMatrixAt(i, mat4);
-        this.glowInst.setMatrixAt(i, mat4);
-        continue;
-      }
 
       const s = p.scale ?? 0.52;
       const phase = i * 1.37;
@@ -1495,9 +1608,9 @@ export class StoneLanternSystem {
       euler.set(wave2 * 0.06, p.rotY ?? 0, wave1 * 0.09);
       quat.setFromEuler(euler);
       scale.set(
-        s * (1.0 + wave1 * 0.07) * (0.9 + nightFactor * 0.2),
-        s * (1.0 + wave2 * 0.12) * (0.9 + nightFactor * 0.22),
-        s * (1.0 + wave1 * 0.07) * (0.9 + nightFactor * 0.2)
+        s * (1.0 + wave1 * 0.07) * (0.9 + nightGlow * 0.2),
+        s * (1.0 + wave2 * 0.12) * (0.9 + nightGlow * 0.22),
+        s * (1.0 + wave1 * 0.07) * (0.9 + nightGlow * 0.2)
       );
       mat4.compose(pos, quat, scale);
       this.flameOuterInst.setMatrixAt(i, mat4);
@@ -1541,7 +1654,7 @@ export class StoneLanternSystem {
         }
       }
 
-      const baseInt = 0.8 + nightFactor * 5.2;
+      const baseInt = nightGlow * 6.0;
       const flicker = Math.sin(elapsed * 8.4) * 0.14 + Math.cos(elapsed * 14.1) * 0.08;
       for (let k = 0; k < kLights; k++) {
         const idx = bestIndices[k];

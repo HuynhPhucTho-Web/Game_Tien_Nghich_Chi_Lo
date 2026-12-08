@@ -1,4 +1,10 @@
 import * as THREE from 'three';
+import {
+  createLanternGlowMaterials,
+  createLanternGroundGlowGeometry,
+  createLanternHaloGeometry,
+  updateLanternGlowMaterials,
+} from '../world/buildings/StoneLanternBuilder.js';
 
 const EPS = 0.004;
 const WALL_TILE_W = 5.0; // Chiều rộng 1 ô lặp gạch tường (đơn vị local)
@@ -230,6 +236,9 @@ interface PalaceMaterials {
   darkArchVoid: THREE.MeshStandardMaterial;
   windowGlow: THREE.MeshStandardMaterial;
   lanternGlow: THREE.MeshStandardMaterial;
+  lanternHalo: THREE.MeshBasicMaterial;
+  lanternGroundGlow: THREE.MeshBasicMaterial;
+  lanternHaloGeo: THREE.BufferGeometry;
 }
 
 function createSmoothCurvedRoof(w: number, d: number, topW: number, topD: number, h: number, flare: number, mat: PalaceMaterials): THREE.Group {
@@ -587,6 +596,11 @@ function buildMiniStoneLantern(mat: PalaceMaterials): THREE.Group {
   coreGlow.position.y = fireY;
   g.add(coreGlow);
 
+  const halo = new THREE.Mesh(mat.lanternHaloGeo, mat.lanternHalo);
+  halo.position.y = fireY;
+  halo.userData.isGlowEffect = true;
+  g.add(halo);
+
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2;
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.34, 0.052), mat.stoneTrim);
@@ -729,6 +743,8 @@ function createStoneStaircase(
 export class ThienHaPalaceBuilder {
   private static activeWindowGlowMat: THREE.MeshStandardMaterial | null = null;
   private static activeLanternGlowMat: THREE.MeshStandardMaterial | null = null;
+  private static activeLanternHaloMat: THREE.MeshBasicMaterial | null = null;
+  private static activeLanternGroundMat: THREE.MeshBasicMaterial | null = null;
   private static palaceNightLights: THREE.PointLight[] = [];
   private static readonly dayWindowCol = new THREE.Color(0x261c14);
   private static readonly nightWindowCol = new THREE.Color(0xffcf86);
@@ -738,14 +754,18 @@ export class ThienHaPalaceBuilder {
    */
   public static update(nightFactor: number): void {
     const nf = THREE.MathUtils.clamp(nightFactor, 0, 1);
+    const nightGlow = updateLanternGlowMaterials(
+      { haloMat: this.activeLanternHaloMat, groundMat: this.activeLanternGroundMat },
+      nf
+    );
     if (this.activeWindowGlowMat) {
-      this.activeWindowGlowMat.emissiveIntensity = 0.35 + nf * 2.5;
-      this.activeWindowGlowMat.color.copy(this.dayWindowCol).lerp(this.nightWindowCol, nf * 0.85);
+      this.activeWindowGlowMat.emissiveIntensity = nightGlow * 2.85;
+      this.activeWindowGlowMat.color.copy(this.dayWindowCol).lerp(this.nightWindowCol, nightGlow * 0.85);
     }
     if (this.activeLanternGlowMat) {
-      this.activeLanternGlowMat.emissiveIntensity = 0.85 + nf * 2.75;
+      this.activeLanternGlowMat.emissiveIntensity = nightGlow * 3.6;
     }
-    const lightInt = nf * 2.8;
+    const lightInt = nightGlow * 2.8;
     for (let i = 0; i < this.palaceNightLights.length; i++) {
       const l = this.palaceNightLights[i];
       l.intensity = lightInt;
@@ -807,25 +827,28 @@ export class ThienHaPalaceBuilder {
     const woodWallPBR = createAgedWoodPBR(317, '#5a3f2f');
     const roofPBR = createSmoothAgedRoofPBR(404);
 
+    const { haloMat: lanternHalo, groundMat: lanternGroundGlow } = createLanternGlowMaterials();
+    const lanternHaloGeo = createLanternHaloGeometry(1.35);
+
     const mat: PalaceMaterials = {
       stoneWall: new THREE.MeshStandardMaterial({
         color: 0xf8fafc, map: wallDiff, roughness: 0.85, metalness: 0.02
       }),
       stoneFloor: new THREE.MeshStandardMaterial({
-        color: 0xffffff, map: floorDiff, roughness: 0.82, metalness: 0.03
+        color: 0xc8ccca, map: floorDiff, roughness: 0.85, metalness: 0.03
       }),
       stoneFloorInner: new THREE.MeshStandardMaterial({
-        color: 0xffffff, map: floorDiff, roughness: 0.82, metalness: 0.03
+        color: 0xc8ccca, map: floorDiff, roughness: 0.85, metalness: 0.03
       }),
       stoneTrim: new THREE.MeshStandardMaterial({
-        color: 0xf1f5f9, map: wallDiff, roughness: 0.85, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+        color: 0xbec4c2, map: wallDiff, roughness: 0.88, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
       }),
       // Cầu thang dùng chung nền gạch lối đi sáng màu để đồng bộ toàn thành
       stoneStep: new THREE.MeshStandardMaterial({
-        color: 0xffffff, map: wallDiff, roughness: 0.84, metalness: 0.02
+        color: 0xc8ccca, map: wallDiff, roughness: 0.86, metalness: 0.02
       }),
       palaceWall: new THREE.MeshStandardMaterial({
-        color: 0xf1f5f9, map: wallDiff, roughness: 0.86, metalness: 0.02
+        color: 0xc2c6c4, map: wallDiff, roughness: 0.88, metalness: 0.02
       }),
       woodColumn: new THREE.MeshStandardMaterial({
         map: woodColPBR.map, roughness: 0.85, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
@@ -849,15 +872,20 @@ export class ThienHaPalaceBuilder {
         color: 0x161513, roughness: 0.98, metalness: 0.0
       }),
       windowGlow: new THREE.MeshStandardMaterial({
-        color: 0x261c14, emissive: new THREE.Color(0xff9a3e), emissiveIntensity: 0.35, roughness: 0.88, metalness: 0.0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+        color: 0x261c14, emissive: new THREE.Color(0xff9a3e), emissiveIntensity: 0.0, roughness: 0.88, metalness: 0.0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
       }),
       lanternGlow: new THREE.MeshStandardMaterial({
-        color: 0x4c3b2a, emissive: new THREE.Color(0xffaa48), emissiveIntensity: 0.85, roughness: 0.72, metalness: 0.0
-      })
+        color: 0x4c3b2a, emissive: new THREE.Color(0xffaa48), emissiveIntensity: 0.0, roughness: 0.72, metalness: 0.0
+      }),
+      lanternHalo,
+      lanternGroundGlow,
+      lanternHaloGeo,
     };
 
     this.activeWindowGlowMat = mat.windowGlow;
     this.activeLanternGlowMat = mat.lanternGlow;
+    this.activeLanternHaloMat = mat.lanternHalo;
+    this.activeLanternGroundMat = mat.lanternGroundGlow;
     this.palaceNightLights = [];
 
     const Y1 = 3.5;
@@ -1151,6 +1179,10 @@ export class ThienHaPalaceBuilder {
         rod.position.set(lx, bodyH - 0.78, 0.65); g.add(rod);
         const lan = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.18, 0.44, 6), mat.lanternGlow);
         lan.position.set(lx, bodyH - 1.58, 0.65); g.add(lan);
+        const halo = new THREE.Mesh(mat.lanternHaloGeo, mat.lanternHalo);
+        halo.position.set(lx, bodyH - 1.58, 0.65);
+        halo.userData.isGlowEffect = true;
+        g.add(halo);
         const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.16, 6), mat.woodBeam);
         cap.position.set(lx, bodyH - 1.30, 0.65); g.add(cap);
       });
@@ -1325,6 +1357,7 @@ export class ThienHaPalaceBuilder {
     });
 
     // 7. 6 Cột Đèn Đá Cổ
+    const palaceGroundGlowGeo = createLanternGroundGlowGeometry(11.0);
     [
       { x: -16.2, y: Y1, z:  16.2 },
       { x:  16.2, y: Y1, z:  16.2 },
@@ -1336,6 +1369,11 @@ export class ThienHaPalaceBuilder {
       const lantern = buildMiniStoneLantern(mat);
       lantern.position.set(p.x, p.y, p.z);
       complexRoot.add(lantern);
+
+      const gGlow = new THREE.Mesh(palaceGroundGlowGeo, mat.lanternGroundGlow);
+      gGlow.position.set(p.x, p.y + 0.04, p.z);
+      gGlow.userData.isGlowEffect = true;
+      complexRoot.add(gGlow);
     });
 
     // 8. Kết xuất lan can đá InstancedMesh
@@ -1388,6 +1426,12 @@ export class ThienHaPalaceBuilder {
     // Đánh dấu va chạm thông minh: bỏ qua bậc thang visual, dùng dốc tàng hình để đi mượt
     complexRoot.traverse((obj) => {
       if (!(obj as THREE.Mesh).isMesh) return;
+
+      if (obj.userData.isGlowEffect) {
+        obj.userData.isPlayerObstacle = false;
+        obj.userData.isCameraCollider = false;
+        return;
+      }
 
       if (obj.userData.noPlayerCollision) {
         obj.userData.isPlayerObstacle = false;

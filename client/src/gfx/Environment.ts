@@ -40,7 +40,7 @@ interface DriftingCloud {
   tilt: number;
 }
 
-const DAY_CYCLE_DURATION_SEC = 210; // 3.5 minutes per full 24h cycle
+const DAY_CYCLE_DURATION_SEC = 900; // 15 minutes per full 24h cycle
 
 const SKY_PHASES: SkyPhaseKey[] = [
   {
@@ -634,7 +634,8 @@ export class Environment {
     this.sunLight.intensity = sampled.sunLightInt;
 
     if (this.lanternMatRef) {
-      this.lanternMatRef.emissiveIntensity = 1.2 + sampled.nightFactor * 2.5;
+      const nightGlow = THREE.MathUtils.smoothstep(THREE.MathUtils.clamp(sampled.nightFactor, 0, 1), 0.12, 0.55);
+      this.lanternMatRef.emissiveIntensity = nightGlow * 3.5;
     }
 
     // Update drifting horizon clouds tint & positions

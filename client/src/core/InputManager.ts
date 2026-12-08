@@ -67,8 +67,9 @@ export class InputManager {
       else if (e.code === 'KeyE') eventBus.emit('player:interact_npc');
       else if (e.code === 'KeyG') eventBus.emit('player:autopath_quest');
       else if (e.code === 'KeyC') {
-        // Khi đang bay, phím C dùng để hạ độ cao, không mở modal Đạo Lộ
-        if (!this.isFlying) {
+        // Khi đang bay hoặc đang giữ phím di chuyển, phím C không mở modal Đạo Lộ
+        const isMovingKeys = !!(this.keys['KeyW'] || this.keys['KeyA'] || this.keys['KeyS'] || this.keys['KeyD']);
+        if (!this.isFlying && !isMovingKeys) {
           eventBus.emit('ui:toggle_gdd_modal');
         }
       }
@@ -94,6 +95,12 @@ export class InputManager {
 
     window.addEventListener('blur', () => {
       this.keys = {};
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        this.keys = {};
+      }
     });
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -153,9 +160,10 @@ export class InputManager {
       }
     });
 
-    // Chặn cuộn trang mặc định trên canvas; không cho lăn chuột thu phóng camera gây lag
+    // Lăn chuột để thu phóng khoảng cách camera mượt mà
     this.canvas.addEventListener('wheel', (e) => {
       e.preventDefault();
+      eventBus.emit('camera:zoom', e.deltaY);
     }, { passive: false });
 
     // Touch events for mobile/tablets

@@ -155,7 +155,51 @@ export class SceneManager {
       this.chunkManager.addExtraPlayerObstacleProvider(getNearbyStreamRocks);
     }
 
+    onProgress?.(95, 'Đang biên dịch Shader & tải tài nguyên lên GPU...');
+    this.precompileScene();
+
     return spawn;
+  }
+
+  /**
+   * Pre-compiles all shaders and uploads textures to the GPU during the loading screen
+   * so rotating the camera for the first time does not trigger WebGL compilation hitches.
+   */
+  private precompileScene(): void {
+    const uploadedTextures = new Set<THREE.Texture>();
+    const invalidMaterialObjects: Array<{ obj: THREE.Object3D & { material?: unknown; geometry?: unknown }; material: unknown }> = [];
+
+    this.scene.traverse((obj) => {
+      const anyObj = obj as THREE.Object3D & { material?: THREE.Material | THREE.Material[]; geometry?: THREE.BufferGeometry };
+      if (anyObj.material) {
+        if (!anyObj.geometry) {
+          invalidMaterialObjects.push({ obj: anyObj, material: anyObj.material });
+          anyObj.material = undefined;
+        } else {
+          const materials = Array.isArray(anyObj.material) ? anyObj.material : [anyObj.material];
+          for (let i = 0; i < materials.length; i++) {
+            const m = materials[i];
+            if (!m) continue;
+            for (const value of Object.values(m)) {
+              if (value instanceof THREE.Texture && !uploadedTextures.has(value)) {
+                uploadedTextures.add(value);
+                this.renderer.initTexture(value);
+              }
+            }
+          }
+        }
+      }
+    });
+
+    try {
+      this.renderer.compile(this.scene, this.camera);
+    } catch (err) {
+      console.warn('[SceneManager] Shader pre-compilation warning:', err);
+    } finally {
+      for (let i = 0; i < invalidMaterialObjects.length; i++) {
+        invalidMaterialObjects[i].obj.material = invalidMaterialObjects[i].material;
+      }
+    }
   }
 
   public getNearbyCollisionObjects(playerPos: THREE.Vector3, maxDist = 55): THREE.Object3D[] {

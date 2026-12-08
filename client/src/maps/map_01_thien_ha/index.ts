@@ -19,6 +19,7 @@ import { DAO_HOA_PAVILION_CFG, TeaPavilionBuilder } from '../../world/buildings/
 import { TangKinhPagodaBuilder } from '../../world/buildings/TangKinhPagodaBuilder.js';
 import { DAN_DINH_PALACE_CFG, DanDinhPalaceBuilder } from '../../world/buildings/DanDinhPalaceBuilder.js';
 import { TAVERN_SHOP_CFG, TavernShopBuilder } from '../../world/buildings/TavernShopBuilder.js';
+import { HexPavilionBuilder, HexPavilionPlacement } from '../../world/buildings/HexPavilionBuilder.js';
 import { ThienHaPalaceBuilder } from '../../gfx/ThienHaPalaceBuilder.js';
 import { FrameBudgetSlicer } from '../../utils/asyncYield.js';
 import {
@@ -157,6 +158,30 @@ export const Map01ThienHa: IMapDefinition = {
       radius: 13,
       group: tavernShopGroup,
     });
+
+    const hexPavilionPlacements: HexPavilionPlacement[] = [
+      // Quảng Trường Tụ Linh (2 đình ở khoảng đất trống Tây Bắc & Đông Nam)
+      { x: -14.5, y: 0.28, z: -7.5, rotY: Math.atan2(14.5, 7.5), scale: 0.85 },
+      { x: 9.2, y: 0.28, z: 15.0, rotY: Math.atan2(-9.2, -15.0), scale: 0.82 },
+      // Tàng Kinh Các (2 đình ở khoảng trống Tây Nam & Bắc quanh cổ tháp, tách hẳn khỏi dãy núi phía Đông)
+      { x: 51.0, y: 4.82, z: -24.0, rotY: Math.atan2(58.0 - 51.0, -34.0 - -24.0), scale: 0.82 },
+      { x: 55.0, y: 4.82, z: -46.5, rotY: Math.atan2(58.0 - 55.0, -34.0 - -46.5), scale: 0.82 },
+      // Thiên Hà Đại Điện (2 đình hai bên cánh thành)
+      { x: -29.8, y: 7.78, z: -86.0, rotY: Math.PI / 6, scale: 0.86 },
+      { x: 29.8, y: 7.78, z: -86.0, rotY: -Math.PI / 6, scale: 0.86 },
+    ];
+    hexPavilionPlacements.forEach((hp) => {
+      const sc = hp.scale ?? 0.58;
+      ArchitectureBuilder.buildingFootprints.push({ x: hp.x, z: hp.z, w: 4.5 * sc, d: 4.5 * sc });
+    });
+    const hexPavilionsGroup = HexPavilionBuilder.buildAll(hexPavilionPlacements, ctx.scene, ctx.scope);
+    archResult.chunks.push({
+      id: 'hex_ancient_pavilions',
+      name: 'Đình Lục Giác Cổ',
+      center: new THREE.Vector3(18, 3, -38),
+      radius: 95,
+      group: hexPavilionsGroup,
+    });
     StoneLanternSystem.buildInstances(ArchitectureBuilder.stoneLanternSpots, ctx.scene, ctx.scope);
 
     NatureBuilder.buildNature(ctx.scene, ctx.cloudOpacity);
@@ -187,11 +212,12 @@ export const Map01ThienHa: IMapDefinition = {
       rotatingObjects: [],
       updaters: [
         (dt, elapsed, cameraPos, targetPos, targetVel, maxViewDistance) => {
-          NghichTienGateBuilder.update(dt, elapsed);
+          NghichTienGateBuilder.update(dt, elapsed, Environment.currentNightFactor);
           ThienHaPalaceBuilder.update(Environment.currentNightFactor);
           TangKinhPagodaBuilder.update(Environment.currentNightFactor);
-          DanDinhPalaceBuilder.update(dt, elapsed, targetPos);
-          TavernShopBuilder.update(dt, elapsed, targetPos);
+          DanDinhPalaceBuilder.update(dt, elapsed, targetPos, Environment.currentNightFactor);
+          TavernShopBuilder.update(dt, elapsed, targetPos, Environment.currentNightFactor);
+          HexPavilionBuilder.update(dt, elapsed, Environment.currentNightFactor);
           StoneLanternSystem.update(elapsed, Environment.currentNightFactor, targetPos, maxViewDistance);
           TeaPavilionBuilder.update(dt, elapsed, Environment.currentNightFactor, targetPos);
           scenicStream.syncDirectionalLight(ctx.sunLight);

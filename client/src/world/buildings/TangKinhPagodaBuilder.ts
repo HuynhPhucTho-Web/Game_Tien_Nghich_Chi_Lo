@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 import { ResourceScope } from '../../resources/ResourceScope.js';
+import {
+  createLanternGlowMaterials,
+  createLanternHaloGeometry,
+  updateLanternGlowMaterials,
+} from './StoneLanternBuilder.js';
 
 function createNoiseCanvas(
   size: number,
@@ -61,12 +66,12 @@ function createNoiseCanvas(
 
 function createRoofTileTexture(): THREE.CanvasTexture {
   const size = 256;
-  const canvas = createNoiseCanvas(size, [44, 54, 66], 20, 0.1, false);
+  const canvas = createNoiseCanvas(size, [42, 66, 65], 18, 0.1, false);
   const ctx = canvas.getContext('2d')!;
   for (let x = 0; x < size; x += 14) {
-    ctx.fillStyle = 'rgba(18, 22, 28, 0.45)';
+    ctx.fillStyle = 'rgba(14, 22, 22, 0.48)';
     ctx.fillRect(x, 0, 3, size);
-    ctx.fillStyle = 'rgba(130, 145, 160, 0.18)';
+    ctx.fillStyle = 'rgba(98, 128, 122, 0.16)';
     ctx.fillRect(x + 3, 0, 3, size);
   }
   for (let y = 0; y < size; y += 20) {
@@ -131,19 +136,22 @@ function createIrregularRockGeo(radius: number): THREE.DodecahedronGeometry {
 export class TangKinhPagodaBuilder {
   private static windowMatRef: THREE.MeshStandardMaterial | null = null;
   private static lanternMatRef: THREE.MeshStandardMaterial | null = null;
+  private static lanternHaloMatRef: THREE.MeshBasicMaterial | null = null;
   private static lanternLights: THREE.PointLight[] = [];
 
   public static update(nightFactor: number): void {
     const nf = THREE.MathUtils.clamp(nightFactor, 0, 1);
+    const nightGlow = updateLanternGlowMaterials({ haloMat: this.lanternHaloMatRef }, nf);
     if (this.windowMatRef) {
-      this.windowMatRef.emissiveIntensity = 0.55 + nf * 2.25;
+      this.windowMatRef.emissiveIntensity = nightGlow * 2.8;
     }
     if (this.lanternMatRef) {
-      this.lanternMatRef.emissiveIntensity = 0.95 + nf * 2.45;
+      this.lanternMatRef.emissiveIntensity = nightGlow * 3.4;
     }
-    const lightInt = 0.4 + nf * 2.4;
+    const lightInt = nightGlow * 2.8;
     for (let i = 0; i < this.lanternLights.length; i++) {
       this.lanternLights[i].intensity = lightInt;
+      this.lanternLights[i].visible = lightInt > 0.02;
     }
   }
 
@@ -188,7 +196,7 @@ export class TangKinhPagodaBuilder {
       new THREE.MeshStandardMaterial({ map: createRoofTileTexture(), roughness: 0.78, metalness: 0.14 })
     );
     const ridgeStoneMat = scope.trackMaterial(
-      new THREE.MeshStandardMaterial({ color: 0xbfc5ca, roughness: 0.82, metalness: 0.06 })
+      new THREE.MeshStandardMaterial({ color: 0x8d9395, roughness: 0.86, metalness: 0.05 })
     );
     const windowMat = scope.trackMaterial(
       new THREE.MeshStandardMaterial({
@@ -202,13 +210,16 @@ export class TangKinhPagodaBuilder {
       new THREE.MeshStandardMaterial({
         color: 0xffdf99,
         emissive: 0xffa63d,
-        emissiveIntensity: 1.4,
+        emissiveIntensity: 0,
         roughness: 0.4
       })
     );
+    const { haloMat: lanternHaloMat } = createLanternGlowMaterials(scope);
+    const lanternHaloGeo = scope.trackGeometry(createLanternHaloGeometry(1.1));
 
     this.windowMatRef = windowMat;
     this.lanternMatRef = lanternMat;
+    this.lanternHaloMatRef = lanternHaloMat;
     this.lanternLights = lights;
 
     // A. Nền móng đá bát giác, bậc thang & lan can đá
@@ -443,6 +454,11 @@ export class TangKinhPagodaBuilder {
           lamp.position.set(attachPt.x, lampY, attachPt.z);
           group.add(lamp);
 
+          const lampHalo = new THREE.Mesh(lanternHaloGeo, lanternHaloMat);
+          lampHalo.position.set(attachPt.x, lampY, attachPt.z);
+          lampHalo.userData.isGlowEffect = true;
+          group.add(lampHalo);
+
           const base = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.08, 0.06, 6), woodMat);
           base.position.set(attachPt.x, lampY - 0.2, attachPt.z);
           group.add(base);
@@ -562,6 +578,11 @@ export class TangKinhPagodaBuilder {
     // Gắn cờ va chạm thông minh cho toàn tháp
     pagoda.traverse((obj) => {
       if (!(obj as THREE.Mesh).isMesh) return;
+      if (obj.userData.isGlowEffect) {
+        obj.userData.isPlayerObstacle = false;
+        obj.userData.isCameraCollider = false;
+        return;
+      }
       if (obj.userData.noPlayerCollision) {
         obj.userData.isPlayerObstacle = false;
         obj.userData.isCameraCollider = true;
@@ -582,6 +603,7 @@ export class TangKinhPagodaBuilder {
     scope.addDisposer(() => {
       this.windowMatRef = null;
       this.lanternMatRef = null;
+      this.lanternHaloMatRef = null;
       this.lanternLights = [];
     });
     return pagoda;
