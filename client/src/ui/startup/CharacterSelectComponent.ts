@@ -23,7 +23,7 @@ export class CharacterSelectComponent {
 
   public render(): void {
     const html = `
-      <div id="step-view-3" class="step-view-panel hidden max-w-4xl w-full mmorpg-dark-box gold-rim rounded-2xl p-5 sm:p-7 text-amber-100 shadow-2xl backdrop-blur-md">
+      <div id="step-view-3" class="step-view-panel hidden max-w-4xl w-full mmorpg-dark-box p-6 sm:p-8 text-amber-100">
         <div class="flex flex-col sm:flex-row items-center justify-between pb-3 border-b border-amber-400/30 mb-4 gap-2">
           <div>
             <div class="inline-block px-3 py-0.5 rounded-full bg-amber-800/40 border border-amber-400/40 text-amber-200 text-xs font-semibold uppercase tracking-wider mb-1">

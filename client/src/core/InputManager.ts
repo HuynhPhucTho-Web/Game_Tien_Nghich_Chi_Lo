@@ -9,6 +9,9 @@ export class InputManager {
   private pointerDownPos = { x: 0, y: 0 };
   private prevMouse = { x: 0, y: 0 };
   private touchId: number | null = null;
+  private touchDownPos = { x: 0, y: 0 };
+  private pinchDist: number | null = null;
+  private virtualMove = { x: 0, z: 0 };
   private raycaster = new THREE.Raycaster();
   private mouseVec = new THREE.Vector2();
 
@@ -35,6 +38,14 @@ export class InputManager {
 
     eventBus.on('player:set_automove', (active: boolean) => {
       this.setAutoMove(active, false);
+    });
+
+    eventBus.on('input:virtual_move', (vec: { x: number; z: number }) => {
+      this.virtualMove.x = Number.isFinite(vec?.x) ? vec.x : 0;
+      this.virtualMove.z = Number.isFinite(vec?.z) ? vec.z : 0;
+      if (this.autoMove && Math.abs(this.virtualMove.z) > 0.35) {
+        this.setAutoMove(false, false);
+      }
     });
 
     window.addEventListener('keydown', (e) => {
@@ -166,17 +177,38 @@ export class InputManager {
       eventBus.emit('camera:zoom', e.deltaY);
     }, { passive: false });
 
-    // Touch events for mobile/tablets
+    // Touch events for mobile/tablets (1 finger orbit + tap-to-move, 2 fingers pinch zoom)
     this.canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        this.pinchDist = Math.hypot(dx, dy);
+        this.touchId = null;
+        return;
+      }
+
       if (this.touchId === null && e.changedTouches.length > 0) {
         const t = e.changedTouches[0];
         this.touchId = t.identifier;
+        this.touchDownPos.x = t.clientX;
+        this.touchDownPos.y = t.clientY;
         this.prevMouse.x = t.clientX;
         this.prevMouse.y = t.clientY;
       }
     }, { passive: true });
 
     this.canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && this.pinchDist !== null) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const newDist = Math.hypot(dx, dy);
+        const delta = this.pinchDist - newDist;
+        this.pinchDist = newDist;
+        eventBus.emit('camera:zoom', delta * 2.4);
+        return;
+      }
+
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
         if (t.identifier === this.touchId) {
@@ -187,11 +219,27 @@ export class InputManager {
           eventBus.emit('camera:orbit', { dx: dx * 1.2, dy: dy * 1.1 });
         }
       }
-    }, { passive: true });
+    }, { passive: false });
 
-    this.canvas.addEventListener('touchend', () => {
-      this.touchId = null;
-    });
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        this.pinchDist = null;
+      }
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === this.touchId) {
+          const moveDist = Math.hypot(t.clientX - this.touchDownPos.x, t.clientY - this.touchDownPos.y);
+          this.touchId = null;
+          if (moveDist < 8 && e.type === 'touchend') {
+            this.handleClickRaycast(t.clientX, t.clientY);
+          }
+          break;
+        }
+      }
+    };
+
+    this.canvas.addEventListener('touchend', handleTouchEnd, { passive: true });
+    this.canvas.addEventListener('touchcancel', handleTouchEnd, { passive: true });
   }
 
   private handleClickRaycast(clientX: number, clientY: number): void {
@@ -220,17 +268,17 @@ export class InputManager {
   }
 
   public getMoveVector(): { x: number; z: number } {
-    let x = 0;
-    let z = 0;
+    let x = this.virtualMove.x;
+    let z = this.virtualMove.z;
     if (this.keys['KeyW'] || this.keys['ArrowUp']) z -= 1;
     if (this.keys['KeyS'] || this.keys['ArrowDown']) z += 1;
     if (this.keys['KeyA'] || this.keys['ArrowLeft']) x -= 1;
     if (this.keys['KeyD'] || this.keys['ArrowRight']) x += 1;
-    if (this.autoMove && z === 0) {
+    if (this.autoMove && Math.abs(z) < 0.05) {
       z = -1;
     }
-    if (x !== 0 || z !== 0) {
-      const len = Math.hypot(x, z);
+    const len = Math.hypot(x, z);
+    if (len > 1) {
       x /= len;
       z /= len;
     }

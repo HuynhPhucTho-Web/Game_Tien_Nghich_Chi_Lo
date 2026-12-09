@@ -9,6 +9,7 @@ import { NPCDialogComponent } from './NPCDialogComponent.js';
 import { WorldOverlayComponent } from './WorldOverlayComponent.js';
 import { StartupFlowComponent } from './StartupFlowComponent.js';
 import { GameSettingsModalComponent } from './GameSettingsModalComponent.js';
+import { MobileControlsComponent } from './MobileControlsComponent.js';
 
 import { CultivationSystem } from '../systems/CultivationSystem.js';
 import { QuestSystem } from '../systems/QuestSystem.js';
@@ -31,6 +32,7 @@ export class UIManager {
   public worldOverlay: WorldOverlayComponent;
   public startupFlow: StartupFlowComponent;
   public gameSettingsModal: GameSettingsModalComponent;
+  public mobileControls: MobileControlsComponent;
 
   private bannerEl: HTMLElement;
   private bannerTextEl: HTMLElement;
@@ -76,6 +78,7 @@ export class UIManager {
       botManager,
       this.startupFlow
     );
+    this.mobileControls = new MobileControlsComponent();
 
     this.bindEvents();
     this.bindRenameModal();
@@ -87,7 +90,7 @@ export class UIManager {
     const portalPrompt = document.createElement('button');
     portalPrompt.id = 'portal-interact-prompt';
     portalPrompt.className =
-      'hidden fixed bottom-32 left-1/2 -translate-x-1/2 z-40 px-5 py-2.5 rounded-full bg-slate-900/90 border border-cyan-400/70 text-cyan-200 font-semibold text-sm shadow-lg shadow-cyan-500/20 hover:bg-cyan-950/90 transition cursor-pointer flex items-center gap-2';
+      'hidden fixed bottom-24 sm:bottom-32 left-1/2 -translate-x-1/2 z-40 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-slate-900/90 border border-cyan-400/70 text-cyan-200 font-semibold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 hover:bg-cyan-950/90 transition cursor-pointer flex items-center gap-2 whitespace-nowrap max-w-[90vw] truncate';
     portalPrompt.addEventListener('click', () => {
       const portal = GameStore.getState().nearbyPortal;
       if (portal) {
@@ -103,7 +106,7 @@ export class UIManager {
     const chairPrompt = document.createElement('button');
     chairPrompt.id = 'chair-interact-prompt';
     chairPrompt.className =
-      'hidden fixed bottom-32 left-1/2 -translate-x-1/2 z-40 px-5 py-2.5 rounded-full bg-slate-900/90 border border-amber-400/70 text-amber-200 font-semibold text-sm shadow-lg shadow-amber-500/20 hover:bg-amber-950/90 transition cursor-pointer flex items-center gap-2';
+      'hidden fixed bottom-24 sm:bottom-32 left-1/2 -translate-x-1/2 z-40 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-slate-900/90 border border-amber-400/70 text-amber-200 font-semibold text-xs sm:text-sm shadow-lg shadow-amber-500/20 hover:bg-amber-950/90 transition cursor-pointer flex items-center gap-2 whitespace-nowrap max-w-[90vw] truncate';
     chairPrompt.addEventListener('click', () => {
       eventBus.emit('player:toggle_sit');
     });
@@ -113,7 +116,7 @@ export class UIManager {
     const doorPrompt = document.createElement('button');
     doorPrompt.id = 'door-interact-prompt';
     doorPrompt.className =
-      'hidden fixed bottom-32 left-1/2 -translate-x-1/2 z-40 px-5 py-2.5 rounded-full bg-slate-900/90 border border-amber-400/70 text-amber-100 font-semibold text-sm shadow-lg shadow-amber-500/20 hover:bg-amber-950/90 transition cursor-pointer flex items-center gap-2';
+      'hidden fixed bottom-24 sm:bottom-32 left-1/2 -translate-x-1/2 z-40 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-slate-900/90 border border-amber-400/70 text-amber-100 font-semibold text-xs sm:text-sm shadow-lg shadow-amber-500/20 hover:bg-amber-950/90 transition cursor-pointer flex items-center gap-2 whitespace-nowrap max-w-[90vw] truncate';
     doorPrompt.addEventListener('click', () => {
       const door = GameStore.getState().nearbyDoor;
       eventBus.emit(door?.target === 'tavern' ? 'tavern:toggle_door' : 'palace:toggle_door');
@@ -159,7 +162,7 @@ export class UIManager {
       if (fpsEl) fpsEl.textContent = String(state.fps);
       if (pingEl) pingEl.textContent = String(state.pingMs);
       if (timeBadgeEl && state.timePhaseLabel) {
-        timeBadgeEl.textContent = state.timePhaseLabel;
+        timeBadgeEl.textContent = state.timePhaseLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim();
       }
       if (moodLblEl && state.timePhaseLabel) {
         moodLblEl.textContent = `${state.timePhaseLabel} (Tự động)`;

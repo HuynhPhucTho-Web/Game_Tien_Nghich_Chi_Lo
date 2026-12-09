@@ -112,14 +112,13 @@ export class HUDComponent {
     eventBus.on('input:automove_changed', (payload: { active: boolean; isFlying: boolean }) => {
       if (!autoMoveBtn) return;
       const { active, isFlying } = payload;
-      const icon = isFlying ? '🪽' : '🏃';
       const label = active
-        ? (isFlying ? 'Đang Tự Bay [Z]' : 'Đang Tự Chạy [Z]')
-        : (isFlying ? 'Tự Bay [Z]' : 'Tự Chạy [Z]');
-      autoMoveBtn.innerHTML = `<span>${icon}</span><span class="hidden sm:inline">${label}</span>`;
+        ? (isFlying ? 'Đang Tự Bay' : 'Đang Tự Chạy')
+        : (isFlying ? 'Tự Bay' : 'Tự Chạy');
+      autoMoveBtn.innerHTML = `<span>${label}</span><span class="hud-kbd-hint">[Z]</span>`;
       autoMoveBtn.className = active
-        ? 'xx-menu-pill px-2.5 py-1 rounded-lg text-[11px] font-bold text-cyan-100 border border-cyan-400/80 bg-cyan-950/60 shadow-md shadow-cyan-500/25 flex items-center gap-1 cursor-pointer transition-all animate-pulse'
-        : 'xx-menu-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold text-amber-100 flex items-center gap-1 cursor-pointer transition-all';
+        ? 'xx-menu-pill xx-menu-pill-active animate-pulse'
+        : 'xx-menu-pill text-amber-100';
     });
   }
 
@@ -127,19 +126,19 @@ export class HUDComponent {
     if (!this.flightPillEl) return;
     if (isSitting) {
       this.flightPillEl.textContent = 'Tọa Thiền [X]';
-      this.flightPillEl.className = 'text-[9px] px-2 py-0.5 rounded-full bg-emerald-950/35 backdrop-blur-sm border border-[#10b981]/65 text-emerald-100 font-bold shadow';
+      this.flightPillEl.className = 'text-[9px] px-2 py-0.5 rounded-full bg-emerald-950/35 backdrop-blur-sm border border-[#10b981]/65 text-emerald-100 font-bold shadow shrink-0 whitespace-nowrap';
       this.flightPillEl.title = 'Nhấn [X] hoặc di chuyển để đứng dậy';
     } else if (!canFly) {
-      this.flightPillEl.textContent = '🔒 Bộ hành [F]';
-      this.flightPillEl.className = 'text-[9px] px-2 py-0.5 rounded-full bg-slate-900/25 backdrop-blur-sm border border-white/25 text-slate-200 font-semibold shadow cursor-pointer hover:border-amber-400/50';
+      this.flightPillEl.textContent = 'Chưa học bay';
+      this.flightPillEl.className = 'text-[9px] px-2 py-0.5 rounded-full bg-slate-900/25 backdrop-blur-sm border border-white/25 text-slate-200 font-semibold shadow cursor-pointer hover:border-amber-400/50 shrink-0 whitespace-nowrap';
       this.flightPillEl.title = 'Chưa nhận kiếm & học bay (Cần hoàn thành Khảo Hạch Nhập Môn hoặc đạt Tầng 3)';
     } else if (isFlying) {
       this.flightPillEl.textContent = 'Ngự Kiếm [F]';
-      this.flightPillEl.className = 'text-[9px] px-2 py-0.5 rounded-full bg-sky-950/35 backdrop-blur-sm border border-[#38bdf8]/70 text-sky-100 font-bold shadow animate-pulse cursor-pointer';
+      this.flightPillEl.className = 'text-[9px] px-2 py-0.5 rounded-full bg-sky-950/35 backdrop-blur-sm border border-[#38bdf8]/70 text-sky-100 font-bold shadow animate-pulse cursor-pointer shrink-0 whitespace-nowrap';
       this.flightPillEl.title = 'Nhấn [F] để thu kiếm bộ hành';
     } else {
-      this.flightPillEl.textContent = 'Bậc hành: [F]';
-      this.flightPillEl.className = 'text-[9px] px-2 py-0.5 rounded-full bg-slate-900/25 backdrop-blur-sm border border-[#38bdf8]/55 text-sky-100 font-semibold shadow hover:brightness-125 cursor-pointer';
+      this.flightPillEl.textContent = 'Bộ hành [F]';
+      this.flightPillEl.className = 'text-[9px] px-2 py-0.5 rounded-full bg-slate-900/25 backdrop-blur-sm border border-[#38bdf8]/55 text-sky-100 font-semibold shadow hover:brightness-125 cursor-pointer shrink-0 whitespace-nowrap';
       this.flightPillEl.title = 'Nhấn [F] để Ngự Kiếm Phi Hành';
     }
   }

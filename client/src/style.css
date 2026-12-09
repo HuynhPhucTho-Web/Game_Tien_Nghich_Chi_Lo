@@ -118,7 +118,7 @@ canvas#webgl-canvas {
 
 /* Nút bấm phong cách Tiên Hiệp trong suốt */
 .xx-btn {
-  background: rgba(15, 23, 34, 0.24);
+  background: rgba(15, 23, 34, 0.28);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   border: 1px solid rgba(212, 169, 78, 0.45);
@@ -138,20 +138,177 @@ canvas#webgl-canvas {
   transform: scale(0.96);
 }
 
-/* Cụm capsule thanh menu trên trong suốt */
+/* Nút nhỏ dùng panel_small.webp (9-slice): Túi, Đạo Lộ, Ngồi, Dẫn, Thoại, Gửi... */
+.xx-btn-small {
+  height: 27px;
+  padding: 0 4px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 5px 9px;
+  border-image-source: url('/models/button/button_components/panel_small.webp');
+  border-image-slice: 32 48 32 48 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+  color: #fef3c7;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: filter 0.16s ease, transform 0.14s ease;
+}
+.xx-btn-small:hover {
+  filter: drop-shadow(0 0 7px rgba(251, 191, 36, 0.65)) brightness(1.12);
+}
+.xx-btn-small:active {
+  transform: scale(0.96);
+}
+
+/* Nút / Banner lớn dùng panel_large.webp (9-slice): Đột Phá & Thông Báo Trung Tâm */
+.xx-btn-large {
+  height: 32px;
+  padding: 0 6px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 6px 28px;
+  border-image-source: url('/models/button/button_components/panel_large.webp');
+  border-image-slice: 34 150 34 150 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.7));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.16s ease, transform 0.14s ease;
+}
+.xx-btn-large:hover {
+  filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.9)) brightness(1.14);
+}
+.xx-banner-large {
+  min-height: 40px;
+  padding: 2px 10px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 8px 38px;
+  border-image-source: url('/models/button/button_components/panel_large.webp');
+  border-image-slice: 34 150 34 150 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.7));
+}
+
+/* Nút vuông dùng button_square.webp */
+.xx-btn-square {
+  background: url('/models/button/button_components/button_square.webp') center / 100% 100% no-repeat;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.14s ease;
+}
+.xx-btn-square:hover {
+  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.65)) brightness(1.14);
+}
+.xx-btn-square:active {
+  transform: scale(0.94);
+}
+
+/* Cụm capsule thanh menu trên dùng đồ họa khung Tiên Hiệp panel_medium.webp (9-slice) */
 .xx-menu-pill {
-  background: rgba(15, 23, 34, 0.24);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-  transition: all 0.18s ease;
+  height: 29px;
+  padding: 0 3px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 5px 20px;
+  border-image-source: url('/models/button/button_components/panel_medium.webp');
+  border-image-slice: 26 130 26 130 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+  color: #fef3c7;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: filter 0.18s ease, transform 0.15s ease, color 0.15s ease;
 }
 .xx-menu-pill:hover {
-  background: rgba(212, 169, 78, 0.2);
-  border-color: #fbe3a1;
-  box-shadow: 0 0 10px rgba(212, 169, 78, 0.35);
+  color: #fffbeb;
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.7)) brightness(1.12);
+  transform: translateY(-1px);
+}
+.xx-menu-pill:active {
+  transform: scale(0.97);
+}
+.xx-menu-pill.xx-menu-pill-active {
+  color: #a5f3fc;
+  filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.85)) brightness(1.15);
+}
+
+/* Nút Cài Đặt & Thoát góc trên phải đồng bộ khung panel_medium.webp */
+.xx-top-action-btn {
+  height: 29px;
+  padding: 0 3px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 5px 20px;
+  border-image-source: url('/models/button/button_components/panel_medium.webp');
+  border-image-slice: 26 130 26 130 fill;
+  border-image-repeat: stretch;
+  background: transparent;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: filter 0.18s ease, transform 0.15s ease, color 0.15s ease;
+}
+.xx-top-action-btn:hover {
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.7)) brightness(1.12);
+  transform: translateY(-1px);
+}
+.xx-top-action-btn:active {
+  transform: scale(0.97);
+}
+.xx-top-action-btn.xx-top-exit-btn {
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55)) saturate(1.15);
+}
+.xx-top-action-btn.xx-top-exit-btn:hover {
+  filter: drop-shadow(0 0 9px rgba(248, 113, 113, 0.75)) brightness(1.12);
+}
+
+.hud-kbd-hint {
+  opacity: 0.78;
+  font-size: 0.92em;
 }
 
 /* ========================================================================= */
@@ -215,175 +372,140 @@ canvas#webgl-canvas {
 /* CỤM KỸ NĂNG VÀ PHÁP BẢO CỔ TRANG                                         */
 /* ========================================================================= */
 
-/* Nút đánh thường lớn trung tâm (thu gọn & trong suốt) */
+/* Nút đánh thường lớn trung tâm dùng button_round.webp */
 .xx-main-attack-btn {
   position: relative;
-  width: 64px;
-  height: 64px;
+  width: 68px;
+  height: 68px;
   border-radius: 9999px;
-  background: rgba(15, 23, 34, 0.28);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  border: 2px solid rgba(212, 169, 78, 0.8);
-  box-shadow: 0 0 14px rgba(212, 169, 78, 0.35);
+  background: url('/models/button/button_components/button_round.webp') center / 100% 100% no-repeat;
+  border: none;
+  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.6));
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: filter 0.15s ease, transform 0.15s ease;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.xx-main-attack-btn::before {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border-radius: 9999px;
-  border: 1px dashed rgba(251, 227, 161, 0.45);
-  pointer-events: none;
-}
 .xx-main-attack-btn:hover {
-  border-color: #fbe3a1;
-  background: rgba(212, 169, 78, 0.2);
-  box-shadow: 0 0 20px rgba(245, 158, 11, 0.65);
+  filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.75)) brightness(1.1);
   transform: scale(1.04);
 }
 .xx-main-attack-btn:active {
   transform: scale(0.93);
 }
 
-/* Nút Pháp Bảo Hoa Sen Hoàng Kim */
+/* Nút Pháp Bảo Hoa Sen Hoàng Kim dùng button_round.webp */
 .xx-phap-bao-btn {
   position: relative;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 9999px;
-  background: rgba(24, 18, 10, 0.28);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  border: 1.8px solid rgba(245, 158, 11, 0.8);
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
+  background: url('/models/button/button_components/button_round.webp') center / 100% 100% no-repeat;
+  border: none;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: filter 0.15s ease, transform 0.15s ease;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .xx-phap-bao-btn:hover {
-  border-color: #fef08a;
-  box-shadow: 0 0 18px rgba(245, 158, 11, 0.7);
+  filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.75)) brightness(1.12);
   transform: scale(1.06);
 }
 .xx-phap-bao-btn:active {
   transform: scale(0.94);
 }
 
-/* Nút kỹ năng tròn cổ trang */
+/* Nút kỹ năng tròn cổ trang dùng button_round.webp */
 .xx-sub-skill-btn {
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 9999px;
-  background: rgba(15, 23, 34, 0.26);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  border: 1.6px solid rgba(197, 160, 89, 0.75);
-  box-shadow: 0 0 8px rgba(197, 160, 89, 0.25);
+  background: url('/models/button/button_components/button_round.webp') center / 100% 100% no-repeat;
+  border: none;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: filter 0.15s ease, transform 0.15s ease;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.xx-sub-skill-btn::before {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  border-radius: 9999px;
-  border: 1px solid rgba(251, 227, 161, 0.25);
-  pointer-events: none;
-}
 .xx-sub-skill-btn:hover {
-  border-color: #fbe3a1;
-  box-shadow: 0 0 14px rgba(212, 169, 78, 0.5);
+  filter: drop-shadow(0 0 10px rgba(212, 169, 78, 0.7)) brightness(1.12);
   transform: scale(1.05);
 }
 .xx-sub-skill-btn:active {
   transform: scale(0.93);
 }
 
-/* Nút Né và Tương Tác */
+/* Nút Né và Tương Tác dùng button_round.webp */
 .xx-action-btn {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 9999px;
-  background: rgba(15, 23, 34, 0.26);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  border: 1.5px solid rgba(197, 160, 89, 0.7);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  background: url('/models/button/button_components/button_round.webp') center / 100% 100% no-repeat;
+  border: none;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: filter 0.15s ease, transform 0.15s ease;
 }
 .xx-action-btn:hover {
-  border-color: #fbe3a1;
-  box-shadow: 0 0 12px rgba(212, 169, 78, 0.5);
+  filter: drop-shadow(0 0 10px rgba(212, 169, 78, 0.7)) brightness(1.12);
   transform: scale(1.05);
 }
 .xx-action-btn:active {
   transform: scale(0.93);
 }
 
-/* Nút hình thoi "Hạ" */
+/* Nút "Hạ" dùng button_square.webp gọn gàng */
 .xx-rhombus-btn {
   position: relative;
-  width: 30px;
-  height: 40px;
-  background: rgba(15, 23, 34, 0.28);
-  backdrop-filter: blur(4px);
-  border: 1.5px solid rgba(197, 160, 89, 0.7);
-  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  width: 32px;
+  height: 32px;
+  background: url('/models/button/button_components/button_square.webp') center / 100% 100% no-repeat;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.55));
+  transition: filter 0.15s ease, transform 0.15s ease;
 }
 .xx-rhombus-btn:hover {
-  border-color: #fbe3a1;
-  filter: brightness(1.2);
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.7)) brightness(1.15);
   transform: scale(1.05);
 }
 .xx-rhombus-btn:active {
   transform: scale(0.93);
 }
 
-/* Nút tính năng tròn (Phúc Lợi, Sự Kiện) */
+/* Nút tính năng tròn (Phúc Lợi, Sự Kiện) dùng button_round.webp */
 .xx-feature-btn {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 9999px;
-  background: rgba(15, 23, 34, 0.26);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  border: 1.5px solid rgba(212, 169, 78, 0.75);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  background: url('/models/button/button_components/button_round.webp') center / 100% 100% no-repeat;
+  border: none;
+  filter: drop-shadow(0 2px 7px rgba(0, 0, 0, 0.55));
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  transition: filter 0.15s ease, transform 0.15s ease;
 }
 .xx-feature-btn:hover {
-  border-color: #fbe3a1;
-  box-shadow: 0 0 16px rgba(212, 169, 78, 0.6);
+  filter: drop-shadow(0 0 12px rgba(212, 169, 78, 0.75)) brightness(1.12);
   transform: scale(1.06);
 }
 .xx-feature-btn:active {
@@ -442,10 +564,11 @@ canvas#webgl-canvas {
 
 /* Tab Chat */
 .xx-chat-tab {
-  padding: 2px 7px;
+  padding: 2px 6px;
   font-size: 10px;
   font-weight: 600;
   border-radius: 4px;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.15s;
   backdrop-filter: blur(3px);
@@ -475,16 +598,23 @@ canvas#webgl-canvas {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
-/* Modal dark box */
+/* Modal dark box dùng đồ họa khung panel_frame.webp */
 .mmorpg-dark-box {
-  background: linear-gradient(180deg, rgba(16, 21, 28, 0.96) 0%, rgba(9, 12, 18, 0.98) 100%);
-  border: 1.5px solid rgba(212, 169, 78, 0.55);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.85), inset 0 0 16px rgba(0, 0, 0, 0.6);
+  background: url('/models/frame/panel_frame.webp') center / 100% 100% no-repeat;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 18px 42px rgba(0, 0, 0, 0.88));
 }
 
 .gold-rim {
   border: 2px solid #d4a94e;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65), inset 0 0 8px rgba(255, 236, 179, 0.35);
+}
+
+.mmorpg-dark-box.gold-rim {
+  border: none;
+  box-shadow: none;
 }
 
 /* Thanh cuộn mảnh tối giản */
@@ -495,4 +625,202 @@ canvas#webgl-canvas {
 ::-webkit-scrollbar-thumb {
   background: rgba(212, 169, 78, 0.5);
   border-radius: 9999px;
+}
+
+/* ========================================================================= */
+/* ĐIỀU KHIỂN MOBILE (VIRTUAL JOYSTICK), NHẮC XOAY NGANG & RESPONSIVE HUD    */
+/* ========================================================================= */
+
+.xx-joystick-base {
+  position: relative;
+  width: 124px;
+  height: 124px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(15, 23, 34, 0.22) 0%, rgba(15, 23, 34, 0.45) 100%);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  border: 1.8px solid rgba(212, 169, 78, 0.65);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.42), inset 0 0 16px rgba(212, 169, 78, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  cursor: grab;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.xx-joystick-base.is-active {
+  border-color: #fbe3a1;
+  box-shadow: 0 0 22px rgba(212, 169, 78, 0.45), inset 0 0 18px rgba(212, 169, 78, 0.25);
+  cursor: grabbing;
+}
+
+.xx-joystick-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 9999px;
+  border: 1px dashed rgba(251, 227, 161, 0.35);
+  pointer-events: none;
+}
+
+.xx-joystick-arrow {
+  position: absolute;
+  font-size: 10px;
+  line-height: 1;
+  color: rgba(251, 227, 161, 0.65);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+.xx-joystick-arrow-up    { top: 5px; left: 50%; transform: translateX(-50%); }
+.xx-joystick-arrow-down  { bottom: 5px; left: 50%; transform: translateX(-50%); }
+.xx-joystick-arrow-left  { left: 6px; top: 50%; transform: translateY(-50%); }
+.xx-joystick-arrow-right { right: 6px; top: 50%; transform: translateY(-50%); }
+
+.xx-joystick-thumb {
+  width: 46px;
+  height: 46px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, rgba(251, 191, 36, 0.85), rgba(146, 64, 14, 0.88));
+  border: 2px solid #fef08a;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.55), 0 0 12px rgba(251, 191, 36, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform;
+  transition: box-shadow 0.15s ease;
+}
+
+.xx-mobile-quick-btn {
+  min-width: 62px;
+  height: 32px;
+  padding: 0 6px;
+  color: #fffbeb;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+.xx-mobile-quick-btn:active {
+  transform: scale(0.94);
+}
+.xx-mobile-quick-btn.is-flying {
+  color: #a5f3fc;
+  filter: drop-shadow(0 0 9px rgba(56, 189, 248, 0.8)) brightness(1.15);
+}
+.xx-mobile-quick-btn.xx-menu-pill-active {
+  color: #a5f3fc;
+  filter: drop-shadow(0 0 9px rgba(34, 211, 238, 0.8)) brightness(1.15);
+}
+
+/* Khi cần gạt mobile bật: đẩy khung chat sang phải cạnh cần gạt hoặc thu gọn thành nút mở */
+.xx-mobile-chat-only {
+  display: none;
+}
+
+body.mobile-controls-active #hud-chat-panel {
+  left: 204px;
+  bottom: 12px;
+  width: min(230px, calc(100vw - 445px));
+}
+
+@media (max-width: 860px), (max-height: 540px) {
+  .xx-mobile-chat-only {
+    display: flex;
+  }
+
+  body.mobile-controls-active #hud-chat-panel {
+    display: none;
+    left: 12px;
+    bottom: 148px;
+    width: min(255px, calc(100vw - 24px));
+    z-index: 35;
+  }
+  body.mobile-controls-active #hud-chat-panel.mobile-chat-open {
+    display: block;
+  }
+}
+
+/* Ẩn gợi ý phím tắt [I]/[C]/[V]... trên thiết bị cảm ứng hoặc màn hình nhỏ để nút gọn đều */
+@media (pointer: coarse), (max-width: 920px), (max-height: 540px) {
+  .hud-kbd-hint {
+    display: none;
+  }
+  .xx-menu-pill {
+    height: 26px;
+    padding: 0 2px;
+    border-width: 4px 16px;
+    font-size: 10px;
+  }
+  .xx-top-action-btn {
+    height: 26px;
+    padding: 0 2px;
+    border-width: 4px 16px;
+    font-size: 10px;
+  }
+  .xx-btn-small {
+    height: 24px;
+    padding: 0 3px;
+    border-width: 4px 7px;
+    font-size: 9.5px;
+  }
+}
+
+/* Tối ưu riêng cho màn hình điện thoại nằm ngang (Landscape Mobile: chiều cao ngắn) */
+@media (max-height: 520px) {
+  #hud-left-col {
+    width: 196px;
+    gap: 4px;
+  }
+  #quest-tracker-panel {
+    padding: 5px 6px;
+  }
+  #quest-desc {
+    -webkit-line-clamp: 2;
+    font-size: 9.5px;
+    margin-bottom: 4px;
+  }
+  #hud-skill-cluster {
+    transform: scale(0.82);
+    transform-origin: bottom right;
+  }
+  #mobile-controls-root {
+    bottom: 8px;
+    left: 10px;
+  }
+  #mobile-quick-actions {
+    flex-direction: row;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+  .xx-joystick-base {
+    width: 106px;
+    height: 106px;
+  }
+  .xx-joystick-thumb {
+    width: 40px;
+    height: 40px;
+  }
+  .xx-mobile-quick-btn {
+    min-width: 48px;
+    height: 36px;
+  }
+}
+
+@media (max-width: 720px) {
+  #hud-skill-cluster {
+    transform: scale(0.8);
+    transform-origin: bottom right;
+  }
+}
+
+/* Animation icon nhắc xoay ngang điện thoại */
+@keyframes rotatePhoneHint {
+  0%, 15%   { transform: rotate(0deg); }
+  45%, 70%  { transform: rotate(-90deg); }
+  90%, 100% { transform: rotate(0deg); }
+}
+.xx-rotate-phone-icon {
+  display: inline-block;
+  animation: rotatePhoneHint 2.2s ease-in-out infinite;
 }

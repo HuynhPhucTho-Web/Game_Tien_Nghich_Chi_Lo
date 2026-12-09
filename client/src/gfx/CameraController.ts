@@ -226,7 +226,7 @@ export class CameraController {
     const btn = document.getElementById('btn-camera-mode');
     if (!btn) return;
     const preset = CAMERA_PRESETS[this.currentMode];
-    btn.innerHTML = `${preset.icon} ${preset.label} [V]`;
+    btn.innerHTML = `<span>${preset.label}</span><span class="hud-kbd-hint">[V]</span>`;
   }
 
   public update(dt: number, targetPos: THREE.Vector3, colliders?: THREE.Object3D[]): void {

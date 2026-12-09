@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Thiên Hà Tiên Cảnh - 3D MMORPG Tu Tiên (Ultra PBR + TypeScript)</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Philosopher:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
+  <script type="module" crossorigin src="/assets/index-_B1E8wI_.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/three-YPXlYYHX.js">
+  <link rel="modulepreload" crossorigin href="/assets/terrain-vpsL07VI.js">
+  <link rel="modulepreload" crossorigin href="/assets/world-gfx-BsMy1HqD.js">
+  <link rel="modulepreload" crossorigin href="/assets/network-CzaOuUYR.js">
+  <link rel="modulepreload" crossorigin href="/assets/firebase-core-cxoTd7lR.js">
+  <link rel="modulepreload" crossorigin href="/assets/firebase-firestore-C111B-m_.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-DoqbNZOZ.css">
+</head>
+<body>
+
+    <!-- Khung vẽ 3D chính -->
+    <div id="canvas-container"></div>
+
+    <!-- Lớp Nhãn Tên, Thanh Máu & Sát Thương Nổi 3D -->
+    <div id="world-overlay"></div>
+
+    <!-- Thông báo trung tâm -->
+    <div id="center-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div class="xx-banner-large flex items-center justify-center gap-2">
+            <span class="text-amber-300 text-xs">✦</span>
+            <span id="center-banner-text" class="font-xianxia text-sm sm:text-base text-amber-100 font-bold tracking-wide whitespace-nowrap">
+                Truyền tống thành công!
+            </span>
+            <span class="text-amber-300 text-xs">✦</span>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- GIAO DIỆN IN-GAME TOÀN PHẦN (CHỈ HIỂN THỊ KHI ĐÃ VÀO THẾ GIỚI)     -->
+    <!-- =================================================================== -->
+    <div id="in-game-hud-root" class="hidden">
+
+    <!-- =================================================================== -->
+    <!-- THANH HUD PHÍA TRÊN: PHỐI HỢP 3 CỤM TRÁI - GIỮA - PHẢI KHÔNG ĐÈ NHAU -->
+    <!-- =================================================================== -->
+    <div id="hud-top-bar" class="fixed top-2 inset-x-2 sm:top-2.5 sm:inset-x-2.5 z-20 flex flex-wrap sm:flex-nowrap items-start justify-between gap-1.5 sm:gap-2 select-none pointer-events-none">
+
+    <!-- 1. GÓC TRÊN BÊN TRÁI: KHUNG NHÂN VẬT & CỐT TRUYỆN -->
+    <div id="hud-left-col" class="order-1 sm:order-1 flex flex-col gap-1.5 w-[204px] sm:w-[248px] lg:w-[272px] shrink-0">
+        <!-- Khung Thông Tin Đạo Hữu -->
+        <div class="p-0 pointer-events-auto relative">
+            <!-- Hàng 1: Avatar + Tên + Trạng thái -->
+            <div class="flex items-start gap-2 mb-1.5">
+                <!-- Avatar tròn gọn nhẹ -->
+                <div class="flex flex-col items-center shrink-0">
+                    <div id="btn-rename-avatar" title="Nhấn để đổi Đạo Hiệu"
+                        class="w-10 h-10 sm:w-11 sm:h-11 rounded-full relative p-0.5 cursor-pointer group">
+                        <div class="absolute inset-0 rounded-full border-2 border-[#d4a94e] shadow-[0_0_8px_rgba(212,169,78,0.45)]"></div>
+                        <svg class="absolute -inset-1 w-[48px] h-[48px] sm:w-[52px] sm:h-[52px] pointer-events-none text-[#d4a94e]/70" viewBox="0 0 100 100" fill="none">
+                            <circle cx="50" cy="50" r="46" stroke="currentColor" stroke-width="1.5" stroke-dasharray="8 4"/>
+                        </svg>
+                        <div class="w-full h-full rounded-full overflow-hidden bg-slate-900/40 backdrop-blur-sm relative">
+                            <svg viewBox="0 0 120 120" class="w-full h-full">
+                                <defs>
+                                    <linearGradient id="faceGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#fff1e6"/>
+                                        <stop offset="100%" stop-color="#fed7aa"/>
+                                    </linearGradient>
+                                    <linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="#1e1e24"/>
+                                        <stop offset="100%" stop-color="#0a0a0d"/>
+                                    </linearGradient>
+                                    <linearGradient id="robeGrad" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#38bdf8"/>
+                                        <stop offset="50%" stop-color="#0284c7"/>
+                                        <stop offset="100%" stop-color="#1e293b"/>
+                                    </linearGradient>
+                                </defs>
+                                <!-- Tóc nền sau -->
+                                <path d="M30 45 C25 80, 20 105, 15 120 L105 120 C100 105, 95 80, 90 45 Z" fill="url(#hairGrad)"/>
+                                <!-- Y phục cổ trang -->
+                                <path d="M22 120 C25 90, 40 85, 60 85 C80 85, 95 90, 98 120 Z" fill="url(#robeGrad)"/>
+                                <path d="M52 85 L60 105 L68 85 Z" fill="#f8fafc"/>
+                                <path d="M46 92 L60 115 L74 92 Z" fill="none" stroke="#d4a94e" stroke-width="2"/>
+                                <!-- Khuôn mặt tiên hiệp thanh tú -->
+                                <path d="M38 48 C38 72, 48 84, 60 84 C72 84, 82 72, 82 48 C82 32, 72 24, 60 24 C48 24, 38 32, 38 48 Z" fill="url(#faceGrad)"/>
+                                <!-- Mái tóc & trâm cài -->
+                                <path d="M36 44 C42 32, 54 30, 60 30 C66 30, 78 32, 84 44 C80 34, 72 20, 60 20 C48 20, 40 34, 36 44 Z" fill="url(#hairGrad)"/>
+                                <!-- Búi tóc trên & Trâm vàng -->
+                                <ellipse cx="60" cy="16" rx="14" ry="10" fill="url(#hairGrad)"/>
+                                <line x1="40" y1="14" x2="80" y2="18" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
+                                <circle cx="80" cy="18" r="3" fill="#ef4444"/>
+                                <!-- Mắt & Lông mày kiếm -->
+                                <path d="M46 44 L54 43 M66 43 L74 44" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round"/>
+                                <ellipse cx="50" cy="48" rx="3" ry="2" fill="#0f172a"/>
+                                <ellipse cx="70" cy="48" rx="3" ry="2" fill="#0f172a"/>
+                                <circle cx="51" cy="47" r="0.8" fill="#ffffff"/>
+                                <circle cx="71" cy="47" r="0.8" fill="#ffffff"/>
+                                <!-- Mũi & Miệng mỉm cười -->
+                                <path d="M60 52 L59 58 L62 58" stroke="#cbd5e1" stroke-width="1.2" stroke-linecap="round"/>
+                                <path d="M56 65 Q60 67 64 65" stroke="#f43f5e" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <!-- Huy hiệu Lv mây đồng cổ -->
+                    <div class="-mt-2.5 z-10 px-2 py-0.5 rounded-full xx-cloud-badge text-[9.5px] font-black tracking-wider text-[#fbbf24] flex items-center gap-0.5 shadow whitespace-nowrap">
+                        <span id="hud-player-level">Lv.3</span>
+                    </div>
+                </div>
+
+                <!-- Cột thông tin tên, cảnh giới, thanh máu trong suốt -->
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-1 mb-0.5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+                        <span id="hud-player-name" class="font-bold text-[#fffbeb] text-xs sm:text-sm truncate cursor-pointer hover:text-amber-200 transition" title="Nhấn để đổi Đạo Hiệu">Vương Lâm</span>
+                        <span id="hud-flight-pill" class="text-[9px] px-2 py-0.5 rounded-full bg-slate-900/25 backdrop-blur-sm border border-[#38bdf8]/55 text-sky-100 font-semibold shrink-0 whitespace-nowrap shadow">Bộ hành [F]</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[9.5px] text-amber-100 mb-1 gap-1 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+                        <div class="flex items-center gap-1 min-w-0 flex-1 overflow-hidden">
+                            <span id="hud-realm-badge" class="font-semibold text-[#fef3c7] text-[10px] whitespace-nowrap truncate">Ngưng Khí · Tầng 15 Đỉnh Phong</span>
+                        </div>
+                    </div>
+
+                    <!-- 3 Thanh HP, MP, Tu Vi trong suốt -->
+                    <div class="space-y-1">
+                        <!-- HP Bar -->
+                        <div class="relative pl-3">
+                            <div class="xx-bar-icon-badge" title="Khí Huyết">
+                                <span class="text-[8px] leading-none text-rose-400">❤️</span>
+                            </div>
+                            <div class="w-full h-2.5 xx-bar-track relative">
+                                <div id="hp-bar-fill" class="h-full xx-hp-fill transition-all duration-200" style="width: 100%;"></div>
+                                <div class="absolute inset-0 flex items-center justify-end pr-2 text-[8.5px] font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] xx-bar-inner">
+                                    <span id="hp-bar-text" class="font-mono tracking-tight">2143/2243</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- MP Bar -->
+                        <div class="relative pl-3">
+                            <div class="xx-bar-icon-badge" title="Pháp Lực">
+                                <span class="text-[8px] leading-none text-sky-400">💧</span>
+                            </div>
+                            <div class="w-full h-2 xx-bar-track relative">
+                                <div id="mp-bar-fill" class="h-full xx-mp-fill transition-all duration-200" style="width: 100%;"></div>
+                                <div class="absolute inset-0 flex items-center justify-end pr-2 text-[7.5px] font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] xx-bar-inner">
+                                    <span id="mp-bar-text" class="font-mono tracking-tight">1000/1000</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tu Vi Bar -->
+                        <div class="relative pl-3">
+                            <div class="xx-bar-icon-badge" title="Tu Vi Ngộ Đạo">
+                                <span class="text-[8px] leading-none text-amber-300">🔥</span>
+                            </div>
+                            <div class="w-full h-1.5 xx-bar-track relative">
+                                <div id="tuvi-bar-fill" class="h-full xx-tuvi-fill transition-all duration-300" style="width: 60%;"></div>
+                                <div class="absolute inset-0 flex items-center justify-end pr-2 text-[7px] font-bold text-amber-100 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] xx-bar-inner">
+                                    <span id="tuvi-bar-text" class="font-mono tracking-tight">712/1200</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hàng nút chính đều nhau dưới Avatar -->
+            <div id="hud-character-actions" class="flex flex-col gap-1 pt-0.5 text-[10px]">
+                <div class="grid grid-cols-3 gap-1">
+                    <button id="btn-open-bag-hud" title="Túi Đồ Càn Khôn [Phím I]" class="xx-btn-small text-[#fffbeb]">
+                        <span>Túi</span><span class="hud-kbd-hint">[I]</span>
+                    </button>
+                    <button id="btn-open-gdd" title="Đạo Lộ Tu Tiên [Phím C]" class="xx-btn-small text-[#fce8b2]">
+                        <span>Đạo Lộ</span><span class="hud-kbd-hint">[C]</span>
+                    </button>
+                    <button id="btn-toggle-sit-hud" title="Tọa Thiền Uống Trà [Phím X]" class="xx-btn-small text-[#a7f3d0]">
+                        <span>Ngồi</span><span class="hud-kbd-hint">[X]</span>
+                    </button>
+                </div>
+                <button id="btn-breakthrough-hud" title="Đột Phá Cảnh Giới [Phím B]" class="hidden w-full xx-btn-large text-amber-100 font-extrabold text-[10px] tracking-wide animate-pulse">
+                    <span>ĐỘT PHÁ CẢNH GIỚI</span><span class="hud-kbd-hint">[B]</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Box 2: Bảng Nhiệm Vụ trong suốt gọn nhẹ -->
+        <div id="quest-tracker-panel" class="xx-panel rounded-xl p-2 text-[11px] text-slate-100 pointer-events-auto select-none relative transition-all duration-200 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
+            <div id="btn-quest-expand" title="Mở rộng nhiệm vụ" class="hidden"></div>
+
+            <!-- 2 Tabs: Nhiệm Vụ & Theo Dõi + Nút thu gọn ▼ -->
+            <div class="flex items-center justify-between border-b border-white/15 pb-1 mb-1.5">
+                <div class="flex items-center gap-1">
+                    <button id="tab-quest-main" class="xx-quest-tab active">Nhiệm Vụ</button>
+                    <button id="tab-quest-track" class="xx-quest-tab">Theo Dõi</button>
+                </div>
+                <button id="btn-toggle-quest-body" title="Thu gọn / Mở rộng" class="xx-btn-square w-6 h-6 text-amber-200 text-[10px] shrink-0">▼</button>
+            </div>
+
+            <!-- Nội dung nhiệm vụ -->
+            <div id="quest-body-content">
+                <div class="flex items-center justify-between gap-1 mb-1">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span class="w-3.5 h-3.5 rounded-sm bg-gradient-to-br from-amber-500 to-amber-700 text-slate-950 font-black text-[9px] flex items-center justify-center shrink-0">!</span>
+                        <span class="font-xianxia font-bold text-amber-200 text-xs truncate" id="quest-title">[Chính] Chương 1: Nghịch Thiên Khởi Đạo</span>
+                    </div>
+                    <span class="text-[10px] text-emerald-300 font-mono font-bold shrink-0" id="quest-step-counter">1/6</span>
+                </div>
+
+                <p id="quest-desc" class="text-[10.5px] text-[#f5efe0] leading-snug mb-1.5 font-normal line-clamp-3">
+                    Tìm gặp <b class="text-amber-300 font-semibold">Tư Đồ Nam</b> bên Đại Lư Hương Quảng Trường Tụ Linh để khai mở Thiên Nghịch Châu.
+                </p>
+
+                <div class="flex items-center justify-between gap-1.5 text-[10px] pt-1.5 border-t border-white/10">
+                    <span id="quest-progress-text" class="text-emerald-300 font-semibold font-mono whitespace-nowrap">Tiến độ: 0/1</span>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button id="btn-quest-autopath" title="Tự động dẫn đường [Phím G]" class="xx-btn-small text-sky-100">
+                            <span>Dẫn</span><span class="hud-kbd-hint">[G]</span>
+                        </button>
+                        <button id="btn-talk-nearest-npc" title="Đối thoại [Phím E]" class="xx-btn-small text-amber-100">
+                            <span>Thoại</span><span class="hud-kbd-hint">[E]</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- Chapter Tag ẩn cho script cập nhật -->
+            <span id="quest-chapter-tag" class="hidden">Nhất Bộ</span>
+        </div>
+    </div>
+
+    <!-- 2. GÓC TRÊN GIỮA: THANH MENU TIỆN ÍCH ĐỀU NHAU, TỰ ĐỘNG CO DÃN RESPONSIVE -->
+    <div id="hud-top-toolbar" class="order-3 sm:order-2 w-full sm:w-auto sm:flex-1 min-w-0 flex justify-center pointer-events-none pt-0.5">
+        <div class="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 max-w-full pointer-events-auto">
+            <button id="btn-scenic-stream" title="Ngắm Suối Tiên & Thảm Cỏ Tương Tác [Phím K]"
+                class="xx-menu-pill text-amber-100">
+                <span>Suối Tiên</span><span class="hud-kbd-hint">[K]</span>
+            </button>
+            <button id="btn-camera-mode" title="Đổi Góc Nhìn [Phím V]"
+                class="xx-menu-pill text-amber-100">
+                <span>Tiêu chuẩn</span><span class="hud-kbd-hint">[V]</span>
+            </button>
+            <button id="btn-auto-move" title="Tự động chạy / Tự động bay [Phím Z]"
+                class="xx-menu-pill text-amber-100">
+                <span>Tự Chạy</span><span class="hud-kbd-hint">[Z]</span>
+            </button>
+            <button id="btn-divine-sense" title="Phóng Thần Thức dò tìm [Phím R]"
+                class="xx-menu-pill text-amber-100">
+                <span>Thần Thức</span><span class="hud-kbd-hint">[R]</span>
+            </button>
+            <div id="hud-time-badge" title="Chu kỳ Ngày & Đêm tự động luân chuyển theo Thiên Đạo"
+                class="xx-menu-pill text-amber-100 cursor-default">
+                Bình Minh
+            </div>
+            <button id="btn-toggle-hud" title="Ẩn/Hiện HUD ngắm cảnh [Phím H]"
+                class="xx-menu-pill text-emerald-200">
+                <span>Ẩn HUD</span><span class="hud-kbd-hint">[H]</span>
+            </button>
+            <button id="btn-toggle-mobile-pad" title="Bật / Tắt Cần Gạt Di Chuyển Ảo"
+                class="xx-menu-pill text-sky-100">
+                <span>Phím Ảo</span>
+            </button>
+            <div id="hud-perf-badge" class="xx-menu-pill text-amber-200/90 font-mono text-[10px] cursor-default">
+                <span>FPS <b id="hud-fps" class="text-emerald-400">60</b></span>
+                <span class="opacity-40">•</span>
+                <span><b id="hud-ping" class="text-emerald-400">25</b>ms</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. GÓC TRÊN BÊN PHẢI: CÀI ĐẶT, THOÁT GAME, MINIMAP, PHÚC LỢI -->
+    <div id="hud-right-col" class="order-2 sm:order-3 flex flex-col items-end gap-2 shrink-0 pointer-events-auto">
+        
+        <!-- Hàng 2 Nút Tiện Ích đều nhau -->
+        <div class="flex items-center gap-1.5">
+            <button id="btn-top-settings" title="Cài Đặt Hệ Thống, Âm Thanh, Đồ Họa [Phím O / ESC]"
+                class="xx-top-action-btn text-amber-100 hover:text-white">
+                <span>Cài Đặt</span>
+            </button>
+
+            <button id="btn-top-exit" title="Thoát Game & Đăng Xuất Tài Khoản"
+                class="xx-top-action-btn xx-top-exit-btn text-rose-200 hover:text-white">
+                <span>Thoát</span>
+            </button>
+        </div>
+
+        <!-- Cụm Minimap & Phúc Lợi / Sự Kiện bên cạnh -->
+        <div class="flex items-start gap-2">
+            <!-- 2 Nút Phúc Lợi & Sự Kiện xếp dọc gọn bên trái Minimap -->
+            <div class="flex flex-col items-center gap-1.5 mt-0.5 w-11">
+                <!-- Nút Phúc Lợi -->
+                <button id="btn-welfare" title="Phúc Lợi Tu Tiên Hàng Ngày" class="flex flex-col items-center group cursor-pointer w-full">
+                    <div class="xx-feature-btn">
+                        <svg class="w-5 h-5 text-amber-300 drop-shadow" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2zm0-4H7V7h10v2z"/>
+                        </svg>
+                        <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-red-600 border border-amber-200 text-white font-extrabold text-[8.5px] flex items-center justify-center shadow">1</span>
+                    </div>
+                    <span class="text-[9.5px] font-semibold text-[#fffbeb] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] mt-0.5 whitespace-nowrap">Phúc Lợi</span>
+                </button>
+
+                <!-- Nút Sự Kiện -->
+                <button id="btn-events" title="Sự Kiện Tiên Duyên Nghịch Mệnh" class="flex flex-col items-center group cursor-pointer w-full">
+                    <div class="xx-feature-btn">
+                        <svg class="w-5 h-5 text-amber-300 drop-shadow" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.05 0-1.96.54-2.5 1.35l-.5.65-.5-.65C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1h-2V5c0-.55.45-1 1-1zM9 4c.55 0 1 .45 1 1v1H8c-.55 0-1-.45-1-1s.45-1 1-1zm11 15H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 11 8.76V14h2V8.76L15.38 12 17 10.83 14.92 8H20v6z"/>
+                        </svg>
+                        <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-red-600 border border-amber-200 text-white font-extrabold text-[8.5px] flex items-center justify-center shadow">1</span>
+                    </div>
+                    <span class="text-[9.5px] font-semibold text-[#fffbeb] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] mt-0.5 whitespace-nowrap">Sự Kiện</span>
+                </button>
+            </div>
+
+            <!-- Minimap Tròn Cổ Trang với khung La Bàn Tiên Giới -->
+            <div class="flex flex-col items-center">
+                <div class="relative w-24 h-24 sm:w-28 sm:h-28 md:w-[132px] md:h-[132px] flex items-center justify-center">
+                    <div id="minimap-trigger" title="Bấm vào Minimap hoặc phím [Tab] để mở Bản Đồ Truyền Tống"
+                        class="w-[80%] h-[80%] rounded-full relative cursor-pointer group overflow-hidden shadow-inner bg-slate-950/65 backdrop-blur-sm z-10">
+                        <canvas id="minimap-canvas" width="160" height="160" class="w-full h-full block rounded-full opacity-95"></canvas>
+                        <span class="absolute top-1 left-1/2 -translate-x-1/2 text-[9px] font-black text-[#fbbf24] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] pointer-events-none">N</span>
+                        <div class="absolute inset-0 bg-amber-400/0 group-hover:bg-amber-400/10 transition flex items-end justify-center pb-1.5 pointer-events-none">
+                            <span class="opacity-0 group-hover:opacity-100 text-[8.5px] font-bold bg-black/70 text-amber-200 px-1.5 py-0.5 rounded-full transition whitespace-nowrap">
+                                Bản đồ [Tab]
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Khung la bàn minimap_compass_1.webp -->
+                    <img src="/models/frame/minimap_compass_1.webp" alt="Khung bản đồ la bàn"
+                        class="absolute inset-0 w-full h-full object-contain pointer-events-none select-none z-20 drop-shadow-[0_3px_8px_rgba(0,0,0,0.65)]" />
+
+                    <div class="absolute -right-0.5 top-0.5 z-30">
+                        <button id="btn-zone-header" title="Mở Đại Bản Đồ Thế Giới [Tab]" class="xx-btn-square w-6 h-6 text-[10px] font-bold text-amber-200">
+                            ◫
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tên Khu Vực dùng panel_small bên dưới Minimap -->
+                <div class="-mt-1 z-20 xx-btn-small text-[9.5px] font-xianxia font-bold text-[#fce8b2] max-w-[144px]">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+                    <span id="hud-zone-name" class="truncate">Thiên Hà Tiên Cảnh</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    </div> <!-- Kết thúc #hud-top-bar -->
+
+    <!-- =================================================================== -->
+    <!-- 4. GÓC DƯỚI BÊN PHẢI: CỤM KỸ NĂNG & PHÁP BẢO CÂN ĐỐI ĐỒNG TÂM       -->
+    <!-- =================================================================== -->
+    <div id="hud-skill-cluster" class="fixed bottom-0 right-0 z-20 w-[244px] h-[224px] pointer-events-none select-none">
+        <!-- Nút Pháp Bảo (Hoa Sen Hoàng Kim) -->
+        <div class="absolute right-[54px] bottom-[162px] flex flex-col items-center pointer-events-auto">
+            <button id="btn-phap-bao" title="Pháp Bảo Phi Kiếm Hộ Thể [Phím Q]" class="xx-phap-bao-btn">
+                <svg class="w-6 h-6 text-amber-200 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]" viewBox="0 0 40 40" fill="none">
+                    <path d="M20 6 C23 14, 27 18, 20 28 C13 18, 17 14, 20 6 Z" fill="#fde047"/>
+                    <path d="M12 14 C16 18, 18 24, 15 28 C10 27, 8 20, 12 14 Z" fill="#eab308"/>
+                    <path d="M28 14 C24 18, 22 24, 25 28 C30 27, 32 20, 28 14 Z" fill="#eab308"/>
+                    <path d="M6 22 C11 23, 14 27, 12 30 C7 30, 5 26, 6 22 Z" fill="#ca8a04"/>
+                    <path d="M34 22 C29 23, 26 27, 28 30 C33 30, 35 26, 34 22 Z" fill="#ca8a04"/>
+                    <path d="M10 30 Q20 35 30 30 Q20 32 10 30 Z" fill="#a16207"/>
+                </svg>
+            </button>
+            <span class="text-[9.5px] font-semibold text-[#fef08a] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] mt-0.5 whitespace-nowrap">Pháp Bảo</span>
+        </div>
+
+        <!-- Kỹ Năng 1: Nguyệt Cước [Phím 1] (180° quanh nút đánh thường) -->
+        <div class="absolute right-[131px] bottom-[31px] flex flex-col items-center pointer-events-auto">
+            <button id="btn-skill-1" title="Huyền Nguyệt Cước [Phím 1]" class="xx-sub-skill-btn">
+                <svg class="w-6 h-6 text-purple-300 drop-shadow-[0_0_6px_rgba(192,132,252,0.8)]" viewBox="0 0 32 32" fill="none">
+                    <circle cx="16" cy="16" r="14" fill="#3b0764" fill-opacity="0.35"/>
+                    <path d="M7 18 C9 9, 21 7, 25 15 C22 12, 13 13, 11 21 Z" fill="#c084fc"/>
+                    <circle cx="16" cy="16" r="3.2" fill="#f3e8ff"/>
+                </svg>
+                <div class="skill-cd-overlay" id="cd-skill-1"></div>
+            </button>
+        </div>
+
+        <!-- Kỹ Năng 2: Vạn Kiếm [Phím 2] (135° quanh nút đánh thường) -->
+        <div class="absolute right-[109px] bottom-[85px] flex flex-col items-center pointer-events-auto">
+            <button id="btn-skill-2" title="Vạn Kiếm Quy Tông [Phím 2]" class="xx-sub-skill-btn">
+                <svg class="w-6 h-6 text-sky-300 drop-shadow-[0_0_6px_rgba(56,189,248,0.8)]" viewBox="0 0 32 32" fill="none">
+                    <circle cx="16" cy="16" r="14" fill="#082f49" fill-opacity="0.35"/>
+                    <path d="M8 24 L24 8 M12 26 L26 12" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+                    <path d="M6 16 L26 16" stroke="#bae6fd" stroke-width="1.5" stroke-dasharray="3 2"/>
+                </svg>
+                <div class="skill-cd-overlay" id="cd-skill-2"></div>
+            </button>
+        </div>
+
+        <!-- Kỹ Năng 3: Tụ Linh [Phím 3] (90° quanh nút đánh thường) -->
+        <div class="absolute right-[55px] bottom-[107px] flex flex-col items-center pointer-events-auto">
+            <button id="btn-skill-3" title="Tụ Linh Hộ Thể [Phím 3]" class="xx-sub-skill-btn">
+                <svg class="w-6 h-6 text-cyan-200 drop-shadow-[0_0_6px_rgba(34,211,238,0.8)]" viewBox="0 0 32 32" fill="none">
+                    <circle cx="16" cy="16" r="14" fill="#042f2e" fill-opacity="0.35"/>
+                    <path d="M16 4 L19 20 L16 26 L13 20 Z" fill="#22d3ee"/>
+                    <circle cx="16" cy="22" r="5" stroke="#a5f3fc" stroke-width="1.5"/>
+                </svg>
+                <div class="skill-cd-overlay" id="cd-skill-3"></div>
+            </button>
+        </div>
+
+        <!-- Kỹ Năng 4: Ngự Kiếm [Phím 4 hoặc F] (Ẩn dự phòng) -->
+        <div class="hidden">
+            <button id="btn-skill-4"><div class="skill-cd-overlay" id="cd-skill-4"></div></button>
+        </div>
+
+        <!-- Nút Đánh Thường Trung Tâm [Phím J] -->
+        <div class="absolute right-[44px] bottom-[20px] pointer-events-auto">
+            <button id="btn-main-attack" title="Quyền Kiếm Pháp Trực Kích [Phím J]" class="xx-main-attack-btn">
+                <svg class="w-9 h-9 text-amber-200 drop-shadow-[0_0_10px_rgba(251,191,36,0.95)]" viewBox="0 0 48 48" fill="none">
+                    <path d="M14 34 L34 14" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M34 14 L37 11 L40 14 L37 17 Z" fill="#ffffff"/>
+                    <path d="M14 34 L11 37 L8 34 L11 31 Z" fill="#d97706"/>
+                    <path d="M11 37 L7 41" stroke="#b45309" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M9 29 L19 39" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+                    <path d="M12 36 C18 20, 26 14, 40 10 C32 20, 24 28, 12 36 Z" fill="url(#swordSlashGrad)"/>
+                    <defs>
+                        <linearGradient id="swordSlashGrad" x1="0" y1="1" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#b45309" stop-opacity="0.8"/>
+                            <stop offset="50%" stop-color="#f59e0b" stop-opacity="0.95"/>
+                            <stop offset="100%" stop-color="#fef08a" stop-opacity="1"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Nút Né [Space / Shift] -->
+        <div class="absolute right-[6px] bottom-[92px] w-10 flex flex-col items-center pointer-events-auto">
+            <button id="btn-jump-ascend" title="Khinh Công Né Đòn / Bay Lên [Phím Space]" class="xx-action-btn">
+                <svg class="w-5 h-5 text-amber-300 drop-shadow" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/>
+                </svg>
+            </button>
+            <span class="text-[9.5px] font-semibold text-[#fffbeb] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] mt-0.5 whitespace-nowrap">Né / Bay</span>
+        </div>
+
+        <!-- Nút Tương Tác [Phím F hoặc E] -->
+        <div class="absolute right-[184px] bottom-[22px] w-12 flex flex-col items-center pointer-events-auto">
+            <button id="btn-interact-action" title="Tương Tác / Đàm Đạo [Phím E hoặc F]" class="xx-action-btn">
+                <svg class="w-4 h-4 text-amber-200 drop-shadow" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74a4.5 4.5 0 0 0-9 0c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.09-.35-.14-.54-.14H13v-6c0-.55-.45-1-1-1s-1 .45-1 1v8.78l-3.43-.72c-.09-.02-.19-.03-.28-.03-.41 0-.79.17-1.06.44l-.7.71 4.78 4.78c.55.55 1.3.86 2.09.86h6.74c1.01 0 1.86-.74 1.98-1.74l.58-4.99c.07-.63-.19-1.25-.66-1.58z"/>
+                </svg>
+            </button>
+            <span class="text-[9.5px] font-semibold text-[#fffbeb] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] mt-0.5 whitespace-nowrap">Tương Tác</span>
+        </div>
+
+        <!-- Nút Hạ [Phím C hoặc Ctrl] căn thẳng dưới Né -->
+        <div class="absolute right-[11px] bottom-[34px] flex flex-col items-center pointer-events-auto">
+            <button id="btn-fly-descend" title="Hạ Độ Cao [Phím C hoặc Ctrl]" class="xx-rhombus-btn">
+                <span class="text-[8.5px] font-bold text-amber-100 tracking-tighter">Hạ</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 4B. CỤM ĐIỀU KHIỂN MOBILE (CẦN GẠT ẢO & NGỰ KIẾM NHANH)             -->
+    <!-- =================================================================== -->
+    <div id="mobile-controls-root" class="hidden fixed bottom-3 left-3 z-25 flex items-end gap-2 select-none pointer-events-none">
+        <!-- Cần gạt ảo (Virtual Joystick) có 4 mũi tên định hướng -->
+        <div id="mobile-joystick-zone" class="xx-joystick-base pointer-events-auto" aria-label="Cần điều khiển di chuyển">
+            <div class="xx-joystick-ring"></div>
+            <span class="xx-joystick-arrow xx-joystick-arrow-up">▲</span>
+            <span class="xx-joystick-arrow xx-joystick-arrow-down">▼</span>
+            <span class="xx-joystick-arrow xx-joystick-arrow-left">◀</span>
+            <span class="xx-joystick-arrow xx-joystick-arrow-right">▶</span>
+            <div id="mobile-joystick-thumb" class="xx-joystick-thumb">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-100/90 shadow-[0_0_8px_rgba(254,240,138,0.9)]"></span>
+            </div>
+        </div>
+
+        <!-- Nút phụ cạnh cần gạt: Ngự Kiếm nhanh & Mở Chat mobile -->
+        <div id="mobile-quick-actions" class="flex flex-col items-center gap-2 pb-1 pointer-events-auto">
+            <button id="btn-mobile-flight" title="Bật / Tắt Ngự Kiếm Phi Hành" class="xx-btn-small xx-mobile-quick-btn">
+                <span data-mobile-flight-label class="text-[9.5px] font-bold leading-none whitespace-nowrap">Ngự Kiếm</span>
+            </button>
+            <button id="btn-mobile-chat-toggle" title="Mở / Thu gọn Khung Chat" class="xx-btn-small xx-mobile-quick-btn xx-mobile-chat-only">
+                <span class="text-[9.5px] font-bold leading-none whitespace-nowrap">Chat</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 5. GÓC DƯỚI BÊN TRÁI: KHUNG CHAT TRONG SUỐT GỌN NHẸ                 -->
+    <!-- =================================================================== -->
+    <div id="hud-chat-panel" class="fixed bottom-2.5 left-2.5 z-20 w-[268px] sm:w-[288px] pointer-events-auto select-none drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
+        <!-- Hàng Tab: Tổng, Thế Giới, Bang Hội, Đội, Hệ Thống + Nút thu gọn ^ -->
+        <div class="flex items-center justify-between gap-1 mb-1">
+            <div class="flex items-center gap-0.5 flex-nowrap">
+                <button class="xx-chat-tab active" data-tab="all">Tổng</button>
+                <button class="xx-chat-tab" data-tab="world">Thế Giới</button>
+                <button class="xx-chat-tab" data-tab="guild">Bang</button>
+                <button class="xx-chat-tab" data-tab="team">Đội</button>
+                <button class="xx-chat-tab" data-tab="system">Hệ Thống</button>
+            </div>
+            <button id="btn-toggle-chat" title="Thu gọn / Mở rộng khung chat"
+                class="xx-btn-square w-6 h-6 text-amber-200 hover:brightness-125 shrink-0">
+                <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24">
+                    <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/>
+                </svg>
+            </button>
+        </div>
+
+        <div id="chat-body-wrap" class="xx-panel rounded-lg overflow-hidden">
+            <!-- Vùng hiển thị tin nhắn -->
+            <div id="chat-messages" class="h-20 sm:h-24 overflow-y-auto px-2 py-1.5 space-y-1 text-[10.5px] leading-snug">
+                <div class="leading-snug">
+                    <span class="text-[#f59e0b] font-semibold">[Thế Giới] TiênPhong: </span>
+                    <span class="text-[#fffbeb]">Có ai biết cách tăng tu vi nhanh không?</span>
+                </div>
+                <div class="leading-snug">
+                    <span class="text-[#10b981] font-semibold">[Bang Hội] VạnKiếm: </span>
+                    <span class="text-[#a7f3d0]">Bang tuyển thành viên, cùng nhau tu tiên!</span>
+                </div>
+                <div class="leading-snug">
+                    <span class="text-[#f59e0b] font-semibold">[Thế Giới] ThanhTâm: </span>
+                    <span class="text-[#fffbeb]">Cần tìm đồng đội phó bản 80+</span>
+                </div>
+                <div class="leading-snug">
+                    <span class="text-[#eab308] font-semibold">[Hệ Thống] </span>
+                    <span class="text-[#fde047]">Chúc mừng người chơi đạt cảnh giới Ngưng Khí Tầng 15!</span>
+                </div>
+            </div>
+
+            <!-- Thanh nhập đạo ngữ trong suốt -->
+            <form id="chat-form" class="flex items-center border-t border-white/15 bg-black/15 px-2 py-1 gap-1">
+                <button type="button" class="text-amber-300 hover:scale-110 transition text-xs leading-none shrink-0 cursor-pointer">
+                    💬
+                </button>
+                <input id="chat-input" type="text" maxlength="80" placeholder="Nhập nội dung chat..."
+                    class="w-full bg-transparent text-[#fffbeb] text-[10.5px] focus:outline-none select-text placeholder-white/60" />
+                <button type="button" id="btn-emoji" title="Chèn biểu cảm" class="text-amber-300 hover:scale-110 transition text-xs leading-none cursor-pointer">
+                    😊
+                </button>
+                <button type="submit" title="Gửi tin nhắn" class="xx-btn-small px-2 text-[10px] font-bold text-amber-100 shrink-0">
+                    Gửi
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 6. CHÍNH GIỮA ĐÁY MÀN HÌNH: ẨN DẢI TRANG TRÍ CHO THOÁNG MÀN HÌNH    -->
+    <!-- =================================================================== -->
+    <div class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 z-10 pointer-events-none select-none">
+        <svg class="w-80 sm:w-96 h-6 text-[#d4a94e]/75 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]" viewBox="0 0 400 24" fill="none">
+            <!-- Đỉnh thoi ở giữa -->
+            <path d="M200 4 L208 12 L200 20 L192 12 Z" fill="#d4a94e"/>
+            <circle cx="200" cy="12" r="2.5" fill="#150f08"/>
+            <!-- Cánh hoa văn uốn lượn bên trái -->
+            <path d="M192 12 C160 12, 130 18, 90 18 C50 18, 20 14, 0 22 L0 24 L200 24 Z" fill="rgba(20,15,10,0.7)"/>
+            <path d="M192 12 C150 10, 100 16, 20 18" stroke="#d4a94e" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M170 14 C140 13, 110 18, 50 19" stroke="#fbe3a1" stroke-width="0.8" stroke-linecap="round"/>
+            <!-- Cánh hoa văn uốn lượn bên phải -->
+            <path d="M208 12 C240 12, 270 18, 310 18 C350 18, 380 14, 400 22 L400 24 L200 24 Z" fill="rgba(20,15,10,0.7)"/>
+            <path d="M208 12 C250 10, 300 16, 380 18" stroke="#d4a94e" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M230 14 C260 13, 290 18, 350 19" stroke="#fbe3a1" stroke-width="0.8" stroke-linecap="round"/>
+        </svg>
+    </div>
+
+    </div> <!-- Kết thúc #in-game-hud-root -->
+
+    <!-- =================================================================== -->
+    <!-- 6. MODALS VÀ CỬA SỔ CHỨC NĂNG                                       -->
+    <!-- =================================================================== -->
+
+    <!-- Modal Túi Đồ [Phím I] -->
+    <div id="inventory-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-6 select-none">
+        <div class="mmorpg-dark-box max-w-2xl w-full p-6 sm:p-8 text-slate-100">
+            <div class="flex items-center justify-between border-b border-amber-300/30 pb-3 mb-3.5">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">🎒</span>
+                    <h2 class="font-xianxia text-xl sm:text-2xl font-bold text-amber-200">Túi Càn Khôn — Linh Khố</h2>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="px-3 py-1 rounded bg-black/60 border border-amber-400/40 text-amber-300 text-xs font-mono">
+                        Linh Thạch: <b id="inventory-stones-val">300</b> 💎
+                    </div>
+                    <button id="btn-close-inventory" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-amber-200 font-bold cursor-pointer">✕</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-7 bg-slate-900/60 p-3 rounded-xl border border-slate-700/60">
+                    <div id="inventory-grid" class="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-64 overflow-y-auto pr-1"></div>
+                </div>
+                <div class="md:col-span-5 bg-slate-900/80 p-3.5 rounded-xl border border-amber-400/30 flex flex-col justify-between">
+                    <div id="inventory-item-details">
+                        <p class="text-slate-400 italic text-xs">Chọn một vật phẩm trong túi đồ để xem chi tiết.</p>
+                    </div>
+                    <button id="btn-use-selected-item" class="hidden w-full py-2 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 font-bold text-xs shadow hover:brightness-110 cursor-pointer transition">
+                        Sử Dụng
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Đại Bản Đồ & Truyền Tống Trận [Phím Tab] -->
+    <div id="world-map-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-6 select-none">
+        <div class="mmorpg-dark-box max-w-4xl w-full p-6 sm:p-8 text-slate-100">
+            <div class="flex items-center justify-between border-b border-amber-300/30 pb-3 mb-3.5">
+                <div>
+                    <h2 class="font-xianxia text-xl sm:text-2xl font-bold text-amber-200">Thiên Hà Tiên Cảnh — Đại Bản Đồ Truyền Tống Trận</h2>
+                    <p class="text-xs text-slate-300">Chọn bất kỳ quần thể kiến trúc cổ nào bên dưới để Ngự Kiếm Truyền Tống tức thời</p>
+                </div>
+                <button id="btn-close-worldmap" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 border border-amber-300/40 text-amber-200 font-bold cursor-pointer">✕</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                <div class="md:col-span-5 flex flex-col items-center">
+                    <div class="w-64 h-64 sm:w-72 sm:h-72 rounded-2xl border-2 border-[#d7b46a]/70 overflow-hidden bg-[#355263] relative shadow-inner">
+                        <canvas id="bigmap-canvas" width="300" height="300" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+                <div id="teleport-grid" class="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[330px] overflow-y-auto pr-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Hệ Thống Tu Tiên Tiên Nghịch [Phím C] -->
+    <div id="gdd-system-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-3 sm:p-6 select-none">
+        <div class="mmorpg-dark-box max-w-4xl w-full p-6 sm:p-8 text-slate-100 max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-amber-300/30 pb-3 mb-3.5 shrink-0">
+                <div>
+                    <h2 class="font-xianxia text-xl sm:text-2xl font-bold text-amber-200">Hệ Thống Tu Tiên Tiên Nghịch — Đạo Lộ & Cổ Thần</h2>
+                    <p class="text-xs text-slate-300">Cảnh Giới • Tu Vi & Ngộ Đạo • Đột Phá Kiếp Nạn • Linh Căn • Công Pháp • Cổ Thần Luyện Thể</p>
+                </div>
+                <button id="btn-close-gdd" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 border border-amber-300/40 text-amber-200 font-bold cursor-pointer">✕</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 overflow-y-auto pr-1 flex-1 min-h-0">
+                <div class="md:col-span-6 space-y-3">
+                    <div class="bg-slate-900/80 border border-amber-400/30 rounded-xl p-3.5">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] text-amber-300 font-semibold" id="gdd-step-label">Nhất Bộ – Hạ Giới</span>
+                            <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-400/50 text-emerald-300 font-mono" id="gdd-break-status">Đang Tu Luyện</span>
+                        </div>
+                        <div class="font-xianxia text-xl font-bold text-white mb-2" id="gdd-realm-full">Ngưng Khí — Tầng 3 / 15</div>
+
+                        <div class="space-y-1.5 text-xs">
+                            <div class="flex justify-between"><span>Tu Vi:</span><b id="gdd-exp-text" class="text-amber-300 font-mono">250 / 1000</b></div>
+                            <div class="flex justify-between"><span>Ngộ Đạo:</span><b id="gdd-comp-text" class="text-purple-300 font-mono">10 (Yêu cầu: 0)</b></div>
+                            <div class="flex justify-between"><span>Linh Căn:</span><b class="text-cyan-300">Thiên Linh Căn (Thủy • Lôi)</b></div>
+                            <div class="flex justify-between"><span>Ý Cảnh:</span><b class="text-rose-300">Sát Lục Ý Cảnh • Sinh Tử Ý Cảnh</b></div>
+                        </div>
+
+                        <div class="mt-3 pt-2.5 border-t border-white/10 flex flex-wrap gap-2">
+                            <button id="btn-meditate-pill" class="flex-1 py-1.5 px-2.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-white font-bold text-xs cursor-pointer transition">
+                                💊 Dùng Ngưng Khí Đan (+450 Tu Vi)
+                            </button>
+                            <button id="btn-trigger-breakthrough" class="flex-1 py-1.5 px-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 font-extrabold text-xs cursor-pointer transition">
+                                ⚡ Độ Kiếp Đột Phá [B]
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900/80 border border-slate-700 rounded-xl p-3.5 text-xs">
+                        <div class="font-xianxia font-bold text-amber-200 text-sm mb-2">Chỉ Số Chiến Đấu & Sinh Mệnh</div>
+                        <div class="grid grid-cols-2 gap-y-1.5 gap-x-4 text-[11px]">
+                            <div class="flex justify-between"><span>Max HP (x<b id="gdd-mult">1.0</b>):</span><b id="gdd-stat-hp" class="text-rose-300 font-mono">1380</b></div>
+                            <div class="flex justify-between"><span>Shield (Hộ Thân):</span><b id="gdd-stat-shield" class="text-cyan-300 font-mono">0</b></div>
+                            <div class="flex justify-between"><span>ATK / MATK:</span><b id="gdd-stat-atk" class="text-amber-300 font-mono">120 / 150</b></div>
+                            <div class="flex justify-between"><span>DEF / RES:</span><b id="gdd-stat-def" class="text-emerald-300 font-mono">45 / 40</b></div>
+                            <div class="flex justify-between"><span>VIT / AGI:</span><b id="gdd-stat-vit" class="text-sky-300 font-mono">20 / 18</b></div>
+                            <div class="flex justify-between"><span>Thần Thức:</span><b id="gdd-stat-sense" class="text-purple-300 font-mono">85m</b></div>
+                            <div class="flex justify-between"><span>Thọ Nguyên:</span><b id="gdd-stat-life" class="text-lime-300 font-mono">88 / 100 năm</b></div>
+                            <div class="flex justify-between"><span>Nhân Quả:</span><b id="gdd-stat-karma" class="text-yellow-300 font-mono">Nghịch Thiên +10</b></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="md:col-span-6 space-y-3">
+                    <div class="bg-gradient-to-br from-rose-950/75 via-slate-900 to-slate-950 border border-rose-400/40 rounded-xl p-3.5 text-xs">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-xianxia font-bold text-rose-200 text-base">Nhánh Tu Luyện Cổ Thần (Luyện Thể)</span>
+                            <span id="gdd-god-stars" class="text-amber-300 font-bold tracking-widest">★☆☆☆☆</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 mb-2">
+                            Tu luyện độc lập với Linh Lực. Tăng mạnh Thể Phách (VIT), Sinh Lực (MaxHP) và Phòng Thủ (DEF).
+                        </p>
+                        <div class="grid grid-cols-2 gap-2 text-[11px] bg-black/40 p-2 rounded-lg mb-2.5">
+                            <div>Cấp Cổ Thần: <b id="gdd-god-rank" class="text-rose-300">Đồ Ti 1 Tinh</b></div>
+                            <div>Cổ Thần Chi Lực: <b id="gdd-god-bonus" class="text-emerald-300">+12 VIT • +25 DEF</b></div>
+                        </div>
+                        <button id="btn-train-ancient-god" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-rose-700 to-amber-600 hover:brightness-110 text-white font-bold text-xs cursor-pointer transition">
+                            🔥 Tôi Luyện Cổ Thần Chi Thể (Tiêu hao 100 Linh Thạch)
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-900/80 border border-amber-400/30 rounded-xl p-3.5 text-xs">
+                        <div class="font-xianxia font-bold text-amber-200 text-sm mb-2">Công Pháp Trang Bị & Độ Thuần Thục</div>
+                        <div id="gdd-techniques-list" class="space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hộp Thoại NPC Phong Cách Điện Ảnh Nằm Ngang Cạnh Dưới [Phím E] -->
+    <div id="npc-dialog-modal" class="hidden fixed inset-0 z-50 pointer-events-none flex items-end justify-center pb-4 sm:pb-6 px-3 sm:px-6 select-none">
+        <div id="npc-dialog-box" class="pointer-events-auto mmorpg-dark-box w-full max-w-2xl p-6 sm:p-7 text-slate-100 transition-all duration-300">
+            <!-- Header tên & avatar nhỏ gọn nằm ngang -->
+            <div class="flex items-start gap-3 mb-2">
+                <div id="npc-dialog-avatar" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl gold-rim bg-gradient-to-br from-amber-700 via-slate-800 to-slate-950 flex items-center justify-center text-xl sm:text-2xl shrink-0 shadow-md">
+                    🧙‍♂️
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <h3 id="npc-dialog-name" class="font-xianxia text-base sm:text-lg font-bold text-amber-200 truncate">Tư Đồ Nam</h3>
+                            <span id="npc-dialog-role" class="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 font-semibold whitespace-nowrap">Thiên Nghịch Tiên Đạo</span>
+                        </div>
+                        <button id="btn-close-npc-dialog" class="w-6 h-6 rounded-full bg-slate-800/80 hover:bg-amber-900/60 border border-amber-400/30 text-amber-200 text-xs font-bold cursor-pointer transition flex items-center justify-center shrink-0">✕</button>
+                    </div>
+
+                    <!-- Lời thoại dạng máy đánh chữ / chạy chữ -->
+                    <div id="npc-dialog-content-area" class="relative min-h-[44px] sm:min-h-[50px] mt-1 pr-2 cursor-pointer" title="Nhấp để hiện nhanh toàn bộ văn bản">
+                        <p id="npc-dialog-text" class="text-xs sm:text-[13px] text-amber-100/95 font-serif leading-relaxed inline"></p>
+                        <span id="npc-dialog-cursor" class="inline-block w-1.5 h-3.5 bg-amber-400 ml-0.5 align-middle animate-pulse"></span>
+                        <div id="npc-dialog-skip-hint" class="text-[10px] text-amber-400/50 italic mt-0.5 select-none">
+                            ✦ Nhấp chuột hoặc nhấn [Space] / [E] để hiện nhanh...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Các nút hành động / lựa chọn bố trí dạng lưới ngang gọn gàng -->
+            <div id="npc-dialog-choices" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-amber-400/20"></div>
+        </div>
+    </div>
+
+    <!-- Modal Đổi Đạo Hiệu -->
+    <div id="rename-modal" class="hidden fixed inset-0 z-[120] bg-black/75 flex items-center justify-center p-4 select-none">
+        <div class="mmorpg-dark-box max-w-xs w-full p-6 text-center">
+            <h3 class="font-xianxia text-xl font-bold text-amber-200 mb-1">Đổi Đạo Hiệu</h3>
+            <p class="text-xs text-slate-300 mb-3">Nhập tôn danh hiển thị trên đỉnh đầu và kênh Thế Giới</p>
+            <input id="rename-input" type="text" maxlength="18" value="Nhân vật"
+                class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-amber-400/50 text-amber-50 text-sm mb-3 focus:outline-none select-text text-center" />
+            <div class="flex gap-2">
+                <button id="btn-cancel-rename" class="flex-1 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold cursor-pointer">Hủy</button>
+                <button id="btn-save-rename" class="flex-1 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-600 text-slate-950 text-xs font-bold cursor-pointer">Xác Nhận</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL XÁC NHẬN THOÁT GAME & ĐĂNG XUẤT                              -->
+    <!-- =================================================================== -->
+    <div id="exit-confirm-modal" class="hidden fixed inset-0 z-[120] bg-black/85 flex items-center justify-center p-4 select-none backdrop-blur-md">
+        <div class="relative w-full max-w-sm mmorpg-dark-box p-7 text-amber-100 text-center space-y-4">
+            <div class="w-14 h-14 rounded-full bg-gradient-to-tr from-red-950 via-rose-900 to-red-950 border-2 border-red-500/70 text-red-200 mx-auto flex items-center justify-center text-2xl shadow-xl">
+                🚪
+            </div>
+            <div>
+                <h3 class="font-xianxia font-bold text-amber-200 text-lg tracking-wide">XÁC NHẬN THOÁT TIÊN CẢNH?</h3>
+                <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Đạo hữu có chắc muốn đăng xuất tài khoản và trở về màn hình Đăng Nhập không?</p>
+                <div class="mt-2.5 py-1 px-3 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-[10.5px] text-emerald-400 font-medium inline-flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Tiến trình tu vi đã được lưu an toàn trên Cloud</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 pt-2">
+                <button id="btn-cancel-exit" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold transition cursor-pointer">
+                    Ở Lại
+                </button>
+                <button id="btn-confirm-exit" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-red-800 via-rose-700 to-red-800 hover:from-rose-700 hover:to-red-600 text-white text-xs font-black shadow-lg hover:shadow-red-900/50 transition cursor-pointer">
+                    Xác Nhận Thoát
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- BẢNG CÀI ĐẶT HỆ THỐNG TOÀN DIỆN (TÀI KHOẢN, ÂM THANH, ĐỒ HỌA)     -->
+    <!-- =================================================================== -->
+    <div id="game-settings-modal" class="hidden fixed inset-0 z-[110] bg-black/80 flex items-center justify-center p-3 sm:p-6 select-none backdrop-blur-md">
+        <div class="relative w-full max-w-2xl max-h-[92vh] flex flex-col mmorpg-dark-box p-6 sm:p-7 text-amber-100">
+            
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between px-4 py-3 border-b border-[#d4a94e]/30 bg-black/20 rounded-t-lg shrink-0">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl filter drop-shadow">⚙️</span>
+                    <div>
+                        <h2 class="font-xianxia font-bold text-amber-200 text-lg sm:text-xl tracking-wider">CÀI ĐẶT TIÊN CẢNH</h2>
+                        <p class="text-[10px] text-amber-400/70 font-mono">Hệ Thống Thiết Lập Tu Tiên • Trải Nghiệm Thế Giới</p>
+                    </div>
+                </div>
+                <button id="btn-close-settings-modal" class="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center text-base cursor-pointer transition">✕</button>
+            </div>
+
+            <!-- Tabs Navigation -->
+            <div class="flex items-center gap-2 px-4 pt-2.5 pb-1 border-b border-[#d4a94e]/20 bg-black/15 text-xs shrink-0">
+                <button id="tab-btn-settings-account" class="settings-tab-btn active px-4 py-2 rounded-t-lg font-bold text-sm flex items-center gap-2 border-b-2 border-amber-400 text-amber-300 transition cursor-pointer" data-tab="account">
+                    <span>👤</span><span>Tài Khoản</span>
+                </button>
+                <button id="tab-btn-settings-audio" class="settings-tab-btn px-4 py-2 rounded-t-lg font-semibold text-sm flex items-center gap-2 border-b-2 border-transparent text-slate-400 hover:text-amber-200 transition cursor-pointer" data-tab="audio">
+                    <span>🎵</span><span>Âm Thanh</span>
+                </button>
+                <button id="tab-btn-settings-graphics" class="settings-tab-btn px-4 py-2 rounded-t-lg font-semibold text-sm flex items-center gap-2 border-b-2 border-transparent text-slate-400 hover:text-amber-200 transition cursor-pointer" data-tab="graphics">
+                    <span>✨</span><span>Đồ Họa & Cảnh Quan</span>
+                </button>
+            </div>
+
+            <!-- Tab Content Container (Scrollable) -->
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1">
+                
+                <!-- TAB 1: TÀI KHOẢN -->
+                <div id="tab-content-settings-account" class="space-y-4">
+                    <!-- Profile Card -->
+                    <div class="p-4 rounded-xl bg-slate-950/70 border border-[#d4a94e]/30 flex flex-col sm:flex-row items-center gap-4">
+                        <div class="relative">
+                            <div class="w-16 h-16 rounded-full border-2 border-amber-400/80 p-0.5 bg-gradient-to-tr from-amber-900 to-yellow-600 shadow-xl overflow-hidden flex items-center justify-center">
+                                <img id="settings-avatar-img" src="/models/avatars/male_cultivator.png" class="w-full h-full object-cover rounded-full" onerror="this.src='/src/assets/avatar_default.png'; this.onerror=null;">
+                            </div>
+                            <span class="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black uppercase">S1</span>
+                        </div>
+                        <div class="flex-1 text-center sm:text-left min-w-0">
+                            <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-1">
+                                <h3 id="settings-player-name" class="font-bold text-amber-200 text-base sm:text-lg truncate">Vương Lâm</h3>
+                                <span id="settings-player-realm" class="px-2.5 py-0.5 rounded-full bg-amber-950/80 border border-amber-400/40 text-[10px] text-amber-300 font-semibold inline-block">Ngưng Khí · Tầng 15 Đỉnh Phong</span>
+                            </div>
+                            <div class="text-xs text-slate-400 space-y-0.5">
+                                <p class="flex items-center justify-center sm:justify-start gap-1.5">
+                                    <span class="text-slate-500">Tài khoản Cloud:</span>
+                                    <span id="settings-account-email" class="text-slate-200 font-mono">user@firebase</span>
+                                </p>
+                                <p class="flex items-center justify-center sm:justify-start gap-1.5">
+                                    <span class="text-slate-500">Máy chủ kết nối:</span>
+                                    <span id="settings-server-name" class="text-emerald-400 font-medium">S1 - Triệu Quốc (Bình Thường)</span>
+                                </p>
+                            </div>
+                        </div>
+                        <button id="btn-settings-rename" class="px-3 py-1.5 rounded-lg bg-amber-600/30 hover:bg-amber-600/50 border border-amber-400/40 text-amber-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0">
+                            <span>✏️</span><span>Đổi Đạo Hiệu</span>
+                        </button>
+                    </div>
+
+                    <!-- Cloud State & Quick Actions -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div class="p-3.5 rounded-xl bg-slate-950/50 border border-white/5 space-y-2">
+                            <h4 class="font-bold text-amber-300 flex items-center gap-1.5">
+                                <span>☁️</span><span>Lưu Trữ Đám Mây Firestore</span>
+                            </h4>
+                            <p class="text-[11px] text-slate-400">Tiến trình tu vi, túi đồ và trang bị được tự động lưu lên Firebase Cloud định kỳ mỗi phút.</p>
+                            <div class="flex items-center gap-2 text-[10px] text-emerald-400 font-medium pt-1">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span>Đã đồng bộ thời gian thực</span>
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-slate-950/50 border border-white/5 space-y-2">
+                            <h4 class="font-bold text-amber-300 flex items-center gap-1.5">
+                                <span>🛡️</span><span>Bảo Mật & Quản Trị</span>
+                            </h4>
+                            <p class="text-[11px] text-slate-400">Xác thực người dùng qua Firebase Auth. Bạn có thể đổi nhân vật hoặc đăng xuất an toàn.</p>
+                            <div class="flex items-center gap-2 text-[10px] text-slate-400 pt-1">
+                                <span>Phiên bản Client: v2.5.0 TienCanh</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Account Navigation Actions -->
+                    <div class="pt-4 border-t border-[#d4a94e]/20 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <button id="btn-settings-switch-char" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/30 text-amber-200 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow">
+                            <span>🔄</span><span>Chuyển Nhân Vật Khác</span>
+                        </button>
+                        
+                        <button id="btn-settings-logout" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-950 via-rose-900 to-red-950 hover:from-rose-900 hover:to-red-800 border border-red-500/50 text-white text-xs font-black tracking-wide flex items-center justify-center gap-2 transition cursor-pointer shadow-lg hover:shadow-red-900/40">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                            </svg>
+                            <span>ĐĂNG XUẤT TÀI KHOẢN</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 2: ÂM THANH -->
+                <div id="tab-content-settings-audio" class="hidden space-y-4">
+                    <!-- Current Track Info Badge -->
+                    <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-950/60 border border-amber-400/25 text-xs">
+                        <div class="flex items-center gap-2.5 overflow-hidden">
+                            <span class="animate-pulse text-amber-300 text-sm">🎶</span>
+                            <div class="truncate">
+                                <span class="text-[9px] text-slate-400 block uppercase font-mono tracking-wider">Đang Phát</span>
+                                <span id="audio-current-track-name" class="font-semibold text-amber-100 truncate">OST Tiên Nghịch (Mạc Vấn Quy Kỳ)</span>
+                            </div>
+                        </div>
+                        <span id="audio-playing-indicator" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1 shrink-0">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                            <span>ĐANG PHÁT</span>
+                        </span>
+                    </div>
+
+                    <!-- Sliders Group -->
+                    <div class="space-y-3.5 bg-slate-950/50 p-4 rounded-xl border border-white/5 text-xs">
+                        <!-- Master Volume Slider -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1 text-[11px]">
+                                <span class="font-semibold text-slate-200 flex items-center gap-1.5">
+                                    <span>🎚️</span><span>Âm Lượng Tổng (Master)</span>
+                                </span>
+                                <span id="lbl-master-vol" class="font-mono font-bold text-cyan-300">80%</span>
+                            </div>
+                            <input id="slider-master-vol" type="range" min="0" max="100" value="80" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg">
+                        </div>
+
+                        <!-- BGM Volume Slider -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1 text-[11px]">
+                                <span class="font-semibold text-slate-200 flex items-center gap-1.5">
+                                    <span>🎼</span><span>Nhạc Nền Tiên Hiệp (BGM)</span>
+                                </span>
+                                <div class="flex items-center gap-2">
+                                    <span id="lbl-bgm-vol" class="font-mono font-bold text-amber-300">65%</span>
+                                    <button id="btn-toggle-bgm-mute" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer" title="Bật/Tắt Nhạc Nền">TẮT</button>
+                                </div>
+                            </div>
+                            <input id="slider-bgm-vol" type="range" min="0" max="100" value="65" class="w-full accent-amber-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg">
+                            <p class="text-[9px] text-slate-400/80 mt-0.5">OST Tiên Nghịch (Menu & Đăng Nhập) • Nhạc Tiên Cảnh (Trong Thế Giới)</p>
+                        </div>
+
+                        <!-- SFX Volume Slider -->
+                        <div>
+                            <div class="flex justify-between items-center mb-1 text-[11px]">
+                                <span class="font-semibold text-slate-200 flex items-center gap-1.5">
+                                    <span>🔔</span><span>Hiệu Ứng Thao Tác & Click (SFX)</span>
+                                </span>
+                                <div class="flex items-center gap-2">
+                                    <span id="lbl-sfx-vol" class="font-mono font-bold text-emerald-300">85%</span>
+                                    <button id="btn-toggle-sfx-mute" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer" title="Bật/Tắt Hiệu Ứng">TẮT</button>
+                                </div>
+                            </div>
+                            <input id="slider-sfx-vol" type="range" min="0" max="100" value="85" class="w-full accent-emerald-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg">
+                            <p class="text-[9px] text-slate-400/80 mt-0.5">Tiếng giọt nước UI, tiếng tuốt kiếm, tiếng cuộn sách mở túi đồ</p>
+                        </div>
+                    </div>
+
+                    <!-- Sound Test Row -->
+                    <div>
+                        <span class="text-[10px] uppercase font-mono text-slate-400 tracking-wider block mb-1.5">Nghe Thử Hiệu Ứng Click (SFX)</span>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button id="btn-test-sfx-water" type="button" class="py-1.5 px-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-cyan-400/30 hover:border-cyan-300 text-cyan-200 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer transition">
+                                <span>💧</span><span>Giọt Nước</span>
+                            </button>
+                            <button id="btn-test-sfx-scroll" type="button" class="py-1.5 px-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-amber-400/30 hover:border-amber-300 text-amber-200 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer transition">
+                                <span>📜</span><span>Trang Sách</span>
+                            </button>
+                            <button id="btn-test-sfx-sword" type="button" class="py-1.5 px-2 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-red-400/30 hover:border-red-300 text-rose-200 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer transition">
+                                <span>⚔️</span><span>Tuốt Kiếm</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Audio Actions -->
+                    <div class="pt-3 border-t border-white/10 flex items-center justify-between text-xs">
+                        <button id="btn-toggle-all-mute" type="button" class="px-3 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-rose-200 font-semibold text-[11px] flex items-center gap-1.5 cursor-pointer transition">
+                            <span id="lbl-mute-all-icon">🔇</span>
+                            <span id="lbl-mute-all-text">Tắt Toàn Bộ Âm Thanh</span>
+                        </button>
+                        <button id="btn-reset-audio-defaults" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] cursor-pointer transition">
+                            Khôi Phục Mặc Định
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TAB 3: ĐỒ HỌA & CẢNH QUAN -->
+                <div id="tab-content-settings-graphics" class="hidden space-y-4 text-xs">
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-slate-300">Chất lượng Đồ Họa Tổng Thể:</span>
+                            <span id="lbl-gfx-tier" class="text-cyan-300 font-bold">Ultra PBR + Bloom</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button data-gfx="ultra" class="gfx-preset-btn py-1.5 rounded-lg bg-cyan-600/50 border border-cyan-300 font-bold text-xs cursor-pointer">Ultra PBR</button>
+                            <button data-gfx="high" class="gfx-preset-btn py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:border-cyan-300 text-xs cursor-pointer">High</button>
+                            <button data-gfx="perf" class="gfx-preset-btn py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:border-cyan-300 text-xs cursor-pointer">60FPS</button>
+                        </div>
+                    </div>
+
+                    <!-- Thời Khắc Tự Động (Không cho tự chỉnh) -->
+                    <div class="rounded-xl border border-amber-400/20 bg-slate-900/55 px-3 py-2.5">
+                        <div class="flex justify-between items-center text-[11px]">
+                            <span class="text-slate-300">Thời khắc Tiên Cảnh:</span>
+                            <span id="lbl-mood-name" class="text-amber-300 font-bold">🌅 Bình Minh (Tự động)</span>
+                        </div>
+                        <p class="text-[10px] text-slate-400 mt-1">Thiên đạo tự động luân chuyển Bình Minh → Ban Ngày → Hoàng Hôn → Tinh Hà Đêm.</p>
+                    </div>
+
+                    <!-- Mây Tiên & Khí Tượng -->
+                    <div class="rounded-xl border border-cyan-400/25 bg-slate-950/55 p-3.5 space-y-3">
+                        <div class="flex items-center justify-between border-b border-white/10 pb-2">
+                            <span class="font-semibold text-cyan-100 text-xs flex items-center gap-1.5">
+                                <span>☁️</span><span>Tinh chỉnh Cảnh Quan & Khí Tượng</span>
+                            </span>
+                            <button id="btn-reset-environment" type="button" class="px-2.5 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] text-white">Mặc định</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="block">
+                                <span class="flex justify-between text-[10px] text-slate-300"><span>Mật độ khóm mây</span><b id="lbl-cloud-density" class="text-cyan-300">68%</b></span>
+                                <input id="gfx-cloud-density" class="w-full accent-cyan-400" type="range" min="20" max="100" value="68" step="1">
+                            </label>
+                            <label class="block">
+                                <span class="flex justify-between text-[10px] text-slate-300"><span>Độ trong của mây</span><b id="lbl-cloud-opacity" class="text-cyan-300">52%</b></span>
+                                <input id="gfx-cloud-opacity" class="w-full accent-cyan-400" type="range" min="20" max="90" value="52" step="1">
+                            </label>
+                            <label class="block">
+                                <span class="flex justify-between text-[10px] text-slate-300"><span>Kích thước khóm mây</span><b id="lbl-cloud-scale" class="text-cyan-300">90%</b></span>
+                                <input id="gfx-cloud-scale" class="w-full accent-cyan-400" type="range" min="60" max="140" value="90" step="1">
+                            </label>
+                            <label class="block">
+                                <span class="flex justify-between text-[10px] text-slate-300"><span>Tốc độ trôi của mây</span><b id="lbl-cloud-speed" class="text-cyan-300">65%</b></span>
+                                <input id="gfx-cloud-speed" class="w-full accent-cyan-400" type="range" min="0" max="200" value="65" step="1">
+                            </label>
+                            <label class="block">
+                                <span class="flex justify-between text-[10px] text-slate-300"><span>Sương nền xa (Fog)</span><b id="lbl-fog-density" class="text-cyan-300">70%</b></span>
+                                <input id="gfx-fog-density" class="w-full accent-cyan-400" type="range" min="0" max="100" value="70" step="1">
+                            </label>
+                            <label class="block">
+                                <span class="flex justify-between text-[10px] text-slate-300"><span>Tầm nhìn hiển thị</span><b id="lbl-view-dist" class="text-cyan-300">60m</b></span>
+                                <input id="gfx-view-dist" class="w-full accent-cyan-400" type="range" min="30" max="160" value="60" step="5">
+                            </label>
+                            <label class="block sm:col-span-2">
+                                <span class="flex justify-between text-[10px] text-slate-300"><span>Độ sáng tổng thể (Exposure)</span><b id="lbl-exposure" class="text-cyan-300">102%</b></span>
+                                <input id="gfx-exposure" class="w-full accent-cyan-400" type="range" min="80" max="130" value="102" step="1">
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Bots & Network Interp -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="p-3 bg-black/40 rounded-xl border border-slate-700/80 space-y-2">
+                            <div class="flex justify-between text-[11px]">
+                                <span class="text-slate-300">Số Đạo Hữu đồng bộ (Bot):</span>
+                                <span id="lbl-bot-count" class="text-amber-300 font-bold">6</span>
+                            </div>
+                            <div class="grid grid-cols-4 gap-1.5">
+                                <button data-bots="0" class="bot-preset-btn py-1 rounded bg-slate-800 border border-slate-600 hover:border-amber-300 font-mono cursor-pointer">0</button>
+                                <button data-bots="6" class="bot-preset-btn py-1 rounded bg-amber-600/50 border border-amber-300 font-mono font-bold cursor-pointer">6</button>
+                                <button data-bots="15" class="bot-preset-btn py-1 rounded bg-slate-800 border border-slate-600 hover:border-amber-300 font-mono cursor-pointer">15</button>
+                                <button data-bots="30" class="bot-preset-btn py-1 rounded bg-slate-800 border border-slate-600 hover:border-amber-300 font-mono cursor-pointer">30</button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between bg-black/40 p-3 rounded-xl border border-slate-700/80">
+                            <div>
+                                <div class="font-semibold text-[11px] text-amber-100">Nội suy chuyển động</div>
+                                <div id="lbl-interp-state" class="text-[10px] text-emerald-400">Làm mượt 8Hz → 60FPS</div>
+                            </div>
+                            <button id="btn-toggle-interp" class="px-3 py-1 rounded bg-emerald-600 text-white font-bold text-[10px] cursor-pointer">BẬT</button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 pt-2">
+                        <button id="btn-reset-cam" class="flex-1 py-2 rounded-lg bg-sky-900/70 hover:bg-sky-800 border border-sky-400/40 text-sky-100 font-medium text-xs cursor-pointer transition">
+                            📷 Khôi phục góc nhìn Camera chuẩn
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- NHẮC NHỞ XOAY NGANG ĐIỆN THOẠI KHI CHƠI TRÊN MOBILE DỌC             -->
+    <!-- =================================================================== -->
+    <div id="mobile-rotate-prompt" class="hidden fixed inset-0 z-[200] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-5 select-none">
+        <div class="mmorpg-dark-box max-w-xs w-full p-7 text-center space-y-4">
+            <div class="mx-auto w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-400/50 flex items-center justify-center">
+                <div class="xx-rotate-phone-icon text-3xl">📱</div>
+            </div>
+            <div class="space-y-1.5">
+                <h3 class="font-xianxia text-xl font-bold text-amber-200">Xoay Ngang Điện Thoại</h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Để điều khiển di chuyển, Ngự Kiếm và sử dụng bộ kỹ năng dễ dàng nhất, Đạo Hữu vui lòng xoay ngang màn hình thiết bị.
+                </p>
+            </div>
+            <div class="flex items-center justify-center gap-2 text-[11px] text-amber-300/90 font-semibold">
+                <span>Dọc</span>
+                <span>➔</span>
+                <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40">Màn hình ngang (Khuyên dùng)</span>
+            </div>
+            <button id="btn-dismiss-rotate-prompt" type="button"
+                class="w-full py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-amber-400/40 text-amber-100 text-xs font-semibold cursor-pointer transition">
+                Tiếp tục chơi màn hình dọc
+            </button>
+        </div>
+    </div>
+
+    <!-- Script nạp ứng dụng TypeScript -->
+</body>
+</html>
