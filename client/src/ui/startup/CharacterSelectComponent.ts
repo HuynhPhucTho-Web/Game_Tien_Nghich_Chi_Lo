@@ -220,6 +220,9 @@ export class CharacterSelectComponent {
   }
 
   public async loadCharacters(user: UserProfile): Promise<void> {
+    if (this.currentUser?.id !== user.id) {
+      this.selectedCharacter = null;
+    }
     this.currentUser = user;
     const box = document.getElementById('character-list-box');
     const badge = document.getElementById('char-count-badge');

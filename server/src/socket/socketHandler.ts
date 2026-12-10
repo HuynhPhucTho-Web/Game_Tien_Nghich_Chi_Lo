@@ -25,6 +25,22 @@ export function setupSocketHandlers(io: Server): void {
       const targetMapId = playerData.mapId || DEFAULT_MAP_ID;
       playerData.mapId = targetMapId;
 
+      // Đảm bảo mỗi tài khoản / nhân vật chỉ có duy nhất 1 phiên hoạt động trong thế giới
+      if (playerData.userId || playerData.characterId) {
+        const existingForUser = WorldService.getAllPlayers().filter(
+          (p) =>
+            p.id !== socket.id &&
+            ((playerData.userId && p.userId === playerData.userId) ||
+              (playerData.characterId && p.characterId === playerData.characterId))
+        );
+        for (const oldPlayer of existingForUser) {
+          WorldService.removePlayer(oldPlayer.id);
+          const oldMapId = oldPlayer.mapId || DEFAULT_MAP_ID;
+          io.to(mapRoom(oldMapId)).emit('player:left', oldPlayer.id);
+          io.sockets.sockets.get(oldPlayer.id)?.disconnect(true);
+        }
+      }
+
       const targetUserId = playerData.userId || socket.id;
       WorldService.addPlayer(socket.id, playerData);
       socket.join(mapRoom(targetMapId));

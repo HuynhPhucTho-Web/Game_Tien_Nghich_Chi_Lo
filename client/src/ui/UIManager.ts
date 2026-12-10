@@ -10,6 +10,7 @@ import { WorldOverlayComponent } from './WorldOverlayComponent.js';
 import { StartupFlowComponent } from './StartupFlowComponent.js';
 import { GameSettingsModalComponent } from './GameSettingsModalComponent.js';
 import { MobileControlsComponent } from './MobileControlsComponent.js';
+import { ActionMenuComponent } from './ActionMenuComponent.js';
 
 import { CultivationSystem } from '../systems/CultivationSystem.js';
 import { QuestSystem } from '../systems/QuestSystem.js';
@@ -33,6 +34,7 @@ export class UIManager {
   public startupFlow: StartupFlowComponent;
   public gameSettingsModal: GameSettingsModalComponent;
   public mobileControls: MobileControlsComponent;
+  public actionMenu: ActionMenuComponent;
 
   private bannerEl: HTMLElement;
   private bannerTextEl: HTMLElement;
@@ -79,6 +81,7 @@ export class UIManager {
       this.startupFlow
     );
     this.mobileControls = new MobileControlsComponent();
+    this.actionMenu = new ActionMenuComponent();
 
     this.bindEvents();
     this.bindRenameModal();

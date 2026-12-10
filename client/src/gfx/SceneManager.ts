@@ -50,7 +50,7 @@ export class SceneManager {
     });
 
     const savedTier = localStorage.getItem('gfx-quality-tier');
-    if (savedTier === 'ultra' || savedTier === 'high' || savedTier === 'perf') {
+    if (savedTier === 'ultra' || savedTier === 'high' || savedTier === 'perf' || savedTier === 'low') {
       this.setQualityTier(savedTier);
     }
   }

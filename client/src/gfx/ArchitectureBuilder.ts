@@ -294,11 +294,11 @@ export class ArchitectureBuilder {
         // Thạch đăng cổ lục giác hai bên đường (tác phẩm điêu khắc đá chạm khắc + ngọn nến lập lòe)
         if (withLanterns && !skipCurbOrBalustrade && i % 4 === 0 && i > 1 && i < steps - 1) {
           [-1, 1].forEach(side => {
-            const ox = Math.cos(angleY) * (width * 0.5 + 0.72) * side;
-            const oz = -Math.sin(angleY) * (width * 0.5 + 0.72) * side;
+            const ox = Math.cos(angleY) * (width * 0.5 + 0.14) * side;
+            const oz = -Math.sin(angleY) * (width * 0.5 + 0.14) * side;
             this.stoneLanternSpots.push({
               x: px + ox,
-              y: py + 0.25,
+              y: py + 0.22,
               z: pz + oz,
               rotY: angleY + (side > 0 ? -Math.PI / 2 : Math.PI / 2),
               scale: 0.48
@@ -603,11 +603,11 @@ export class ArchitectureBuilder {
         centerBatcher.add(boxGeo, 'ancientBalustrade',
           composeM(dirX * curbMid + ox, ROAD_TOP_Y - 0.08, dirZ * curbMid + oz, 0, angleY, 0, 0.40, 0.40, curbLen), STONE_UV);
 
-        const gateX = dirX * (PLAZA_R + 0.18) + Math.cos(angleY) * (ROAD_HALF_W + 0.26) * side;
-        const gateZ = dirZ * (PLAZA_R + 0.18) - Math.sin(angleY) * (ROAD_HALF_W + 0.26) * side;
+        const gateX = dirX * (PLAZA_R + 0.18) + Math.cos(angleY) * (ROAD_HALF_W + 0.16) * side;
+        const gateZ = dirZ * (PLAZA_R + 0.18) - Math.sin(angleY) * (ROAD_HALF_W + 0.16) * side;
         this.stoneLanternSpots.push({
           x: gateX,
-          y: ROAD_TOP_Y + 0.04,
+          y: ROAD_TOP_Y - 0.02,
           z: gateZ,
           rotY: angleY + (side > 0 ? -Math.PI / 2 : Math.PI / 2),
           scale: 0.40
@@ -622,8 +622,8 @@ export class ArchitectureBuilder {
     buildAncientStoneRoad(2.64, -63.0, 7.498, b2.x1 + 0.2, b2.z1, 7.492, 4.65, false, false, true, true);
     [-1, 1].forEach(side => {
       this.stoneLanternSpots.push({
-        x: side * (5.1 * 0.5 + 0.54),
-        y: 7.75,
+        x: side * (5.1 * 0.5 + 0.20),
+        y: 7.72,
         z: b1.z2 - 2.0,
         rotY: side > 0 ? -Math.PI / 2 : Math.PI / 2,
         scale: 0.36
@@ -651,11 +651,11 @@ export class ArchitectureBuilder {
         const px = -61.5 + dx * t;
         const pz = -33.5 + dz * t;
         [-1, 1].forEach(side => {
-          const ox = Math.cos(angleY) * (3.9 * 0.5 + 0.54) * side;
-          const oz = -Math.sin(angleY) * (3.9 * 0.5 + 0.54) * side;
+          const ox = Math.cos(angleY) * (3.9 * 0.5 + 0.18) * side;
+          const oz = -Math.sin(angleY) * (3.9 * 0.5 + 0.18) * side;
           this.stoneLanternSpots.push({
             x: px + ox,
-            y: 3.85,
+            y: 3.80,
             z: pz + oz,
             rotY: angleY + (side > 0 ? -Math.PI / 2 : Math.PI / 2),
             scale: 0.36

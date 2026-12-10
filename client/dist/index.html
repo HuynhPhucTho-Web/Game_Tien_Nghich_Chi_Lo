@@ -8,14 +8,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Philosopher:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/assets/index-_B1E8wI_.js"></script>
-  <link rel="modulepreload" crossorigin href="/assets/three-YPXlYYHX.js">
+  <script type="module" crossorigin src="/assets/index-Cuk6ow2i.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/three-CUkUdGru.js">
   <link rel="modulepreload" crossorigin href="/assets/terrain-vpsL07VI.js">
-  <link rel="modulepreload" crossorigin href="/assets/world-gfx-BsMy1HqD.js">
+  <link rel="modulepreload" crossorigin href="/assets/world-gfx-Da50jV7g.js">
   <link rel="modulepreload" crossorigin href="/assets/network-CzaOuUYR.js">
   <link rel="modulepreload" crossorigin href="/assets/firebase-core-cxoTd7lR.js">
   <link rel="modulepreload" crossorigin href="/assets/firebase-firestore-C111B-m_.js">
-  <link rel="stylesheet" crossorigin href="/assets/index-DoqbNZOZ.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-BeH8UEpO.css">
 </head>
 <body>
 
@@ -231,10 +231,6 @@
     <!-- 2. GÓC TRÊN GIỮA: THANH MENU TIỆN ÍCH ĐỀU NHAU, TỰ ĐỘNG CO DÃN RESPONSIVE -->
     <div id="hud-top-toolbar" class="order-3 sm:order-2 w-full sm:w-auto sm:flex-1 min-w-0 flex justify-center pointer-events-none pt-0.5">
         <div class="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 max-w-full pointer-events-auto">
-            <button id="btn-scenic-stream" title="Ngắm Suối Tiên & Thảm Cỏ Tương Tác [Phím K]"
-                class="xx-menu-pill text-amber-100">
-                <span>Suối Tiên</span><span class="hud-kbd-hint">[K]</span>
-            </button>
             <button id="btn-camera-mode" title="Đổi Góc Nhìn [Phím V]"
                 class="xx-menu-pill text-amber-100">
                 <span>Tiêu chuẩn</span><span class="hud-kbd-hint">[V]</span>
@@ -242,10 +238,6 @@
             <button id="btn-auto-move" title="Tự động chạy / Tự động bay [Phím Z]"
                 class="xx-menu-pill text-amber-100">
                 <span>Tự Chạy</span><span class="hud-kbd-hint">[Z]</span>
-            </button>
-            <button id="btn-divine-sense" title="Phóng Thần Thức dò tìm [Phím R]"
-                class="xx-menu-pill text-amber-100">
-                <span>Thần Thức</span><span class="hud-kbd-hint">[R]</span>
             </button>
             <div id="hud-time-badge" title="Chu kỳ Ngày & Đêm tự động luân chuyển theo Thiên Đạo"
                 class="xx-menu-pill text-amber-100 cursor-default">
@@ -452,6 +444,30 @@
             <button id="btn-fly-descend" title="Hạ Độ Cao [Phím C hoặc Ctrl]" class="xx-rhombus-btn">
                 <span class="text-[8.5px] font-bold text-amber-100 tracking-tighter">Hạ</span>
             </button>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- 4A. NÚT & MENU POPUP HÀNH ĐỘNG NHÂN VẬT (BÊN PHẢI)                  -->
+    <!-- =================================================================== -->
+    <div id="hud-action-menu-root" class="fixed right-2.5 top-[44%] -translate-y-1/2 z-30 flex items-center gap-2 pointer-events-none select-none">
+        <!-- Menu Popup Chọn Hành Động -->
+        <div id="action-menu-popup" class="hidden pointer-events-auto w-48 rounded-xl bg-slate-950/90 backdrop-blur-md border border-amber-400/50 shadow-[0_10px_30px_rgba(0,0,0,0.85)] p-2 space-y-1.5">
+            <div class="flex items-center justify-between px-1 pb-1 border-b border-amber-400/25">
+                <span class="font-xianxia text-xs font-bold text-amber-200 tracking-wide">Hành Động</span>
+                <button id="btn-close-action-menu" type="button" class="w-5 h-5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-amber-200 text-[10px] font-bold flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+            <div id="action-menu-list" class="space-y-1 max-h-60 overflow-y-auto pr-0.5"></div>
+        </div>
+
+        <!-- Nút Mở Menu Hành Động -->
+        <div class="flex flex-col items-center pointer-events-auto">
+            <button id="btn-action-menu-toggle" type="button" title="Mở Menu Hành Động Nhân Vật" class="xx-action-btn">
+                <svg class="w-5 h-5 text-amber-200 drop-shadow" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-2 6h4a2 2 0 0 1 2 2v5h-2v6h-4v-6H8v-5a2 2 0 0 1 2-2z"/>
+                </svg>
+            </button>
+            <span class="text-[9.5px] font-semibold text-[#fffbeb] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] mt-0.5 whitespace-nowrap">Hành Động</span>
         </div>
     </div>
 
@@ -973,10 +989,11 @@
                             <span class="text-slate-300">Chất lượng Đồ Họa Tổng Thể:</span>
                             <span id="lbl-gfx-tier" class="text-cyan-300 font-bold">Ultra PBR + Bloom</span>
                         </div>
-                        <div class="grid grid-cols-3 gap-2">
+                        <div class="grid grid-cols-4 gap-2">
                             <button data-gfx="ultra" class="gfx-preset-btn py-1.5 rounded-lg bg-cyan-600/50 border border-cyan-300 font-bold text-xs cursor-pointer">Ultra PBR</button>
                             <button data-gfx="high" class="gfx-preset-btn py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:border-cyan-300 text-xs cursor-pointer">High</button>
                             <button data-gfx="perf" class="gfx-preset-btn py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:border-cyan-300 text-xs cursor-pointer">60FPS</button>
+                            <button data-gfx="low" class="gfx-preset-btn py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:border-cyan-300 text-xs cursor-pointer">Thấp Nhất</button>
                         </div>
                     </div>
 

@@ -31,6 +31,7 @@ import { ItemDef } from '../data/itemData.js';
 import { firebaseChat } from '../services/firebaseChatService.js';
 import { firebaseNotification } from '../services/firebaseNotificationService.js';
 import { firebaseCharacter, CharacterDef } from '../services/firebaseCharacterService.js';
+import { firebaseAuth } from '../services/firebaseAuthService.js';
 
 export class GameEngine {
   public sceneManager: SceneManager;
@@ -58,6 +59,7 @@ export class GameEngine {
   public uiManager: UIManager;
 
   public currentCharacterId: string | null = null;
+  public currentUserId: string | null = null;
   public isWorldInitialized = false;
   private worldLoadPromise: Promise<void> | null = null;
   public isInWorld = false;
@@ -156,6 +158,7 @@ export class GameEngine {
         this.applyCharacter(data.character);
         this.uiManager.showBanner(`💾 Đã đồng bộ tiến trình: [${this.playerName}] • Tầng ${this.cultivationSystem.realmIndex} • ${this.questSystem.getCurrentQuest().title}`);
       }
+      this.currentUserId = data.character?.userId || firebaseAuth.currentUser?.id || this.currentUserId;
       this.networkClient.joinWorld(this.playerName, {
         x: this.player.pos.x,
         y: this.player.pos.y,
@@ -165,18 +168,30 @@ export class GameEngine {
         mapId: this.sceneManager.mapManager.getCurrentMapId(),
         skinTexture: this.player.selectedSkinTexture,
         action: this.player.currentActionName || 'Idle1',
+        userId: this.currentUserId || undefined,
+        characterId: data.character?.id || this.currentCharacterId || undefined,
       });
     });
 
     eventBus.on('network:world_init', (data: any) => {
       if (Array.isArray(data?.players)) {
-        this.botManager.syncRemotePlayers(data.players, data.selfId || this.networkClient.selfId);
+        this.botManager.syncRemotePlayers(
+          data.players,
+          data.selfId || this.networkClient.selfId,
+          this.currentUserId || undefined,
+          this.currentCharacterId || undefined
+        );
       }
     });
 
     eventBus.on('network:sync_players', (players: any[]) => {
       if (Array.isArray(players)) {
-        this.botManager.syncRemotePlayers(players, this.networkClient.selfId);
+        this.botManager.syncRemotePlayers(
+          players,
+          this.networkClient.selfId,
+          this.currentUserId || undefined,
+          this.currentCharacterId || undefined
+        );
       }
     });
 
@@ -197,6 +212,7 @@ export class GameEngine {
       this.isInWorld = false;
       this.stopAutoSave();
       this.networkClient.disconnect();
+      this.botManager.clearRemotePlayers();
     });
   }
 
@@ -206,6 +222,7 @@ export class GameEngine {
   public applyCharacter(char: any): void {
     if (!char) return;
     this.currentCharacterId = char.id || this.currentCharacterId || null;
+    this.currentUserId = char.userId || firebaseAuth.currentUser?.id || this.currentUserId;
     this.player.setSkinTexture(char.skinTexture || 'texture1');
     if (char.name) {
       this.playerName = char.name;

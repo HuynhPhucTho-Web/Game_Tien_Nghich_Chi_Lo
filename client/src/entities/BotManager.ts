@@ -377,7 +377,12 @@ export class BotManager {
     }
   }
 
-  public syncRemotePlayers(players: any[], selfId: string): void {
+  public syncRemotePlayers(
+    players: any[],
+    selfId: string,
+    selfUserId?: string,
+    selfCharacterId?: string
+  ): void {
     this.ensureRemoteAssetsLoaded();
     const palette = [0x38bdf8, 0x34d399, 0xfbbf24, 0xc084fc, 0xf472b6, 0x60a5fa];
     const existingById = new Map<string, BotState>();
@@ -395,6 +400,8 @@ export class BotManager {
     for (let i = 0; i < players.length; i++) {
       const p = players[i];
       if (!p || !p.id || p.id === selfId) continue;
+      if (selfUserId && p.userId && p.userId === selfUserId) continue;
+      if (selfCharacterId && p.characterId && p.characterId === selfCharacterId) continue;
       if (activeRemotes.length + localBots.length >= this.maxBots) break;
 
       const prev = existingById.get(p.id);
@@ -463,6 +470,14 @@ export class BotManager {
       this.remoteAvatars.delete(id);
     }
     this.bots = this.bots.filter(b => !(b.isRemote && b.id === id));
+  }
+
+  public clearRemotePlayers(): void {
+    for (const avatar of this.remoteAvatars.values()) {
+      this.scene.remove(avatar.group);
+    }
+    this.remoteAvatars.clear();
+    this.bots = this.bots.filter(b => !b.isRemote);
   }
 
   public rebuildBots(count: number): void {

@@ -811,9 +811,6 @@ export class StoneLanternSystem {
     const graniteBasePBR = createMossyGranitePBR(101, 0.72, true);
     const graniteBodyPBR = createMossyGranitePBR(144, 0.58, false);
     const smoothRoofPBR = createSmoothRoofStonePBR();
-    const shaftPBR = createShaftCalligraphyPBR();
-    const scrollPBR = createCloudScrollReliefPBR();
-    const jewelPBR = createJewelSwirlPBR();
 
     const mats = {
       stoneBase: new THREE.MeshStandardMaterial({
@@ -844,17 +841,17 @@ export class StoneLanternSystem {
         metalness: 0.02,
       }),
       stoneShaft: new THREE.MeshStandardMaterial({
-        map: shaftPBR.map,
+        map: graniteBodyPBR.map,
         roughness: 0.88,
         metalness: 0.02,
       }),
       stoneScroll: new THREE.MeshStandardMaterial({
-        map: scrollPBR.map,
+        map: graniteBodyPBR.map,
         roughness: 0.88,
         metalness: 0.02,
       }),
       stoneJewel: new THREE.MeshStandardMaterial({
-        map: jewelPBR.map,
+        map: smoothRoofPBR.map,
         roughness: 0.86,
         metalness: 0.02,
       }),
@@ -912,9 +909,9 @@ export class StoneLanternSystem {
       buckets[bucket].push(normalizeForMerge(geo, obj.matrix));
     };
 
-    // 1. Hexagonal Base Plinth
-    const plinthLower = new THREE.CylinderGeometry(0.83, 0.86, 0.23, 6);
-    pushGeo('stoneBase', plinthLower, 0, 0.115, 0, 0, Math.PI / 6, 0);
+    // 1. Hexagonal Base Plinth (mở rộng chân đế xuống -0.32m để luôn bám liền mặt nền/bó vỉa)
+    const plinthLower = new THREE.CylinderGeometry(0.83, 0.90, 0.55, 6);
+    pushGeo('stoneBase', plinthLower, 0, -0.045, 0, 0, Math.PI / 6, 0);
     plinthLower.dispose();
 
     const plinthBevel = new THREE.CylinderGeometry(0.74, 0.83, 0.065, 6);
@@ -933,42 +930,33 @@ export class StoneLanternSystem {
       new THREE.Vector2(0.34, 0.475),
       new THREE.Vector2(0.0, 0.475),
     ];
-    const lotusCoreGeo = new THREE.LatheGeometry(lotusBasePts, 20);
+    const lotusCoreGeo = new THREE.LatheGeometry(lotusBasePts, 10);
     pushGeo('stoneDarkGroove', lotusCoreGeo, 0, 0.285, 0);
     lotusCoreGeo.dispose();
 
     const outerDownPetalGeo = createSculptedLotusPetalGeo(0.28, 0.46, 0.12, 0.1);
-    const innerDownPetalGeo = createSculptedLotusPetalGeo(0.2, 0.32, 0.09, 0.06);
     const parentObj = new THREE.Object3D();
     const childObj = new THREE.Object3D();
     parentObj.add(childObj);
 
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
       parentObj.position.set(Math.sin(a) * 0.34, 0.67, Math.cos(a) * 0.34);
       parentObj.rotation.set(0, a, 0);
       childObj.position.set(0, 0, 0);
       childObj.rotation.set(Math.PI * 0.72, 0, 0);
       parentObj.updateMatrixWorld(true);
       buckets.stoneBase.push(normalizeForMerge(outerDownPetalGeo, childObj.matrixWorld));
-
-      const a2 = ((i + 0.5) / 12) * Math.PI * 2;
-      parentObj.position.set(Math.sin(a2) * 0.33, 0.69, Math.cos(a2) * 0.33);
-      parentObj.rotation.set(0, a2, 0);
-      childObj.rotation.set(Math.PI * 0.74, 0, 0);
-      parentObj.updateMatrixWorld(true);
-      buckets.stoneBody.push(normalizeForMerge(innerDownPetalGeo, childObj.matrixWorld));
     }
     outerDownPetalGeo.dispose();
-    innerDownPetalGeo.dispose();
 
     // 3. Cylindrical Pillar Shaft
-    const shaftBaseRing = new THREE.CylinderGeometry(0.32, 0.365, 0.085, 10);
+    const shaftBaseRing = new THREE.CylinderGeometry(0.32, 0.365, 0.085, 8);
     pushGeo('stoneBody', shaftBaseRing, 0, 0.785, 0);
     shaftBaseRing.dispose();
 
-    const shaftDrum = new THREE.CylinderGeometry(0.292, 0.312, 1.12, 12, 1, false);
-    pushGeo('stoneShaft', shaftDrum, 0, 1.38, 0, 0, Math.PI, 0);
+    const shaftDrum = new THREE.CylinderGeometry(0.292, 0.312, 1.12, 8, 1, false);
+    pushGeo('stoneBody', shaftDrum, 0, 1.38, 0, 0, Math.PI, 0);
     shaftDrum.dispose();
 
     const midBandPts = [
@@ -978,11 +966,11 @@ export class StoneLanternSystem {
       new THREE.Vector2(0.332, 0.095),
       new THREE.Vector2(0.295, 0.12),
     ];
-    const midBandGeo = new THREE.LatheGeometry(midBandPts, 20);
+    const midBandGeo = new THREE.LatheGeometry(midBandPts, 8);
     pushGeo('stoneBody', midBandGeo, 0, 1.3, 0);
     midBandGeo.dispose();
 
-    const shaftTopRing = new THREE.CylinderGeometry(0.345, 0.305, 0.08, 10);
+    const shaftTopRing = new THREE.CylinderGeometry(0.345, 0.305, 0.08, 8);
     pushGeo('stoneBody', shaftTopRing, 0, 1.92, 0);
     shaftTopRing.dispose();
 
@@ -995,13 +983,13 @@ export class StoneLanternSystem {
       new THREE.Vector2(0.64, 0.3),
       new THREE.Vector2(0.0, 0.3),
     ];
-    const midFlareGeo = new THREE.LatheGeometry(midFlarePts, 20);
+    const midFlareGeo = new THREE.LatheGeometry(midFlarePts, 10);
     pushGeo('stoneDarkGroove', midFlareGeo, 0, 1.94, 0);
     midFlareGeo.dispose();
 
     const upFlarePetalGeo = createSculptedLotusPetalGeo(0.24, 0.36, 0.095, 0.075);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
       parentObj.position.set(Math.sin(a) * 0.33, 1.95, Math.cos(a) * 0.33);
       parentObj.rotation.set(0, a, 0);
       childObj.rotation.set(0.68, 0, 0);
@@ -1243,30 +1231,21 @@ export class StoneLanternSystem {
       new THREE.Vector2(0.15, 0.36),
       new THREE.Vector2(0.0, 0.36),
     ];
-    const cupGeo = new THREE.LatheGeometry(cupPts, 16);
+    const cupGeo = new THREE.LatheGeometry(cupPts, 8);
     pushGeo('stoneDarkGroove', cupGeo, 0, finialBaseY, 0);
     cupGeo.dispose();
 
     const finialOuterGeo = createSculptedLotusPetalGeo(0.18, 0.3, 0.075, 0.075);
-    const finialInnerGeo = createSculptedLotusPetalGeo(0.14, 0.26, 0.06, 0.05);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
       parentObj.position.set(Math.sin(a) * 0.15, finialBaseY + 0.1, Math.cos(a) * 0.15);
       parentObj.rotation.set(0, a, 0);
       childObj.position.set(0, 0, 0);
       childObj.rotation.set(0.42, 0, 0);
       parentObj.updateMatrixWorld(true);
       buckets.stoneBody.push(normalizeForMerge(finialOuterGeo, childObj.matrixWorld));
-
-      const a2 = ((i + 0.5) / 8) * Math.PI * 2;
-      parentObj.position.set(Math.sin(a2) * 0.14, finialBaseY + 0.14, Math.cos(a2) * 0.14);
-      parentObj.rotation.set(0, a2, 0);
-      childObj.rotation.set(0.28, 0, 0);
-      parentObj.updateMatrixWorld(true);
-      buckets.stoneBody.push(normalizeForMerge(finialInnerGeo, childObj.matrixWorld));
     }
     finialOuterGeo.dispose();
-    finialInnerGeo.dispose();
 
     const jewelPts = [
       new THREE.Vector2(0.0, 0.0),
@@ -1279,59 +1258,9 @@ export class StoneLanternSystem {
       new THREE.Vector2(0.032, 0.61),
       new THREE.Vector2(0.0, 0.64),
     ];
-    const jewelGeo = new THREE.LatheGeometry(jewelPts, 18);
-    pushGeo('stoneJewel', jewelGeo, 0, finialBaseY + 0.31, 0);
+    const jewelGeo = new THREE.LatheGeometry(jewelPts, 10);
+    pushGeo('stoneRoof', jewelGeo, 0, finialBaseY + 0.31, 0);
     jewelGeo.dispose();
-
-    // 8. 3D Moss Tufts around base
-    const randMoss = seededRandom(777);
-    const mossUnit = new THREE.IcosahedronGeometry(1.0, 1);
-    const mPos = mossUnit.attributes.position;
-    for (let i = 0; i < mPos.count; i++) {
-      const vx = mPos.getX(i);
-      const vy = mPos.getY(i);
-      const vz = mPos.getZ(i);
-      const n = 0.8 + 0.28 * Math.sin(vx * 5.0 + vz * 4.2);
-      mPos.setXYZ(i, vx * n, vy * 0.38 * n, vz * n);
-    }
-    mossUnit.computeVertexNormals();
-    for (let i = 0; i < 6; i++) {
-      const a0 = i * (Math.PI / 3) + Math.PI / 6;
-      const a1 = (i + 1) * (Math.PI / 3) + Math.PI / 6;
-      for (let k = 0; k < 4; k++) {
-        const t = randMoss();
-        const x = (Math.sin(a0) * (1 - t) + Math.sin(a1) * t) * 0.83;
-        const z = (Math.cos(a0) * (1 - t) + Math.cos(a1) * t) * 0.83;
-        pushGeo(
-          'moss',
-          mossUnit,
-          x,
-          0.012,
-          z,
-          (randMoss() - 0.5) * 0.22,
-          randMoss() * Math.PI * 2,
-          (randMoss() - 0.5) * 0.22,
-          0.045 + randMoss() * 0.055,
-          0.02 + randMoss() * 0.02,
-          0.045 + randMoss() * 0.055
-        );
-      }
-      const aMid = (a0 + a1) * 0.5 + (randMoss() - 0.5) * 0.25;
-      pushGeo(
-        'moss',
-        mossUnit,
-        Math.sin(aMid) * 0.66,
-        0.295,
-        Math.cos(aMid) * 0.66,
-        0,
-        randMoss() * Math.PI * 2,
-        0,
-        0.04 + randMoss() * 0.04,
-        0.018 + randMoss() * 0.016,
-        0.04 + randMoss() * 0.04
-      );
-    }
-    mossUnit.dispose();
 
     const parts: LanternTemplate['parts'] = [];
     for (const [key, geos] of Object.entries(buckets) as Array<[keyof typeof mats, THREE.BufferGeometry[]]>) {

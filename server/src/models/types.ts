@@ -120,6 +120,8 @@ export interface CharacterProgress {
 
 export interface PlayerNetState {
   id: string;
+  userId?: string;
+  characterId?: string;
   accountId?: string;
   mapId?: string;
   name: string;

@@ -10,7 +10,7 @@ export class NetworkClient {
   }
   private pendingJoin: {
     name: string;
-    pos: { x: number; y: number; z: number; yaw: number; isFlying: boolean; mapId?: string; skinTexture?: string; action?: string };
+    pos: { x: number; y: number; z: number; yaw: number; isFlying: boolean; mapId?: string; skinTexture?: string; action?: string; userId?: string; characterId?: string };
   } | null = null;
   private serverUrl: string;
   private hasAttempted = false;
@@ -101,7 +101,7 @@ export class NetworkClient {
 
   public joinWorld(
     name: string,
-    pos: { x: number; y: number; z: number; yaw: number; isFlying: boolean; mapId?: string; skinTexture?: string; action?: string }
+    pos: { x: number; y: number; z: number; yaw: number; isFlying: boolean; mapId?: string; skinTexture?: string; action?: string; userId?: string; characterId?: string }
   ): void {
     // Kích hoạt kết nối máy chủ khi chính thức vào thế giới
     if (!this.socket) {

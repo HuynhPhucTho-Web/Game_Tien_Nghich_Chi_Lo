@@ -166,9 +166,6 @@ export const Map01ThienHa: IMapDefinition = {
       // Tàng Kinh Các (2 đình ở khoảng trống Tây Nam & Bắc quanh cổ tháp, tách hẳn khỏi dãy núi phía Đông)
       { x: 51.0, y: 4.82, z: -24.0, rotY: Math.atan2(58.0 - 51.0, -34.0 - -24.0), scale: 0.82 },
       { x: 55.0, y: 4.82, z: -46.5, rotY: Math.atan2(58.0 - 55.0, -34.0 - -46.5), scale: 0.82 },
-      // Thiên Hà Đại Điện (2 đình hai bên cánh thành)
-      { x: -29.8, y: 7.78, z: -86.0, rotY: Math.PI / 6, scale: 0.86 },
-      { x: 29.8, y: 7.78, z: -86.0, rotY: -Math.PI / 6, scale: 0.86 },
     ];
     hexPavilionPlacements.forEach((hp) => {
       const sc = hp.scale ?? 0.58;

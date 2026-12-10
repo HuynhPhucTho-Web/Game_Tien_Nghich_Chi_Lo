@@ -153,7 +153,7 @@ export class WorldOverlayComponent {
     if (!isFirstPerson) {
       placeTag(
         playerPos.x,
-        playerPos.y + 2.9,
+        playerPos.y + 2.15,
         playerPos.z,
         playerName,
         Math.round((playerHp / Math.max(1, playerMaxHp)) * 100),
@@ -168,7 +168,7 @@ export class WorldOverlayComponent {
     for (let i = 0; i < bots.length && shownBots < 5; i++) {
       const b = bots[i];
       if (Math.hypot(b.renderX - playerPos.x, b.renderZ - playerPos.z) < 22) {
-        placeTag(b.renderX, b.renderY + 2.7, b.renderZ, b.name, 100, '#e2e8f0', 'bg-emerald-400');
+        placeTag(b.renderX, b.renderY + 2.15, b.renderZ, b.name, 100, '#e2e8f0', 'bg-emerald-400');
         shownBots++;
       }
     }

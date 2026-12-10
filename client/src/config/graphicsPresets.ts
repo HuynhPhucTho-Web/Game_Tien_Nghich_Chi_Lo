@@ -1,4 +1,4 @@
-export type QualityTier = 'ultra' | 'high' | 'perf';
+export type QualityTier = 'ultra' | 'high' | 'perf' | 'low';
 
 export interface GraphicsPreset {
   tier: QualityTier;
@@ -61,6 +61,21 @@ export const GRAPHICS_PRESETS: Record<QualityTier, GraphicsPreset> = {
     grassSegments: 2,
     grassMaxDistance: 34,
     wildflowerMaxCount: 150,
+  },
+  low: {
+    tier: 'low',
+    maxPixelRatio: 0.7,
+    shadowsEnabled: false,
+    shadowMapSize: 256,
+    maxViewDistance: 32,
+    nearChunkDistanceFactor: 0.30,
+    lodMidDistanceFactor: 0.55,
+    treeCullPadding: 12,
+    cloudDensityMultiplier: 0.25,
+    grassDensity: 1.5,
+    grassSegments: 1,
+    grassMaxDistance: 18,
+    wildflowerMaxCount: 0,
   },
 };
 

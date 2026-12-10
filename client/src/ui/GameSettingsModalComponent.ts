@@ -379,12 +379,19 @@ export class GameSettingsModalComponent {
     // Graphics Tier presets
     document.querySelectorAll('.gfx-preset-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        const tier = (btn as HTMLElement).dataset.gfx as 'ultra' | 'high' | 'perf';
+        const tier = (btn as HTMLElement).dataset.gfx as 'ultra' | 'high' | 'perf' | 'low';
         this.sceneManager.setQualityTier(tier);
         localStorage.setItem('gfx-quality-tier', tier);
         const lbl = document.getElementById('lbl-gfx-tier');
         if (lbl) {
-          lbl.textContent = tier === 'ultra' ? 'Ultra PBR + Bloom' : tier === 'high' ? 'High PBR' : 'Performance 60FPS';
+          lbl.textContent =
+            tier === 'ultra'
+              ? 'Ultra PBR + Bloom'
+              : tier === 'high'
+                ? 'High PBR'
+                : tier === 'perf'
+                  ? 'Performance 60FPS'
+                  : 'Thấp Nhất (Siêu Nhẹ)';
         }
         document.querySelectorAll('.gfx-preset-btn').forEach(b => {
           b.className = b === btn
