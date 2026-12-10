@@ -134,8 +134,6 @@ export function setupSocketHandlers(io: Server): void {
         if (data.hp !== undefined) cached.hp = data.hp;
         if (data.maxHp !== undefined) cached.maxHp = data.maxHp;
       }
-
-      socket.to(mapRoom(currentMapId)).emit('player:moved', { id: socket.id, ...data });
     });
 
     // 4. Thi triển kỹ năng (broadcast trong cùng map)

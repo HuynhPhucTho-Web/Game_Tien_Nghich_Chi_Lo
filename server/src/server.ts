@@ -59,7 +59,10 @@ const io = new Server(httpServer, {
   cors: {
     origin: '*',
     methods: ['GET', 'POST']
-  }
+  },
+  transports: ['polling', 'websocket'],
+  pingTimeout: 30000,
+  pingInterval: 15000,
 });
 
 setupSocketHandlers(io);

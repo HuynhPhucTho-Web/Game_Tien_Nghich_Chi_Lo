@@ -8,12 +8,15 @@ export class NetworkClient {
   public get selfId(): string {
     return this.selfSocketId || '';
   }
-  private pendingJoin: {
+  private lastJoin: {
     name: string;
     pos: { x: number; y: number; z: number; yaw: number; isFlying: boolean; mapId?: string; skinTexture?: string; action?: string; userId?: string; characterId?: string };
   } | null = null;
   private serverUrl: string;
-  private hasAttempted = false;
+  private lastMoveSentAt = 0;
+  private lastSentAction = '';
+  private lastSentFlying = false;
+  private hasShownConnectError = false;
 
   constructor(customUrl?: string) {
     this.serverUrl = customUrl || this.resolveServerUrl();
@@ -36,26 +39,32 @@ export class NetworkClient {
    * Kết nối WebSocket có kiểm soát (chỉ gọi khi vào thế giới game)
    */
   public connect(): void {
-    if (this.socket && (this.isConnected || this.socket.connected)) return;
-    if (this.hasAttempted && !this.isConnected) return;
+    if (this.socket) {
+      if (!this.socket.connected) {
+        this.socket.connect();
+      }
+      return;
+    }
 
     try {
-      this.hasAttempted = true;
       this.socket = io(this.serverUrl, {
-        reconnection: false, // Không tự động spam retry liên tục nếu server Node.js không bật
-        timeout: 3000,
-        transports: ['websocket', 'polling']
+        reconnection: true,
+        reconnectionAttempts: Infinity,
+        reconnectionDelay: 1500,
+        reconnectionDelayMax: 8000,
+        timeout: 15000,
+        transports: ['polling', 'websocket'],
+        upgrade: true,
       });
 
       this.socket.on('connect', () => {
         this.isConnected = true;
+        this.hasShownConnectError = false;
         this.selfSocketId = this.socket!.id || null;
         eventBus.emit('ui:banner', '✦ Đã kết nối với Tiên Môn Máy Chủ (Online Multiplayer)');
         eventBus.emit('network:status', true);
-        if (this.pendingJoin) {
-          const pj = this.pendingJoin;
-          this.pendingJoin = null;
-          this.joinWorld(pj.name, pj.pos);
+        if (this.lastJoin) {
+          this.emitPlayerJoin(this.lastJoin.name, this.lastJoin.pos);
         }
       });
 
@@ -90,29 +99,23 @@ export class NetworkClient {
         eventBus.emit('network:monster_updated', data);
       });
 
-      this.socket.on('connect_error', () => {
+      this.socket.on('connect_error', (err: Error) => {
         this.isConnected = false;
-        // Chạy chế độ Standalone / Offline mượt mà khi Server Node.js chưa bật
+        if (!this.hasShownConnectError) {
+          this.hasShownConnectError = true;
+          console.warn('[NetworkClient] Lỗi kết nối máy chủ multiplayer, đang thử lại...', err?.message || err);
+        }
       });
     } catch {
-      // Bỏ qua lỗi kết nối máy chủ Node.js cục bộ
+      // Bỏ qua lỗi khởi tạo socket
     }
   }
 
-  public joinWorld(
+  private emitPlayerJoin(
     name: string,
     pos: { x: number; y: number; z: number; yaw: number; isFlying: boolean; mapId?: string; skinTexture?: string; action?: string; userId?: string; characterId?: string }
   ): void {
-    // Kích hoạt kết nối máy chủ khi chính thức vào thế giới
-    if (!this.socket) {
-      this.connect();
-    }
-
-    if (!this.socket || !this.isConnected) {
-      this.pendingJoin = { name, pos };
-      return;
-    }
-    this.pendingJoin = null;
+    if (!this.socket || !this.isConnected) return;
     this.socket.emit('player:join', {
       name,
       ...pos,
@@ -122,10 +125,32 @@ export class NetworkClient {
     });
   }
 
+  public joinWorld(
+    name: string,
+    pos: { x: number; y: number; z: number; yaw: number; isFlying: boolean; mapId?: string; skinTexture?: string; action?: string; userId?: string; characterId?: string }
+  ): void {
+    this.lastJoin = { name, pos: { ...pos } };
+
+    // Kích hoạt kết nối máy chủ khi chính thức vào thế giới
+    if (!this.socket) {
+      this.connect();
+    } else if (!this.socket.connected) {
+      this.socket.connect();
+    }
+
+    if (!this.socket || !this.isConnected) {
+      return;
+    }
+    this.emitPlayerJoin(name, pos);
+  }
+
   public switchMap(
     mapId: string,
     pos: { x: number; y: number; z: number; yaw: number; isFlying: boolean }
   ): void {
+    if (this.lastJoin) {
+      this.lastJoin.pos = { ...this.lastJoin.pos, ...pos, mapId };
+    }
     if (!this.socket || !this.isConnected) return;
     this.socket.emit('player:switch_map', { mapId, ...pos });
   }
@@ -141,7 +166,27 @@ export class NetworkClient {
     skinTexture?: string;
     action?: string;
   }): void {
+    if (this.lastJoin) {
+      this.lastJoin.pos.x = pos.x;
+      this.lastJoin.pos.y = pos.y;
+      this.lastJoin.pos.z = pos.z;
+      this.lastJoin.pos.yaw = pos.yaw;
+      this.lastJoin.pos.isFlying = pos.isFlying;
+      if (pos.skinTexture) this.lastJoin.pos.skinTexture = pos.skinTexture;
+      if (pos.action) this.lastJoin.pos.action = pos.action;
+    }
     if (!this.socket || !this.isConnected) return;
+
+    const now = performance.now();
+    const stateChanged =
+      pos.isFlying !== this.lastSentFlying ||
+      (pos.action || '') !== this.lastSentAction;
+    if (!stateChanged && now - this.lastMoveSentAt < 90) {
+      return;
+    }
+    this.lastMoveSentAt = now;
+    this.lastSentFlying = pos.isFlying;
+    this.lastSentAction = pos.action || '';
     this.socket.emit('player:move', pos);
   }
 
@@ -173,7 +218,8 @@ export class NetworkClient {
       this.socket = null;
     }
     this.isConnected = false;
-    this.hasAttempted = false;
+    this.lastJoin = null;
+    this.hasShownConnectError = false;
     this.selfSocketId = null;
     eventBus.emit('network:status', false);
   }

@@ -558,7 +558,8 @@ export class BotManager {
         b.renderX += (b.netX - b.renderX) * alpha;
         b.renderY += (b.netY - b.renderY) * alpha;
         b.renderZ += (b.netZ - b.renderZ) * alpha;
-        const dYaw = ((b.netYaw - b.renderYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+        const diffYaw = b.netYaw - b.renderYaw;
+        const dYaw = Math.atan2(Math.sin(diffYaw), Math.cos(diffYaw));
         b.renderYaw += dYaw * alpha;
       } else {
         b.renderX = b.netX; b.renderY = b.netY; b.renderZ = b.netZ; b.renderYaw = b.netYaw;

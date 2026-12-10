@@ -118,7 +118,6 @@ function setupSocketHandlers(io) {
                 if (data.maxHp !== undefined)
                     cached.maxHp = data.maxHp;
             }
-            socket.to(mapRoom(currentMapId)).emit('player:moved', { id: socket.id, ...data });
         });
         // 4. Thi triển kỹ năng (broadcast trong cùng map)
         socket.on('player:cast_skill', (packet) => {

@@ -58,7 +58,10 @@ const io = new socket_io_1.Server(httpServer, {
     cors: {
         origin: '*',
         methods: ['GET', 'POST']
-    }
+    },
+    transports: ['polling', 'websocket'],
+    pingTimeout: 30000,
+    pingInterval: 15000,
 });
 (0, socketHandler_js_1.setupSocketHandlers)(io);
 // Khởi chạy Server và kết nối MongoDB
