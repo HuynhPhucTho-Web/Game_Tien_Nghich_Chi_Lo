@@ -98,11 +98,17 @@ export class HUDComponent {
       const bannerText = document.getElementById('center-banner-text');
       if (banner && bannerText) {
         bannerText.textContent = '🎁 Đã nhận Điểm Danh Phúc Lợi Ngày: +100 Linh Thạch!';
+        banner.removeAttribute('hidden');
+        banner.removeAttribute('style');
         banner.classList.remove('opacity-0', '-translate-y-2');
         banner.classList.add('opacity-100', 'translate-y-0');
         setTimeout(() => {
           banner.classList.remove('opacity-100', 'translate-y-0');
           banner.classList.add('opacity-0', '-translate-y-2');
+          window.setTimeout(() => {
+            banner.setAttribute('hidden', '');
+            banner.setAttribute('style', 'display:none');
+          }, 300);
         }, 2500);
       }
     });

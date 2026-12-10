@@ -388,13 +388,17 @@ export class UIManager {
   public showBanner(msg: string): void {
     if (!this.bannerEl || !this.bannerTextEl) return;
     this.bannerTextEl.textContent = msg;
-    this.bannerEl.classList.remove('opacity-0', '-translate-y-2');
-    this.bannerEl.classList.add('opacity-100', 'translate-y-0');
+    this.bannerEl.removeAttribute('hidden');
+    this.bannerEl.removeAttribute('style');
 
     clearTimeout(this.bannerTimer);
     this.bannerTimer = setTimeout(() => {
       this.bannerEl.classList.remove('opacity-100', 'translate-y-0');
       this.bannerEl.classList.add('opacity-0', '-translate-y-2');
+      window.setTimeout(() => {
+        this.bannerEl?.setAttribute('hidden', '');
+        this.bannerEl?.setAttribute('style', 'display:none');
+      }, 300);
     }, 2400);
   }
 

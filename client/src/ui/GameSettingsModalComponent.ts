@@ -19,6 +19,7 @@ export class GameSettingsModalComponent {
   ) {
     this.modal = document.getElementById('game-settings-modal');
     this.bindEvents();
+    this.setupIsolatedSettingsTabs();
     this.bindAudioControls();
     this.bindGraphicsControls();
     this.syncAudioUI();
@@ -37,13 +38,7 @@ export class GameSettingsModalComponent {
       }
     });
 
-    // Chuyển Tabs
-    document.querySelectorAll('.settings-tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const tab = (btn as HTMLElement).dataset.tab as 'account' | 'audio' | 'graphics';
-        if (tab) this.switchTab(tab);
-      });
-    });
+    // Chuyển Tabs được quản lý bởi setupIsolatedSettingsTabs()
 
     // Các nút mở modal Cài Đặt (Top-Right HUD)
     const openSettingsHandler = () => this.toggle();
@@ -191,22 +186,42 @@ export class GameSettingsModalComponent {
 
     // Cập nhật tab buttons
     document.querySelectorAll('.settings-tab-btn').forEach(btn => {
-      const btnTab = (btn as HTMLElement).dataset.tab;
-      if (btnTab === tab) {
-        btn.className = 'settings-tab-btn active px-4 py-2 rounded-t-lg font-bold text-sm flex items-center gap-2 border-b-2 border-amber-400 text-amber-300 transition cursor-pointer';
-      } else {
-        btn.className = 'settings-tab-btn px-4 py-2 rounded-t-lg font-semibold text-sm flex items-center gap-2 border-b-2 border-transparent text-slate-400 hover:text-amber-200 transition cursor-pointer';
-      }
+      const el = btn as HTMLElement;
+      const isSelected = el.dataset.tab === tab;
+      el.classList.toggle('active', isSelected);
+      el.classList.toggle('border-amber-400', isSelected);
+      el.classList.toggle('text-amber-300', isSelected);
+      el.classList.toggle('font-bold', isSelected);
+      el.classList.toggle('border-transparent', !isSelected);
+      el.classList.toggle('text-slate-400', !isSelected);
+      el.classList.toggle('font-semibold', !isSelected);
     });
 
     // Cập nhật tab contents
-    const tabAccount = document.getElementById('tab-content-settings-account');
-    const tabAudio = document.getElementById('tab-content-settings-audio');
-    const tabGraphics = document.getElementById('tab-content-settings-graphics');
+    const panels: Record<'account' | 'audio' | 'graphics', HTMLElement | null> = {
+      account: document.getElementById('tab-content-settings-account'),
+      audio: document.getElementById('tab-content-settings-audio'),
+      graphics: document.getElementById('tab-content-settings-graphics'),
+    };
 
-    if (tabAccount) tabAccount.classList.toggle('hidden', tab !== 'account');
-    if (tabAudio) tabAudio.classList.toggle('hidden', tab !== 'audio');
-    if (tabGraphics) tabGraphics.classList.toggle('hidden', tab !== 'graphics');
+    Object.entries(panels).forEach(([key, panel]) => {
+      if (!panel) return;
+      const isActive = key === tab;
+      panel.classList.toggle('hidden', !isActive);
+      panel.classList.toggle('is-active', isActive);
+      panel.classList.remove('slide-from-right');
+      if (!isActive) panel.setAttribute('hidden', '');
+      else panel.removeAttribute('hidden');
+    });
+
+    const contentContainer = document.getElementById('settings-tab-content');
+    if (contentContainer) contentContainer.scrollTop = 0;
+
+    const activePanel = panels[tab];
+    if (activePanel) {
+      void activePanel.offsetWidth;
+      activePanel.classList.add('slide-from-right');
+    }
 
     if (tab === 'account') this.syncAccountInfo();
     if (tab === 'audio') this.syncAudioUI();
@@ -607,5 +622,63 @@ export class GameSettingsModalComponent {
 
       eventBus.emit('ui:banner', '✦ Đã khôi phục cài đặt cảnh quan mặc định');
     });
+  }
+
+  private setupIsolatedSettingsTabs(): void {
+    const nav = document.getElementById('settings-tabs-nav');
+    const contentContainer = document.getElementById('settings-tab-content');
+    if (!nav || !contentContainer) return;
+
+    const tabButtons = Array.from(nav.querySelectorAll<HTMLButtonElement>('.settings-tab-btn'));
+    const panelMap: Record<'account' | 'audio' | 'graphics', HTMLElement | null> = {
+      account: document.getElementById('tab-content-settings-account'),
+      audio: document.getElementById('tab-content-settings-audio'),
+      graphics: document.getElementById('tab-content-settings-graphics'),
+    };
+
+    const switchSettingsTab = (targetKey: 'account' | 'audio' | 'graphics') => {
+      const activePanel = panelMap[targetKey];
+      if (!activePanel) return;
+
+      tabButtons.forEach((btn) => {
+        const isSelected = btn.dataset.tab === targetKey;
+        btn.classList.toggle('active', isSelected);
+        btn.classList.toggle('border-amber-400', isSelected);
+        btn.classList.toggle('text-amber-300', isSelected);
+        btn.classList.toggle('font-bold', isSelected);
+        btn.classList.toggle('border-transparent', !isSelected);
+        btn.classList.toggle('text-slate-400', !isSelected);
+        btn.classList.toggle('font-semibold', !isSelected);
+      });
+
+      Object.entries(panelMap).forEach(([key, panel]) => {
+        if (!panel) return;
+        if (key !== targetKey) {
+          panel.classList.remove('is-active', 'slide-from-right');
+          panel.classList.add('hidden');
+          panel.setAttribute('hidden', '');
+        }
+      });
+
+      activePanel.removeAttribute('hidden');
+      activePanel.classList.remove('hidden', 'slide-from-right');
+      activePanel.classList.add('is-active');
+      contentContainer.scrollTop = 0;
+
+      void activePanel.offsetWidth;
+      activePanel.classList.add('slide-from-right');
+      this.switchTab(targetKey);
+    };
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const targetKey = btn.dataset.tab as 'account' | 'audio' | 'graphics' | undefined;
+        if (targetKey) switchSettingsTab(targetKey);
+      }, true);
+    });
+
+    switchSettingsTab('account');
   }
 }

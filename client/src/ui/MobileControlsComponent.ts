@@ -33,10 +33,18 @@ export class MobileControlsComponent {
     this.dismissRotateBtn = document.getElementById('btn-dismiss-rotate-prompt');
     this.chatToggleBtn = document.getElementById('btn-mobile-chat-toggle');
     this.chatPanel = document.getElementById('hud-chat-panel');
+    const toolsToggleBtn = document.getElementById('btn-mobile-tools-toggle');
+    const topToolbar = document.getElementById('hud-top-toolbar');
 
     this.bindJoystickEvents();
     this.bindUIEvents();
     this.refreshResponsiveState();
+
+    toolsToggleBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      topToolbar?.classList.toggle('mobile-tools-open');
+      toolsToggleBtn.classList.toggle('xx-menu-pill-active', topToolbar?.classList.contains('mobile-tools-open') ?? false);
+    });
   }
 
   private isTouchCapable(): boolean {

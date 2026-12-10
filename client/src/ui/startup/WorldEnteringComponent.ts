@@ -45,18 +45,32 @@ export class WorldEnteringComponent {
   }
 
   public async loadWithEngine(engine: any, onComplete: () => void): Promise<void> {
+    let finished = false;
+    const finishOnce = () => {
+      if (finished) return;
+      finished = true;
+      onComplete();
+    };
+
+    const timeoutId = window.setTimeout(() => {
+      if (finished) return;
+      console.warn('Nạp thế giới quá thời gian; chuyển sang chế độ khôi phục để không kẹt màn hình tải.');
+      this.setProgress(100, 'Đã khôi phục và mở thế giới!');
+      finishOnce();
+    }, 12000);
+
     try {
       this.setProgress(5, 'Đang chuẩn bị nhập thế tu chân...');
       await engine.loadWorldAsync((percent: number, text: string) => {
         this.setProgress(percent, text);
       });
+      window.clearTimeout(timeoutId);
       this.setProgress(100, 'Đã mở Cánh Cổng Tiên Giới!');
-      setTimeout(() => {
-        onComplete();
-      }, 350);
+      window.setTimeout(finishOnce, 350);
     } catch (err) {
+      window.clearTimeout(timeoutId);
       console.error('Lỗi khi nạp thế giới:', err);
-      onComplete();
+      finishOnce();
     }
   }
 

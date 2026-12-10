@@ -778,6 +778,7 @@ body.mobile-controls-active #hud-chat-panel {
   }
   #quest-desc {
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     font-size: 9.5px;
     margin-bottom: 4px;
   }
@@ -815,13 +816,296 @@ body.mobile-controls-active #hud-chat-panel {
   }
 }
 
-/* Animation icon nhắc xoay ngang điện thoại */
-@keyframes rotatePhoneHint {
-  0%, 15%   { transform: rotate(0deg); }
-  45%, 70%  { transform: rotate(-90deg); }
-  90%, 100% { transform: rotate(0deg); }
+/* Cụm công cụ mobile thu gọn */
+.xx-mobile-tools-toggle {
+  display: none;
 }
-.xx-rotate-phone-icon {
-  display: inline-block;
-  animation: rotatePhoneHint 2.2s ease-in-out infinite;
+
+@media (pointer: coarse) and (max-width: 640px) and (orientation: portrait) {
+  /* Tên nhân vật và cảnh giới không bị badge trạng thái đẩy */
+  #hud-left-col {
+    width: 190px;
+  }
+  #hud-left-col {
+    position: relative;
+  }
+  #hud-flight-pill {
+    position: absolute;
+    left: 46px;
+    top: 49px;
+    z-index: 25;
+  }
+  #hud-player-name {
+    max-width: 118px;
+  }
+  #hud-realm-badge {
+    max-width: 118px;
+  }
+
+  /* Góc trên bên phải: cài đặt, thoát và minimap không rớt vào giữa */
+  #hud-right-col {
+    position: fixed;
+    top: 6px;
+    right: 6px;
+    width: 96px;
+    align-items: flex-end;
+    gap: 2px;
+  }
+  #hud-right-col > div:first-child {
+    gap: 3px;
+  }
+  #hud-right-col #btn-top-settings,
+  #hud-right-col #btn-top-exit {
+    height: 24px;
+    padding: 0 2px;
+    border-width: 4px 8px;
+    font-size: 8.5px;
+  }
+  #hud-right-col [id="btn-welfare"],
+  #hud-right-col [id="btn-events"] {
+    display: none;
+  }
+  #hud-right-col > div:last-child > div:first-child {
+    display: none;
+  }
+  #hud-right-col .relative.w-24 {
+    width: 88px;
+    height: 88px;
+  }
+  #hud-right-col [id="hud-zone-name"] {
+    max-width: 96px;
+  }
+
+  /* Gom thanh công cụ thành một nút mở popup */
+  #hud-top-toolbar {
+    position: fixed;
+    top: 98px;
+    right: 6px;
+    width: auto;
+    max-width: 146px;
+  }
+  #hud-top-toolbar > div {
+    width: 38px;
+    margin-left: auto;
+  }
+  .xx-mobile-tools-toggle {
+    display: inline-flex !important;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    padding: 0;
+    border-width: 5px;
+  }
+  #hud-top-toolbar > div > *:not(.xx-mobile-tools-toggle) {
+    display: none !important;
+  }
+  #hud-top-toolbar.mobile-tools-open > div {
+    width: 118px;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  #hud-top-toolbar.mobile-tools-open #btn-camera-mode,
+  #hud-top-toolbar.mobile-tools-open #btn-auto-move,
+  #hud-top-toolbar.mobile-tools-open #btn-toggle-hud,
+  #hud-top-toolbar.mobile-tools-open #hud-time-badge {
+    display: inline-flex !important;
+  }
+  #hud-top-toolbar.mobile-tools-open #btn-toggle-mobile-pad {
+    display: none !important;
+  }
+  #hud-top-toolbar > div > #hud-perf-badge {
+    display: inline-flex !important;
+    position: fixed;
+    top: 4px;
+    right: 105px;
+    height: 18px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  /* Minimap/FPS không chiếm khu vực quan sát nhân vật */
+  #hud-perf-badge {
+    position: fixed;
+    top: 4px;
+    right: 105px;
+    height: 18px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  /* Cụm joystick gọn, chat nằm phía trên joystick */
+  #mobile-controls-root {
+    bottom: 5px;
+    left: 5px;
+  }
+  .xx-joystick-base {
+    width: 82px;
+    height: 82px;
+  }
+  .xx-joystick-ring {
+    inset: 10px;
+  }
+  .xx-joystick-thumb {
+    width: 34px;
+    height: 34px;
+  }
+  #mobile-quick-actions {
+    position: absolute;
+  }
+  #btn-mobile-flight {
+    position: fixed;
+    right: 7px;
+    bottom: 172px;
+  }
+  #btn-mobile-chat-toggle {
+    position: fixed;
+    left: 7px;
+    bottom: 112px;
+  }
+  .xx-mobile-quick-btn {
+    min-width: 48px;
+    height: 28px;
+  }
+
+  /* Hành động và Ngự Kiếm nằm cùng cột mép phải */
+  #hud-action-menu-root {
+    right: 7px;
+    top: auto;
+    bottom: 128px;
+    transform: none;
+  }
+  #action-menu-popup {
+    position: fixed;
+    right: 50px;
+    bottom: 128px;
+  }
+
+  /* Thu cụm kỹ năng một chút để không che tầm nhìn */
+  #hud-skill-cluster {
+    transform: scale(0.72);
+    transform-origin: bottom right;
+  }
+}
+
+/* ================================================================
+   CÀI ĐẶT MOBILE: THIẾT KẾ LẠI NGẮN GỌN, CUỘN RIÊNG
+   ================================================================ */
+/* Hiệu ứng chuyển tab từ phải sang trái */
+@keyframes settingsSlideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.settings-tab-panel.slide-from-right {
+  animation: settingsSlideInRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Responsive nhỏ gọn cho Mobile */
+@media (max-width: 640px) {
+  #game-settings-modal {
+    padding: 8px !important;
+  }
+
+  #game-settings-modal .settings-modal-dialog {
+    width: calc(100vw - 16px) !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 16px) !important;
+    padding: 12px 10px 12px !important;
+  }
+
+  #game-settings-modal .settings-modal-header {
+    position: static !important;
+    height: auto !important;
+    margin-bottom: 4px !important;
+    padding: 6px 8px !important;
+  }
+
+  #game-settings-modal h2 {
+    font-size: 13px !important;
+    line-height: 1.2 !important;
+  }
+
+  #settings-tabs-nav {
+    height: auto !important;
+    padding: 4px 2px 0 !important;
+    gap: 4px !important;
+  }
+
+  #settings-tabs-nav .settings-tab-btn {
+    height: 32px !important;
+    padding: 4px 4px !important;
+    font-size: 10px !important;
+    line-height: 1.1 !important;
+  }
+
+  #settings-tab-content {
+    padding: 8px 2px 10px !important;
+    overflow-x: clip !important;
+    overflow-y: auto !important;
+  }
+
+  /* Giữ các nút hành động tài khoản nằm gọn trong khung, không tràn ra ngoài */
+  #tab-content-settings-account {
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  #tab-content-settings-account > div:last-child {
+    margin-top: 2px !important;
+  }
+
+  #settings-tab-content::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  #settings-tab-content::-webkit-scrollbar-thumb {
+    background: rgba(212, 169, 78, 0.72);
+    border-radius: 9999px;
+  }
+}
+
+/* Khóa cứng: panel có .hidden hoặc không có .is-active thì ẩn hoàn toàn */
+#settings-tab-content .settings-tab-panel.hidden,
+#settings-tab-content .settings-tab-panel:not(.is-active) {
+  display: none !important;
+}
+
+#settings-tab-content .settings-tab-panel.is-active {
+  display: flex !important;
+  flex-direction: column;
+  width: 100%;
+}
+
+/* Hiệu ứng trượt từ phải sang trái khi chuyển tab */
+@keyframes settingsSlideFromRight {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+#settings-tab-content .settings-tab-panel.slide-from-right {
+  animation: settingsSlideFromRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Khung chứa tab chống tràn ngang */
+#settings-tab-content {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
 }
