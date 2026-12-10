@@ -1,4 +1,4 @@
-import { firebaseCharacter, CharacterDef } from '../../services/firebaseCharacterService.js';
+import { firebaseCharacter, CharacterDef, AVATAR_ICONS, DEFAULT_AVATAR_PATH, resolveCharacterAvatar } from '../../services/firebaseCharacterService.js';
 import { UserProfile } from '../../services/firebaseAuthService.js';
 import { PLAYER_SKIN_TEXTURES } from '../../entities/PlayerEntity.js';
 
@@ -55,6 +55,9 @@ export class CharacterSelectComponent {
             <div class="mt-3 pt-2.5 border-t border-white/10 flex gap-2">
               <button id="btn-show-create-form" type="button" class="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-200 font-semibold text-xs transition cursor-pointer">
                 ➕ Tạo Nhân Vật Mới
+              </button>
+              <button id="btn-rename-char" type="button" class="px-2.5 py-2 rounded-lg bg-amber-950/70 hover:bg-amber-900 border border-amber-400/40 text-amber-200 font-semibold text-xs transition cursor-pointer hidden" title="Đổi Đạo Hiệu nhân vật đang chọn">
+                ✏️ Đổi Tên
               </button>
               <button id="btn-delete-char" type="button" class="px-3 py-2 rounded-lg bg-red-950/80 hover:bg-red-900 border border-red-500/40 text-red-300 font-semibold text-xs transition cursor-pointer hidden">
                 🗑️ Xóa
@@ -124,6 +127,27 @@ export class CharacterSelectComponent {
                       <span class="block font-bold text-xs text-amber-200 truncate">${skin.label}</span>
                       <span class="block text-[9px] text-slate-300 truncate">${skin.desc}</span>
                     </div>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Chọn Ảnh Đại Diện (Avatar) -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-semibold text-amber-300">Ảnh Đại Diện (Avatar)</label>
+                <span class="text-[10px] text-slate-400">Mặc định dùng Avatar Google nếu có</span>
+              </div>
+              <div id="avatar-picker-grid" class="grid grid-cols-6 sm:grid-cols-9 gap-1.5 max-h-28 overflow-y-auto p-1.5 rounded-lg bg-slate-950/70 border border-slate-800">
+                <label id="avatar-google-option" class="avatar-choice-card hidden relative rounded-lg p-0.5 border border-slate-700 bg-slate-900/80 cursor-pointer transition hover:border-amber-300" title="Dùng Avatar Google Gmail">
+                  <input type="radio" name="char_avatar" value="__google__" class="hidden" />
+                  <img id="avatar-google-img" src="${DEFAULT_AVATAR_PATH}" alt="Google Avatar" class="w-9 h-9 rounded-md object-cover mx-auto" />
+                  <span class="block text-[8px] text-center text-cyan-300 font-semibold mt-0.5 truncate">Google</span>
+                </label>
+                ${AVATAR_ICONS.map((iconPath, idx) => `
+                  <label class="avatar-choice-card relative rounded-lg p-0.5 ${idx === 0 ? 'border-2 border-amber-400 bg-amber-950/40' : 'border border-slate-700 bg-slate-900/80'} cursor-pointer transition hover:border-amber-300" title="Avatar ${idx + 1}">
+                    <input type="radio" name="char_avatar" value="${iconPath}" ${idx === 0 ? 'checked' : ''} class="hidden" />
+                    <img src="${iconPath}" alt="Avatar ${idx + 1}" class="w-9 h-9 rounded-md object-cover mx-auto" />
                   </label>
                 `).join('')}
               </div>
@@ -208,6 +232,57 @@ export class CharacterSelectComponent {
       });
     });
 
+    // Avatar card selection UI
+    const avatarCards = this.element?.querySelectorAll('.avatar-choice-card');
+    avatarCards?.forEach(card => {
+      card.addEventListener('click', () => {
+        avatarCards.forEach(c => {
+          c.classList.remove('border-2', 'border-amber-400', 'bg-amber-950/40');
+          c.classList.add('border', 'border-slate-700', 'bg-slate-900/80');
+        });
+        card.classList.remove('border', 'border-slate-700', 'bg-slate-900/80');
+        card.classList.add('border-2', 'border-amber-400', 'bg-amber-950/40');
+        const radio = card.querySelector('input[type="radio"]') as HTMLInputElement;
+        if (radio) {
+          radio.checked = true;
+          const resolved = radio.value === '__google__'
+            ? (this.currentUser?.photoURL || DEFAULT_AVATAR_PATH)
+            : radio.value;
+          if (this.selectedCharacter) {
+            this.selectedCharacter.avatar = resolved;
+            if (this.selectedCharacter.id) {
+              firebaseCharacter.saveProgressDebounced(this.selectedCharacter.id, { avatar: resolved });
+            }
+            this.renderCharacterList();
+          }
+        }
+      });
+    });
+
+    // Rename selected character
+    document.getElementById('btn-rename-char')?.addEventListener('click', async () => {
+      if (!this.selectedCharacter) return;
+      const newName = prompt('Nhập Đạo Hiệu mới cho nhân vật:', this.selectedCharacter.name)?.trim();
+      if (!newName || newName === this.selectedCharacter.name) return;
+      const trimmed = newName.slice(0, 18);
+      this.selectedCharacter.name = trimmed;
+      if (this.selectedCharacter.id) {
+        await firebaseCharacter.saveProgressImmediate(this.selectedCharacter.id, { name: trimmed });
+      }
+      localStorage.setItem('player_name', trimmed);
+      try {
+        const cached = localStorage.getItem('current_active_char');
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && (!parsed.id || parsed.id === this.selectedCharacter.id)) {
+            parsed.name = trimmed;
+            localStorage.setItem('current_active_char', JSON.stringify(parsed));
+          }
+        }
+      } catch {}
+      this.renderCharacterList();
+    });
+
     // Delete character
     document.getElementById('btn-delete-char')?.addEventListener('click', async () => {
       if (!this.selectedCharacter?.id || !this.currentUser) return;
@@ -224,9 +299,31 @@ export class CharacterSelectComponent {
       this.selectedCharacter = null;
     }
     this.currentUser = user;
+    const googleOpt = document.getElementById('avatar-google-option');
+    const googleImg = document.getElementById('avatar-google-img') as HTMLImageElement | null;
+    if (googleOpt && googleImg) {
+      if (user.photoURL) {
+        googleImg.src = user.photoURL;
+        googleOpt.classList.remove('hidden');
+        const googleRadio = googleOpt.querySelector('input[type="radio"]') as HTMLInputElement | null;
+        if (googleRadio) {
+          const allAvatarCards = this.element?.querySelectorAll('.avatar-choice-card');
+          allAvatarCards?.forEach(c => {
+            c.classList.remove('border-2', 'border-amber-400', 'bg-amber-950/40');
+            c.classList.add('border', 'border-slate-700', 'bg-slate-900/80');
+          });
+          googleOpt.classList.remove('border', 'border-slate-700', 'bg-slate-900/80');
+          googleOpt.classList.add('border-2', 'border-amber-400', 'bg-amber-950/40');
+          googleRadio.checked = true;
+        }
+      } else {
+        googleOpt.classList.add('hidden');
+      }
+    }
     const box = document.getElementById('character-list-box');
     const badge = document.getElementById('char-count-badge');
     const deleteBtn = document.getElementById('btn-delete-char');
+    const renameBtn = document.getElementById('btn-rename-char');
 
     if (box) box.innerHTML = '<div class="text-xs text-slate-400 text-center py-6">Đang tải nhân vật từ Firestore...</div>';
 
@@ -240,6 +337,7 @@ export class CharacterSelectComponent {
         name: defaultName,
         faction: 'Vô Cực Kiếm Tôn',
         spiritualRoot: 'Thiên Linh Căn (Thủy • Lôi)',
+        avatar: user.photoURL || DEFAULT_AVATAR_PATH,
         serverId: 's1'
       });
       if (res.character) {
@@ -256,6 +354,10 @@ export class CharacterSelectComponent {
       if (this.selectedCharacter) deleteBtn.classList.remove('hidden');
       else deleteBtn.classList.add('hidden');
     }
+    if (renameBtn) {
+      if (this.selectedCharacter) renameBtn.classList.remove('hidden');
+      else renameBtn.classList.add('hidden');
+    }
 
     this.renderCharacterList();
   }
@@ -263,6 +365,7 @@ export class CharacterSelectComponent {
   private renderCharacterList(): void {
     const box = document.getElementById('character-list-box');
     const deleteBtn = document.getElementById('btn-delete-char');
+    const renameBtn = document.getElementById('btn-rename-char');
     if (!box) return;
 
     if (this.characters.length === 0) {
@@ -270,20 +373,27 @@ export class CharacterSelectComponent {
       return;
     }
 
-    box.innerHTML = this.characters.map(character => `
+    box.innerHTML = this.characters.map(character => {
+      const avatarSrc = resolveCharacterAvatar(character, this.currentUser);
+      return `
       <button type="button" class="character-card w-full text-left p-2.5 rounded-lg border transition cursor-pointer ${this.selectedCharacter?.id === character.id ? 'border-amber-400 bg-amber-950/60 shadow-md ring-1 ring-amber-400/50' : 'border-slate-700 bg-slate-900/80 hover:bg-slate-800'}" data-id="${character.id}">
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-bold text-amber-200">${character.name}</span>
-          <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono">Tầng ${character.realmIndex || 1}</span>
+        <div class="flex items-center gap-2.5">
+          <img src="${avatarSrc}" alt="${character.name}" onerror="this.onerror=null;this.src='${DEFAULT_AVATAR_PATH}';" class="w-10 h-10 rounded-full object-cover border border-amber-400/60 bg-slate-950 shrink-0" />
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-sm font-bold text-amber-200 truncate">${character.name}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono shrink-0">Tầng ${character.realmIndex || 1}</span>
+            </div>
+            <div class="flex items-center justify-between mt-1 text-[10px]">
+              <span class="text-emerald-300/90 font-medium">📜 Chương ${(character.questIndex ?? 0) + 1}</span>
+              <span class="text-amber-300 font-mono">🪙 ${character.spiritStones ?? 500}</span>
+            </div>
+            <span class="block text-[10px] text-slate-400 mt-0.5 truncate">${character.faction || 'Vô Cực Kiếm Tôn'} · ${character.spiritualRoot || 'Thiên Linh Căn'}</span>
+          </div>
         </div>
-        <div class="flex items-center justify-between mt-1 text-[10px]">
-          <span class="text-emerald-300/90 font-medium">📜 Cốt truyện: Chương ${(character.questIndex ?? 0) + 1}</span>
-          <span class="text-amber-300 font-mono">🪙 ${character.spiritStones ?? 500} Linh Thạch</span>
-        </div>
-        <span class="block text-[10px] text-slate-400 mt-0.5">${character.faction || 'Vô Cực Kiếm Tôn'} · ${character.spiritualRoot || 'Thiên Linh Căn'}</span>
-        <span class="block text-[10px] text-cyan-300/80 mt-0.5">👘 ${PLAYER_SKIN_TEXTURES[character.skinTexture || 'texture1']?.label || 'Thanh Y Đạo Bào'}</span>
       </button>
-    `).join('');
+    `;
+    }).join('');
 
     box.querySelectorAll('.character-card').forEach(card => {
       card.addEventListener('click', () => {
@@ -292,6 +402,10 @@ export class CharacterSelectComponent {
         if (deleteBtn) {
           if (this.selectedCharacter) deleteBtn.classList.remove('hidden');
           else deleteBtn.classList.add('hidden');
+        }
+        if (renameBtn) {
+          if (this.selectedCharacter) renameBtn.classList.remove('hidden');
+          else renameBtn.classList.add('hidden');
         }
         this.renderCharacterList();
       });
@@ -305,6 +419,7 @@ export class CharacterSelectComponent {
     const rootSelect = document.getElementById('select-char-root') as HTMLSelectElement;
     const factionInput = document.querySelector('input[name="char_faction"]:checked') as HTMLInputElement;
     const skinInput = document.querySelector('input[name="char_skin_texture"]:checked') as HTMLInputElement;
+    const avatarInput = document.querySelector('input[name="char_avatar"]:checked') as HTMLInputElement;
 
     const name = nameInput?.value.trim();
     if (!name) {
@@ -317,12 +432,17 @@ export class CharacterSelectComponent {
       return;
     }
 
+    const chosenAvatar = avatarInput?.value === '__google__'
+      ? (this.currentUser.photoURL || DEFAULT_AVATAR_PATH)
+      : (avatarInput?.value || this.currentUser.photoURL || DEFAULT_AVATAR_PATH);
+
     const res = await firebaseCharacter.createCharacter({
       userId: this.currentUser.id,
       name,
       faction: factionInput?.value || 'Vô Cực Kiếm Tôn',
       spiritualRoot: rootSelect?.value || 'Thiên Linh Căn (Thủy • Lôi)',
       skinTexture: skinInput?.value || 'texture1',
+      avatar: chosenAvatar,
       serverId: 's1'
     });
 

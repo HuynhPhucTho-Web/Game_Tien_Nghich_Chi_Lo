@@ -10,10 +10,31 @@ import {
 } from 'firebase/firestore';
 import { db, auth } from '../firebase/firebaseConfig.js';
 
+export const DEFAULT_AVATAR_PATH = '/models/icons_avatar/01.webp';
+
+export const AVATAR_ICONS: string[] = Array.from({ length: 16 }, (_, i) => {
+  const num = String(i + 1).padStart(2, '0');
+  return `/models/icons_avatar/${num}.webp`;
+});
+
+export function resolveCharacterAvatar(
+  character?: { avatar?: string } | null,
+  user?: { photoURL?: string } | null
+): string {
+  if (character?.avatar && character.avatar.trim()) {
+    return character.avatar;
+  }
+  if (user?.photoURL && user.photoURL.trim()) {
+    return user.photoURL;
+  }
+  return DEFAULT_AVATAR_PATH;
+}
+
 export interface CharacterDef {
   id?: string;
   userId: string;
   name: string;
+  avatar?: string;
   title?: string;
   faction?: string;
   spiritualRoot?: string;
@@ -92,12 +113,14 @@ export class FirebaseCharacterService {
     faction: string;
     spiritualRoot: string;
     skinTexture?: string;
+    avatar?: string;
     serverId?: string;
   }): Promise<{ success: boolean; character?: CharacterDef; error?: string }> {
     try {
       const newChar: CharacterDef = {
         userId: data.userId,
         name: data.name,
+        avatar: data.avatar || '',
         title: 'Tán Tu Nhập Thế',
         faction: data.faction || 'Vô Cực Kiếm Tôn',
         spiritualRoot: data.spiritualRoot || 'Thiên Linh Căn (Thủy • Lôi)',

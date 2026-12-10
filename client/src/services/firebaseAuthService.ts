@@ -24,6 +24,7 @@ export interface UserProfile {
   id: string;
   username: string;
   email: string;
+  photoURL?: string;
   role: string;
   createdAt: number;
 }
@@ -210,6 +211,7 @@ export class FirebaseAuthService {
       id: user.uid,
       username: user.displayName || fallbackUsername || user.email?.split('@')[0] || 'Đạo Hữu',
       email: user.email || '',
+      photoURL: user.photoURL || '',
       role: (user.displayName || fallbackUsername || '').toLowerCase() === 'admin' ? 'admin' : 'player',
       createdAt: Date.now()
     };
@@ -219,6 +221,9 @@ export class FirebaseAuthService {
       const snap = await getDoc(userRef);
       if (snap.exists()) {
         profile = { ...profile, ...(snap.data() as UserProfile) };
+        if (user.photoURL && !profile.photoURL) {
+          profile.photoURL = user.photoURL;
+        }
       } else {
         await setDoc(userRef, profile);
       }

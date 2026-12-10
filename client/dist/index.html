@@ -8,14 +8,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Philosopher:ital,wght@0,700;1,700&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="/assets/index-DE7xKrj3.js"></script>
+  <script type="module" crossorigin src="/assets/index-B_Rb-JMd.js"></script>
   <link rel="modulepreload" crossorigin href="/assets/three-CUkUdGru.js">
   <link rel="modulepreload" crossorigin href="/assets/terrain-vpsL07VI.js">
   <link rel="modulepreload" crossorigin href="/assets/world-gfx-Da50jV7g.js">
   <link rel="modulepreload" crossorigin href="/assets/network-CzaOuUYR.js">
   <link rel="modulepreload" crossorigin href="/assets/firebase-core-cxoTd7lR.js">
   <link rel="modulepreload" crossorigin href="/assets/firebase-firestore-C111B-m_.js">
-  <link rel="stylesheet" crossorigin href="/assets/index-BeH8UEpO.css">
+  <link rel="stylesheet" crossorigin href="/assets/index-DmWN8Oke.css">
 </head>
 <body>
 
@@ -61,46 +61,9 @@
                             <circle cx="50" cy="50" r="46" stroke="currentColor" stroke-width="1.5" stroke-dasharray="8 4"/>
                         </svg>
                         <div class="w-full h-full rounded-full overflow-hidden bg-slate-900/40 backdrop-blur-sm relative">
-                            <svg viewBox="0 0 120 120" class="w-full h-full">
-                                <defs>
-                                    <linearGradient id="faceGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#fff1e6"/>
-                                        <stop offset="100%" stop-color="#fed7aa"/>
-                                    </linearGradient>
-                                    <linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stop-color="#1e1e24"/>
-                                        <stop offset="100%" stop-color="#0a0a0d"/>
-                                    </linearGradient>
-                                    <linearGradient id="robeGrad" x1="0" y1="0" x2="1" y2="1">
-                                        <stop offset="0%" stop-color="#38bdf8"/>
-                                        <stop offset="50%" stop-color="#0284c7"/>
-                                        <stop offset="100%" stop-color="#1e293b"/>
-                                    </linearGradient>
-                                </defs>
-                                <!-- Tóc nền sau -->
-                                <path d="M30 45 C25 80, 20 105, 15 120 L105 120 C100 105, 95 80, 90 45 Z" fill="url(#hairGrad)"/>
-                                <!-- Y phục cổ trang -->
-                                <path d="M22 120 C25 90, 40 85, 60 85 C80 85, 95 90, 98 120 Z" fill="url(#robeGrad)"/>
-                                <path d="M52 85 L60 105 L68 85 Z" fill="#f8fafc"/>
-                                <path d="M46 92 L60 115 L74 92 Z" fill="none" stroke="#d4a94e" stroke-width="2"/>
-                                <!-- Khuôn mặt tiên hiệp thanh tú -->
-                                <path d="M38 48 C38 72, 48 84, 60 84 C72 84, 82 72, 82 48 C82 32, 72 24, 60 24 C48 24, 38 32, 38 48 Z" fill="url(#faceGrad)"/>
-                                <!-- Mái tóc & trâm cài -->
-                                <path d="M36 44 C42 32, 54 30, 60 30 C66 30, 78 32, 84 44 C80 34, 72 20, 60 20 C48 20, 40 34, 36 44 Z" fill="url(#hairGrad)"/>
-                                <!-- Búi tóc trên & Trâm vàng -->
-                                <ellipse cx="60" cy="16" rx="14" ry="10" fill="url(#hairGrad)"/>
-                                <line x1="40" y1="14" x2="80" y2="18" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
-                                <circle cx="80" cy="18" r="3" fill="#ef4444"/>
-                                <!-- Mắt & Lông mày kiếm -->
-                                <path d="M46 44 L54 43 M66 43 L74 44" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round"/>
-                                <ellipse cx="50" cy="48" rx="3" ry="2" fill="#0f172a"/>
-                                <ellipse cx="70" cy="48" rx="3" ry="2" fill="#0f172a"/>
-                                <circle cx="51" cy="47" r="0.8" fill="#ffffff"/>
-                                <circle cx="71" cy="47" r="0.8" fill="#ffffff"/>
-                                <!-- Mũi & Miệng mỉm cười -->
-                                <path d="M60 52 L59 58 L62 58" stroke="#cbd5e1" stroke-width="1.2" stroke-linecap="round"/>
-                                <path d="M56 65 Q60 67 64 65" stroke="#f43f5e" stroke-width="1.4" stroke-linecap="round" fill="none"/>
-                            </svg>
+                            <img id="hud-player-avatar" src="/models/icons_avatar/01.webp" alt="Avatar Đạo Hữu"
+                                 onerror="this.onerror=null;this.src='/models/icons_avatar/01.webp';"
+                                 class="w-full h-full object-cover" />
                         </div>
                     </div>
                     <!-- Huy hiệu Lv mây đồng cổ -->
@@ -829,7 +792,7 @@
                     <div class="p-4 rounded-xl bg-slate-950/70 border border-[#d4a94e]/30 flex flex-col sm:flex-row items-center gap-4">
                         <div class="relative">
                             <div class="w-16 h-16 rounded-full border-2 border-amber-400/80 p-0.5 bg-gradient-to-tr from-amber-900 to-yellow-600 shadow-xl overflow-hidden flex items-center justify-center">
-                                <img id="settings-avatar-img" src="/models/avatars/male_cultivator.png" class="w-full h-full object-cover rounded-full" onerror="this.src='/src/assets/avatar_default.png'; this.onerror=null;">
+                                <img id="settings-avatar-img" src="/models/icons_avatar/01.webp" class="w-full h-full object-cover rounded-full" onerror="this.onerror=null;this.src='/models/icons_avatar/01.webp';">
                             </div>
                             <span class="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black uppercase">S1</span>
                         </div>
@@ -849,9 +812,23 @@
                                 </p>
                             </div>
                         </div>
-                        <button id="btn-settings-rename" class="px-3 py-1.5 rounded-lg bg-amber-600/30 hover:bg-amber-600/50 border border-amber-400/40 text-amber-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer shrink-0">
-                            <span>✏️</span><span>Đổi Đạo Hiệu</span>
-                        </button>
+                        <div class="flex flex-col gap-1.5 shrink-0">
+                            <button id="btn-settings-rename" class="px-3 py-1.5 rounded-lg bg-amber-600/30 hover:bg-amber-600/50 border border-amber-400/40 text-amber-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                <span>✏️</span><span>Đổi Đạo Hiệu</span>
+                            </button>
+                            <button id="btn-settings-change-avatar" class="px-3 py-1.5 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/45 border border-cyan-400/40 text-cyan-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                <span>🖼️</span><span>Đổi Avatar</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bảng chọn Avatar trong Cài Đặt -->
+                    <div id="settings-avatar-picker" class="hidden p-3.5 rounded-xl bg-slate-950/80 border border-cyan-400/30 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-amber-200">Chọn Ảnh Đại Diện Mới</span>
+                            <button id="btn-close-settings-avatar-picker" type="button" class="text-[11px] text-slate-400 hover:text-white cursor-pointer">✕ Đóng</button>
+                        </div>
+                        <div id="settings-avatar-grid" class="grid grid-cols-6 sm:grid-cols-9 gap-2 max-h-40 overflow-y-auto p-1"></div>
                     </div>
 
                     <!-- Cloud State & Quick Actions -->

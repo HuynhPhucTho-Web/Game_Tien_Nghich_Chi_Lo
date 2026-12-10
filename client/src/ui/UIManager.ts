@@ -374,10 +374,6 @@ export class UIManager {
       this.closeAllModals('game-settings-modal');
     });
 
-    eventBus.on('ui:open_rename_modal', () => {
-      this.closeAllModals('rename-modal');
-    });
-
     eventBus.on('ui:toggle_hud_visibility', () => {
       const hud = document.getElementById('in-game-hud-root');
       if (hud) {
@@ -408,6 +404,7 @@ export class UIManager {
 
     eventBus.on('ui:open_rename_modal', () => {
       this.closeAllModals('rename-modal');
+      modal?.classList.remove('hidden');
       const currentName = document.getElementById('hud-player-name')?.textContent?.trim() || 'Vương Lâm';
       if (input) {
         input.value = currentName;
@@ -420,7 +417,7 @@ export class UIManager {
       modal?.classList.add('hidden');
     });
 
-    document.getElementById('btn-save-rename')?.addEventListener('click', () => {
+    const submitRename = () => {
       const v = input?.value.trim();
       if (v) {
         eventBus.emit('player:rename', v);
@@ -428,6 +425,16 @@ export class UIManager {
         this.showBanner(`✦ Đã đổi Đạo Hiệu thành: [${v}]`);
       }
       modal?.classList.add('hidden');
+    };
+
+    document.getElementById('btn-save-rename')?.addEventListener('click', submitRename);
+    input?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitRename();
+      } else if (e.key === 'Escape') {
+        modal?.classList.add('hidden');
+      }
     });
   }
 }

@@ -207,6 +207,14 @@ export class NetworkClient {
     this.socket.emit('monster:damage', { monsterId, damage });
   }
 
+  public sendRename(name: string): void {
+    if (this.lastJoin) {
+      this.lastJoin.name = name;
+    }
+    if (!this.socket || !this.isConnected) return;
+    this.socket.emit('player:rename', { name });
+  }
+
   /**
    * Ngắt kết nối socket máy chủ khi đăng xuất hoặc thoát thế giới
    */

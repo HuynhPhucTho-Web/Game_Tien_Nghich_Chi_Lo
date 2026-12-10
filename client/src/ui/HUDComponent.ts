@@ -1,8 +1,11 @@
 import { eventBus } from '../core/EventBus.js';
 import { CultivationSystem } from '../systems/CultivationSystem.js';
+import { firebaseAuth } from '../services/firebaseAuthService.js';
+import { DEFAULT_AVATAR_PATH, resolveCharacterAvatar } from '../services/firebaseCharacterService.js';
 
 export class HUDComponent {
   private playerNameEl: HTMLElement;
+  private playerAvatarEl: HTMLImageElement | null;
   private levelEl: HTMLElement | null;
   private flightPillEl: HTMLElement;
   private hpFillEl: HTMLElement;
@@ -16,6 +19,7 @@ export class HUDComponent {
 
   constructor(private cultivation: CultivationSystem) {
     this.playerNameEl = document.getElementById('hud-player-name')!;
+    this.playerAvatarEl = document.getElementById('hud-player-avatar') as HTMLImageElement | null;
     this.levelEl = document.getElementById('hud-player-level');
     this.flightPillEl = document.getElementById('hud-flight-pill')!;
     this.hpFillEl = document.getElementById('hp-bar-fill')!;
@@ -27,9 +31,11 @@ export class HUDComponent {
     this.realmBadgeEl = document.getElementById('hud-realm-badge')!;
     this.breakthroughBtn = document.getElementById('btn-breakthrough-hud')!;
 
-    // Khôi phục tên đạo hiệu đã lưu
+    // Khôi phục tên đạo hiệu & avatar đã lưu
     const savedName = localStorage.getItem('player_name');
     if (savedName) this.setPlayerName(savedName);
+    const savedAvatar = localStorage.getItem('player_avatar');
+    if (savedAvatar) this.setPlayerAvatar(savedAvatar);
 
     this.bindEvents();
     this.update();
@@ -40,13 +46,19 @@ export class HUDComponent {
       if (name) this.setPlayerName(name);
     });
 
+    eventBus.on('player:avatar_changed', (avatarUrl: string) => {
+      if (avatarUrl) this.setPlayerAvatar(avatarUrl);
+    });
+
     eventBus.on('game:character_selected', (char: any) => {
       if (char && char.name) this.setPlayerName(char.name);
+      this.setPlayerAvatar(resolveCharacterAvatar(char, firebaseAuth.currentUser));
       this.update();
     });
 
     eventBus.on('game:entered_world', (data: any) => {
       if (data?.character?.name) this.setPlayerName(data.character.name);
+      this.setPlayerAvatar(resolveCharacterAvatar(data?.character, firebaseAuth.currentUser));
       this.update();
     });
 
@@ -145,8 +157,19 @@ export class HUDComponent {
 
   public setPlayerName(name: string): void {
     if (!name) return;
-    if (this.playerNameEl) this.playerNameEl.textContent = name;
+    if (this.playerNameEl) {
+      this.playerNameEl.textContent = name;
+      this.playerNameEl.title = `${name} (Nhấn để đổi Đạo Hiệu)`;
+    }
     localStorage.setItem('player_name', name);
+  }
+
+  public setPlayerAvatar(avatarUrl?: string): void {
+    const src = avatarUrl && avatarUrl.trim() ? avatarUrl : DEFAULT_AVATAR_PATH;
+    if (this.playerAvatarEl) {
+      this.playerAvatarEl.src = src;
+    }
+    localStorage.setItem('player_avatar', src);
   }
 
   public update(): void {

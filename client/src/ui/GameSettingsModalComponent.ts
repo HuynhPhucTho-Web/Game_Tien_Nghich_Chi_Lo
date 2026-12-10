@@ -4,6 +4,7 @@ import { BotManager } from '../entities/BotManager.js';
 import { soundManager } from '../core/SoundManager.js';
 import { eventBus } from '../core/EventBus.js';
 import { firebaseAuth } from '../services/firebaseAuthService.js';
+import { firebaseCharacter, AVATAR_ICONS, DEFAULT_AVATAR_PATH, resolveCharacterAvatar } from '../services/firebaseCharacterService.js';
 import { StartupFlowComponent } from './StartupFlowComponent.js';
 
 export class GameSettingsModalComponent {
@@ -87,6 +88,22 @@ export class GameSettingsModalComponent {
     // 1. Đổi Đạo Hiệu
     document.getElementById('btn-settings-rename')?.addEventListener('click', () => {
       eventBus.emit('ui:open_rename_modal');
+    });
+
+    // 1b. Đổi Avatar trong Cài Đặt
+    document.getElementById('btn-settings-change-avatar')?.addEventListener('click', () => {
+      const picker = document.getElementById('settings-avatar-picker');
+      if (!picker) return;
+      const willOpen = picker.classList.contains('hidden');
+      if (willOpen) {
+        this.renderSettingsAvatarPicker();
+        picker.classList.remove('hidden');
+      } else {
+        picker.classList.add('hidden');
+      }
+    });
+    document.getElementById('btn-close-settings-avatar-picker')?.addEventListener('click', () => {
+      document.getElementById('settings-avatar-picker')?.classList.add('hidden');
     });
 
     // 2. Chuyển Nhân Vật Khác
@@ -236,6 +253,77 @@ export class GameSettingsModalComponent {
     if (serverEl) {
       serverEl.textContent = 'S1 - Triệu Quốc (Bình Thường)';
     }
+
+    // 5. Avatar
+    const avatarEl = document.getElementById('settings-avatar-img') as HTMLImageElement | null;
+    if (avatarEl) {
+      let activeChar = char;
+      if (!activeChar) {
+        try {
+          const cached = localStorage.getItem('current_active_char');
+          if (cached) activeChar = JSON.parse(cached);
+        } catch {}
+      }
+      avatarEl.src = resolveCharacterAvatar(activeChar, user);
+    }
+  }
+
+  private renderSettingsAvatarPicker(): void {
+    const grid = document.getElementById('settings-avatar-grid');
+    if (!grid) return;
+    const user = firebaseAuth.currentUser;
+    let activeChar: any = null;
+    try {
+      const cached = localStorage.getItem('current_active_char');
+      if (cached) activeChar = JSON.parse(cached);
+    } catch {}
+    const currentAvatar = resolveCharacterAvatar(activeChar, user);
+
+    const options: Array<{ src: string; label: string }> = [];
+    if (user?.photoURL) {
+      options.push({ src: user.photoURL, label: 'Google' });
+    }
+    AVATAR_ICONS.forEach((src, i) => {
+      options.push({ src, label: `${i + 1}` });
+    });
+
+    grid.innerHTML = options.map((opt) => {
+      const isSelected = currentAvatar === opt.src;
+      return `
+        <button type="button" data-avatar="${opt.src}"
+                class="settings-avatar-opt p-1 rounded-lg ${isSelected ? 'border-2 border-amber-400 bg-amber-950/50' : 'border border-slate-700 bg-slate-900/80 hover:border-amber-300'} transition cursor-pointer flex flex-col items-center">
+          <img src="${opt.src}" alt="${opt.label}" onerror="this.onerror=null;this.src='${DEFAULT_AVATAR_PATH}';" class="w-10 h-10 rounded-md object-cover" />
+          ${opt.label === 'Google' ? '<span class="text-[8px] text-cyan-300 font-semibold mt-0.5">Google</span>' : ''}
+        </button>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('.settings-avatar-opt').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const chosen = (btn as HTMLElement).dataset.avatar || DEFAULT_AVATAR_PATH;
+        const avatarEl = document.getElementById('settings-avatar-img') as HTMLImageElement | null;
+        if (avatarEl) avatarEl.src = chosen;
+        eventBus.emit('player:avatar_changed', chosen);
+        localStorage.setItem('player_avatar', chosen);
+
+        try {
+          const cached = localStorage.getItem('current_active_char');
+          if (cached) {
+            const parsed = JSON.parse(cached);
+            if (parsed) {
+              parsed.avatar = chosen;
+              localStorage.setItem('current_active_char', JSON.stringify(parsed));
+              if (parsed.id) {
+                await firebaseCharacter.saveProgressImmediate(parsed.id, { avatar: chosen });
+              }
+            }
+          }
+        } catch {}
+
+        document.getElementById('settings-avatar-picker')?.classList.add('hidden');
+        eventBus.emit('ui:banner', '✦ Đã cập nhật Ảnh Đại Diện mới!');
+      });
+    });
   }
 
   // ==========================================

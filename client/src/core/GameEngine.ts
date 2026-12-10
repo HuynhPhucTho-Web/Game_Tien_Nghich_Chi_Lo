@@ -30,7 +30,7 @@ import { STORY_NPCS } from '../data/npcData.js';
 import { ItemDef } from '../data/itemData.js';
 import { firebaseChat } from '../services/firebaseChatService.js';
 import { firebaseNotification } from '../services/firebaseNotificationService.js';
-import { firebaseCharacter, CharacterDef } from '../services/firebaseCharacterService.js';
+import { firebaseCharacter, CharacterDef, resolveCharacterAvatar } from '../services/firebaseCharacterService.js';
 import { firebaseAuth } from '../services/firebaseAuthService.js';
 
 export class GameEngine {
@@ -224,6 +224,7 @@ export class GameEngine {
     this.currentCharacterId = char.id || this.currentCharacterId || null;
     this.currentUserId = char.userId || firebaseAuth.currentUser?.id || this.currentUserId;
     this.player.setSkinTexture(char.skinTexture || 'texture1');
+    this.uiManager.hud.setPlayerAvatar(resolveCharacterAvatar(char, firebaseAuth.currentUser));
     if (char.name) {
       this.playerName = char.name;
       localStorage.setItem('player_name', char.name);
@@ -737,9 +738,20 @@ export class GameEngine {
       this.playerName = name;
       localStorage.setItem('player_name', name);
       this.uiManager.hud.setPlayerName(name);
+      try {
+        const cached = localStorage.getItem('current_active_char');
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed) {
+            parsed.name = name;
+            localStorage.setItem('current_active_char', JSON.stringify(parsed));
+          }
+        }
+      } catch {}
 
       // Lưu cập nhật vào Firebase Firestore cho nhân vật đang chơi
       this.saveCurrentProgress(true);
+      this.networkClient.sendRename(name);
       // Không tự spam tin nhắn vào kênh chat thế giới khi load nhân vật
     });
 

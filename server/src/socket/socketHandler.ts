@@ -143,6 +143,14 @@ export function setupSocketHandlers(io: Server): void {
       socket.to(mapRoom(currentMapId)).emit('player:skill_casted', packet);
     });
 
+    // 4b. Đổi Đạo Hiệu thời gian thực
+    socket.on('player:rename', (data: { name?: string }) => {
+      const nextName = data?.name?.trim();
+      if (nextName) {
+        WorldService.updatePlayer(socket.id, { name: nextName });
+      }
+    });
+
     // 5. Lưu tức thời khi có sự kiện quan trọng
     socket.on('player:critical_save', async (data: { userId: string; character: CharacterProgress; reason: string }) => {
       if (data && data.character) {

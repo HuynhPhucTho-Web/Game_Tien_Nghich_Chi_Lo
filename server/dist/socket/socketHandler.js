@@ -125,6 +125,13 @@ function setupSocketHandlers(io) {
             const currentMapId = WorldService_js_1.WorldService.getPlayer(socket.id)?.mapId || WorldService_js_1.DEFAULT_MAP_ID;
             socket.to(mapRoom(currentMapId)).emit('player:skill_casted', packet);
         });
+        // 4b. Đổi Đạo Hiệu thời gian thực
+        socket.on('player:rename', (data) => {
+            const nextName = data?.name?.trim();
+            if (nextName) {
+                WorldService_js_1.WorldService.updatePlayer(socket.id, { name: nextName });
+            }
+        });
         // 5. Lưu tức thời khi có sự kiện quan trọng
         socket.on('player:critical_save', async (data) => {
             if (data && data.character) {
