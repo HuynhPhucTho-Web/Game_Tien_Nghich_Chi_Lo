@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ResourceScope } from '../../resources/ResourceScope.js';
+import { TerrainService } from '../contracts/TerrainSampler.js';
 
 export interface StoneLanternPlacement {
   x: number;
@@ -784,6 +785,16 @@ function normalizeForMerge(geo: THREE.BufferGeometry, matrix?: THREE.Matrix4): T
  * Builds and renders all Hexagonal Ancient Stone Lanterns across a map using merged template
  * geometries + InstancedMesh + pooled nearby dynamic candle PointLights for 60 FPS performance.
  */
+export interface StoneLanternSystemState {
+  activePlacements: StoneLanternPlacement[];
+  stoneInsts: THREE.InstancedMesh[];
+  flameOuterInst: THREE.InstancedMesh | null;
+  flameInnerInst: THREE.InstancedMesh | null;
+  glowInst: THREE.InstancedMesh | null;
+  groundGlowInst: THREE.Mesh | null;
+  candleLights: THREE.PointLight[];
+}
+
 export class StoneLanternSystem {
   private static template: LanternTemplate | null = null;
   private static activePlacements: StoneLanternPlacement[] = [];
@@ -791,11 +802,46 @@ export class StoneLanternSystem {
   private static flameOuterInst: THREE.InstancedMesh | null = null;
   private static flameInnerInst: THREE.InstancedMesh | null = null;
   private static glowInst: THREE.InstancedMesh | null = null;
-  private static groundGlowInst: THREE.InstancedMesh | null = null;
+  private static groundGlowInst: THREE.Mesh | null = null;
   private static candleLights: THREE.PointLight[] = [];
   private static lastCullX = Infinity;
   private static lastCullZ = Infinity;
   private static lastCullDist = -1;
+
+  public static captureState(): StoneLanternSystemState {
+    return {
+      activePlacements: this.activePlacements,
+      stoneInsts: this.stoneInsts,
+      flameOuterInst: this.flameOuterInst,
+      flameInnerInst: this.flameInnerInst,
+      glowInst: this.glowInst,
+      groundGlowInst: this.groundGlowInst,
+      candleLights: this.candleLights,
+    };
+  }
+
+  public static restoreState(state: StoneLanternSystemState | null): void {
+    if (!state) {
+      this.activePlacements = [];
+      this.stoneInsts = [];
+      this.flameOuterInst = null;
+      this.flameInnerInst = null;
+      this.glowInst = null;
+      this.groundGlowInst = null;
+      this.candleLights = [];
+    } else {
+      this.activePlacements = state.activePlacements;
+      this.stoneInsts = state.stoneInsts;
+      this.flameOuterInst = state.flameOuterInst;
+      this.flameInnerInst = state.flameInnerInst;
+      this.glowInst = state.glowInst;
+      this.groundGlowInst = state.groundGlowInst;
+      this.candleLights = state.candleLights;
+    }
+    this.lastCullX = Infinity;
+    this.lastCullZ = Infinity;
+    this.lastCullDist = -1;
+  }
 
   private static readonly FLAME_Y = 2.59 + 0.262;
   private static readonly GLOW_Y = 2.59 + 0.262 + 0.065;
@@ -1419,25 +1465,75 @@ export class StoneLanternSystem {
       group.add(inst);
     });
 
-    this.groundGlowInst = new THREE.InstancedMesh(tpl.groundGlowGeo, tpl.groundGlowMat, count);
-    this.groundGlowInst.userData.isCameraCollider = false;
-    this.groundGlowInst.frustumCulled = false;
+    // Build terrain-conforming ground light pools merged into 1 draw call so raised plazas/steps are lit
+    const segs = 8;
+    const vertsPerQuad = (segs + 1) * (segs + 1);
+    const totalVerts = count * vertsPerQuad;
+    const gPos = new Float32Array(totalVerts * 3);
+    const gNorm = new Float32Array(totalVerts * 3);
+    const gUv = new Float32Array(totalVerts * 2);
+    const gIndices: number[] = [];
+
     for (let i = 0; i < count; i++) {
       const p = placements[i];
       const s = (p.scale ?? 0.52) / 0.52;
-      pos.set(p.x, p.y + 0.04, p.z);
-      quat.identity();
-      scale.setScalar(s);
-      mat4.compose(pos, quat, scale);
-      this.groundGlowInst.setMatrixAt(i, mat4);
+      const halfSpan = 8.0 * s;
+      const baseV = i * vertsPerQuad;
+
+      for (let rz = 0; rz <= segs; rz++) {
+        const vz = rz / segs;
+        const lz = (vz - 0.5) * 2.0 * halfSpan;
+        const wz = p.z + lz;
+        for (let rx = 0; rx <= segs; rx++) {
+          const vx = rx / segs;
+          const lx = (vx - 0.5) * 2.0 * halfSpan;
+          const wx = p.x + lx;
+
+          const surfaceY = TerrainService.getWalkableSurfaceHeight(wx, wz);
+          const wy = surfaceY > -50
+            ? THREE.MathUtils.clamp(surfaceY, p.y - 0.85, p.y + 1.8) + 0.055
+            : p.y + 0.04;
+
+          const vIdx = baseV + rz * (segs + 1) + rx;
+          gPos[vIdx * 3 + 0] = wx;
+          gPos[vIdx * 3 + 1] = wy;
+          gPos[vIdx * 3 + 2] = wz;
+
+          gNorm[vIdx * 3 + 0] = 0;
+          gNorm[vIdx * 3 + 1] = 1;
+          gNorm[vIdx * 3 + 2] = 0;
+
+          gUv[vIdx * 2 + 0] = vx;
+          gUv[vIdx * 2 + 1] = 1.0 - vz;
+        }
+      }
+
+      for (let rz = 0; rz < segs; rz++) {
+        for (let rx = 0; rx < segs; rx++) {
+          const a = baseV + rz * (segs + 1) + rx;
+          const b = a + (segs + 1);
+          const c = b + 1;
+          const d = a + 1;
+          gIndices.push(a, b, d, b, c, d);
+        }
+      }
     }
-    this.groundGlowInst.instanceMatrix.needsUpdate = true;
-    this.groundGlowInst.computeBoundingSphere();
+
+    const conformedGlowGeo = new THREE.BufferGeometry();
+    conformedGlowGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+    conformedGlowGeo.setAttribute('normal', new THREE.BufferAttribute(gNorm, 3));
+    conformedGlowGeo.setAttribute('uv', new THREE.BufferAttribute(gUv, 2));
+    conformedGlowGeo.setIndex(gIndices);
+    conformedGlowGeo.computeBoundingSphere();
+
+    this.groundGlowInst = new THREE.Mesh(conformedGlowGeo, tpl.groundGlowMat);
+    this.groundGlowInst.userData.isCameraCollider = false;
+    this.groundGlowInst.frustumCulled = false;
     group.add(this.groundGlowInst);
 
-    // 4 pooled warm PointLights for dynamic 3D illumination on nearby characters & pillars
-    for (let i = 0; i < 4; i++) {
-      const light = new THREE.PointLight(0xff9438, 2.0, 18.0, 1.4);
+    // 6 pooled warm PointLights for dynamic 3D illumination on nearby characters, plazas & pillars
+    for (let i = 0; i < 6; i++) {
+      const light = new THREE.PointLight(0xff9438, 2.0, 22.0, 1.25);
       light.castShadow = false;
       group.add(light);
       this.candleLights.push(light);
@@ -1583,7 +1679,7 @@ export class StoneLanternSystem {
         }
       }
 
-      const baseInt = nightGlow * 6.0;
+      const baseInt = nightGlow * 9.5;
       const flicker = Math.sin(elapsed * 8.4) * 0.14 + Math.cos(elapsed * 14.1) * 0.08;
       for (let k = 0; k < kLights; k++) {
         const idx = bestIndices[k];

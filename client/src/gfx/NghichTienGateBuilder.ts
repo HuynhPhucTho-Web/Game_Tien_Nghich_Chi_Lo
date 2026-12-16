@@ -1111,27 +1111,7 @@ export class NghichTienGateBuilder {
       addRailingSegment(sub2, b);
     }
 
-    // Invisible solid perimeter barriers at South staircase opening & North side gaps (cannot exit from inside)
-    const invisibleBarrierMat = new THREE.MeshBasicMaterial({
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      colorWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const addInvisibleBarrier = (w: number, h: number, d: number, x: number, y: number, z: number) => {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), invisibleBarrierMat);
-      wall.position.set(x, y, z);
-      wall.userData.isPlayerObstacle = true;
-      wall.userData.walkOnlyBarrier = true;
-      wall.userData.isCameraCollider = false;
-      islandGroup.add(wall);
-    };
-    // Block South dragon staircase exit (+Z) for walking
-    addInvisibleBarrier(4.4, 2.2, 0.45, 0, 0.45 + 1.1, APOTHEM - 0.50);
-    // Block North side gaps next to the bridge opening (-Z) for walking, leaving only the center Paifang arch open
-    addInvisibleBarrier(2.5, 2.2, 0.45, -2.9, 0.45 + 1.1, -(APOTHEM - 0.50));
-    addInvisibleBarrier(2.5, 2.2, 0.45, 2.9, 0.45 + 1.1, -(APOTHEM - 0.50));
+    // Đã bỏ các tường chắn vô hình (chỉ vật thể hiện hình mới chặn di chuyển)
 
     // -------------------------------------------------------------------------
     // 4. 6-STEP FRONT STAIRCASE & SCULPTED STONE DRAGON BALUSTRADES
@@ -1285,12 +1265,6 @@ export class NghichTienGateBuilder {
       gGlow.userData.isCameraCollider = false;
       gGlow.userData.isPlayerObstacle = false;
       g.add(gGlow);
-
-      const lanternCollider = new THREE.Mesh(new THREE.BoxGeometry(0.88, 2.2, 0.88), invisibleBarrierMat);
-      lanternCollider.position.y = 1.1;
-      lanternCollider.userData.isPlayerObstacle = true;
-      lanternCollider.userData.isCameraCollider = false;
-      g.add(lanternCollider);
 
       const pt = new THREE.PointLight('#ffaa44', 0, 8.5, 1.8);
       pt.position.y = 1.52;

@@ -5,6 +5,11 @@ export interface ItemDef {
   icon: string;
   quality: 'common' | 'rare' | 'epic' | 'legendary';
   description: string;
+  buyPrice?: number;
+  sellPrice?: number;
+  shopCategory?: 'weapon' | 'pill' | 'herb' | 'artifact';
+  isSword?: boolean;
+  isHuntingLoot?: boolean;
   effect: {
     hp?: number;
     mp?: number;
@@ -18,12 +23,27 @@ export interface ItemDef {
 }
 
 export const ITEM_DATABASE: Record<string, ItemDef> = {
+  hoi_khi_dan: {
+    id: 'hoi_khi_dan',
+    name: 'Hồi Khí Đan',
+    type: 'pill',
+    shopCategory: 'pill',
+    icon: '🫧',
+    quality: 'common',
+    buyPrice: 60,
+    sellPrice: 20,
+    description: 'Đan dược nhập môn giúp bổ sung nhanh 400 Khí Huyết và 250 Linh Lực.',
+    effect: { hp: 400, mp: 250 }
+  },
   ngung_khi_dan: {
     id: 'ngung_khi_dan',
     name: 'Ngưng Khí Đan',
     type: 'pill',
+    shopCategory: 'pill',
     icon: '💊',
     quality: 'common',
+    buyPrice: 120,
+    sellPrice: 40,
     description: 'Linh đan luyện từ Linh Thảo trăm năm, giúp đệ tử Ngưng Khí tăng tiến tu vi nhanh chóng.',
     effect: { tuVi: 450, comprehension: 12, mp: 300 }
   },
@@ -31,8 +51,11 @@ export const ITEM_DATABASE: Record<string, ItemDef> = {
     id: 'truc_co_dan',
     name: 'Trúc Cơ Linh Đan',
     type: 'pill',
+    shopCategory: 'pill',
     icon: '✨',
     quality: 'rare',
+    buyPrice: 450,
+    sellPrice: 150,
     description: 'Đan dược quý giá dùng để phá vỡ bình cảnh Ngưng Khí viên mãn tiến vào Trúc Cơ Kỳ.',
     effect: { tuVi: 1200, comprehension: 35, hp: 500 }
   },
@@ -40,28 +63,217 @@ export const ITEM_DATABASE: Record<string, ItemDef> = {
     id: 'tay_tuy_dan',
     name: 'Cửu Chuyển Tẩy Tủy Đan',
     type: 'pill',
+    shopCategory: 'pill',
     icon: '🧪',
     quality: 'epic',
+    buyPrice: 700,
+    sellPrice: 250,
     description: 'Tẩy kinh phạt tủy, gia tăng thọ nguyên và cường hóa căn cốt thân thể.',
     effect: { lifespan: 20, shield: 350, hp: 600 }
+  },
+  ket_dan_bao_dan: {
+    id: 'ket_dan_bao_dan',
+    name: 'Kết Đan Bảo Đan',
+    type: 'pill',
+    shopCategory: 'pill',
+    icon: '🔮',
+    quality: 'legendary',
+    buyPrice: 1800,
+    sellPrice: 650,
+    description: 'Bảo đan thượng phẩm trợ lực Trúc Cơ hậu kỳ ngưng tụ Kim Đan, tăng đại lượng Tu Vi & Ngộ Đạo.',
+    effect: { tuVi: 3600, comprehension: 90, hp: 1000, mp: 800 }
+  },
+  linh_thao_tram_nam: {
+    id: 'linh_thao_tram_nam',
+    name: 'Linh Thảo Trăm Năm',
+    type: 'material',
+    shopCategory: 'herb',
+    icon: '🌿',
+    quality: 'common',
+    buyPrice: 45,
+    sellPrice: 15,
+    description: 'Dược liệu cơ bản hấp thụ linh khí nhật nguyệt, có thể ăn trực tiếp để hồi phục linh lực & tu vi nhẹ.',
+    effect: { mp: 180, tuVi: 120 }
+  },
+  tu_tinh_thao: {
+    id: 'tu_tinh_thao',
+    name: 'Tử Tinh Thảo',
+    type: 'material',
+    shopCategory: 'herb',
+    icon: '🪻',
+    quality: 'rare',
+    buyPrice: 110,
+    sellPrice: 40,
+    description: 'Linh thảo sắc tím sinh trưởng nơi linh mạch hội tụ, hỗ trợ dưỡng thần và tăng Ngộ Đạo.',
+    effect: { tuVi: 320, comprehension: 15, hp: 220 }
+  },
+  bang_tam_lien: {
+    id: 'bang_tam_lien',
+    name: 'Băng Tâm Liên',
+    type: 'material',
+    shopCategory: 'herb',
+    icon: '🪷',
+    quality: 'epic',
+    buyPrice: 260,
+    sellPrice: 95,
+    description: 'Thanh liên hàn ngọc giúp thanh tâm trừ tạp niệm, phục hồi mạnh Khí Huyết & Linh Lực.',
+    effect: { hp: 650, mp: 550, comprehension: 22 }
+  },
+  thien_nien_ha_thu_o: {
+    id: 'thien_nien_ha_thu_o',
+    name: 'Thiên Niên Hà Thủ Ô',
+    type: 'material',
+    shopCategory: 'herb',
+    icon: '🌱',
+    quality: 'epic',
+    buyPrice: 520,
+    sellPrice: 180,
+    description: 'Dược liệu ngàn năm cực hiếm, bồi bổ nguyên khí và kéo dài thọ nguyên cho tu sĩ.',
+    effect: { lifespan: 12, hp: 800, tuVi: 700 }
   },
   ho_than_phu: {
     id: 'ho_than_phu',
     name: 'Huyền Vũ Hộ Thân Phù',
     type: 'artifact',
+    shopCategory: 'artifact',
     icon: '🛡️',
     quality: 'rare',
+    buyPrice: 90,
+    sellPrice: 30,
     description: 'Bùa chú hộ mệnh khắc ấn Huyền Vũ Linh Văn, lập tức tạo ra khiên hộ thân 350 Shield.',
     effect: { shield: 350 }
+  },
+  loi_hoa_phu: {
+    id: 'loi_hoa_phu',
+    name: 'Cửu Tiêu Lôi Hỏa Phù',
+    type: 'artifact',
+    shopCategory: 'artifact',
+    icon: '📜',
+    quality: 'rare',
+    buyPrice: 150,
+    sellPrice: 55,
+    description: 'Linh phù công kích tích tụ lôi hỏa chi lực, kích phát tăng mạnh hộ thể & sát thương.',
+    effect: { shield: 500, mp: 200 }
+  },
+  tu_linh_tran_ban: {
+    id: 'tu_linh_tran_ban',
+    name: 'Tụ Linh Trận Bàn',
+    type: 'artifact',
+    shopCategory: 'artifact',
+    icon: '🧭',
+    quality: 'epic',
+    buyPrice: 380,
+    sellPrice: 140,
+    description: 'Trận bàn mini dẫn tụ thiên địa linh khí, kích hoạt giúp tăng mạnh Tu Vi và Linh Lực.',
+    effect: { tuVi: 950, mp: 600, comprehension: 25 }
+  },
+  dinh_hon_ngoc_boi: {
+    id: 'dinh_hon_ngoc_boi',
+    name: 'Định Hồn Ngọc Bội',
+    type: 'artifact',
+    shopCategory: 'artifact',
+    icon: '🪬',
+    quality: 'legendary',
+    buyPrice: 650,
+    sellPrice: 240,
+    description: 'Ngọc bội cổ tu dưỡng thần hộ thể, gia tăng Ngộ Đạo, Thọ Nguyên và tạo khiên hộ thân.',
+    effect: { shield: 700, comprehension: 40, lifespan: 10 }
   },
   thanh_phong_kiem: {
     id: 'thanh_phong_kiem',
     name: 'Thanh Phong Kiếm',
     type: 'equipment',
+    shopCategory: 'weapon',
     icon: '⚔️',
     quality: 'common',
-    description: 'Hạ phẩm linh kiếm đúc từ Huyền Thiết ngàn năm, sắc bén vô cùng.',
+    buyPrice: 280,
+    sellPrice: 120,
+    isSword: true,
+    description: 'Hạ phẩm linh kiếm đúc từ Huyền Thiết, điều kiện cần để tập luyện Ngự Kiếm Phi Hành.',
     effect: { atk: 35 }
+  },
+  huyen_thiet_kiem: {
+    id: 'huyen_thiet_kiem',
+    name: 'Huyền Thiết Trọng Kiếm',
+    type: 'equipment',
+    shopCategory: 'weapon',
+    icon: '🗡️',
+    quality: 'rare',
+    buyPrice: 750,
+    sellPrice: 300,
+    isSword: true,
+    description: 'Trung phẩm linh kiếm sắc bén gia tăng mạnh công lực khi chiến đấu & ngự kiếm.',
+    effect: { atk: 85 }
+  },
+  tu_van_linh_kiem: {
+    id: 'tu_van_linh_kiem',
+    name: 'Tử Vân Linh Kiếm',
+    type: 'equipment',
+    shopCategory: 'weapon',
+    icon: '⚡',
+    quality: 'epic',
+    buyPrice: 1500,
+    sellPrice: 550,
+    isSword: true,
+    description: 'Thượng phẩm phi kiếm ẩn chứa tử lôi kiếm khí, ngự kiếm phi hành tốc độ cực nhanh.',
+    effect: { atk: 165 }
+  },
+  han_bang_kiem: {
+    id: 'han_bang_kiem',
+    name: 'Hàn Băng Tiên Kiếm',
+    type: 'equipment',
+    shopCategory: 'weapon',
+    icon: '❄️',
+    quality: 'legendary',
+    buyPrice: 2600,
+    sellPrice: 950,
+    isSword: true,
+    description: 'Cực phẩm tiên kiếm rèn từ Vạn Năm Hàn Băng Thiết, kiếm khí đóng băng vạn vật.',
+    effect: { atk: 280 }
+  },
+  da_yeu_lang: {
+    id: 'da_yeu_lang',
+    name: 'Da Yêu Lang',
+    type: 'material',
+    icon: '🐺',
+    quality: 'common',
+    sellPrice: 65,
+    isHuntingLoot: true,
+    description: 'Da thú săn được trong Vườn Địa Đàng, có thể bán cho Chưởng Quầy ở trung tâm lấy Linh Thạch.',
+    effect: {}
+  },
+  thit_linh_thu: {
+    id: 'thit_linh_thu',
+    name: 'Thịt Linh Thú',
+    type: 'material',
+    icon: '🥩',
+    quality: 'common',
+    sellPrice: 55,
+    isHuntingLoot: true,
+    description: 'Thịt thú rừng giàu linh khí săn tại Vườn Địa Đàng, bán lấy Linh Thạch hoặc dùng hồi 150 HP.',
+    effect: { hp: 150 }
+  },
+  nanh_doc_giac: {
+    id: 'nanh_doc_giac',
+    name: 'Nanh Độc Giác Thú',
+    type: 'material',
+    icon: '🦴',
+    quality: 'rare',
+    sellPrice: 95,
+    isHuntingLoot: true,
+    description: 'Chiến lợi phẩm quý của thú dữ Vườn Địa Đàng, thương nhân thu mua giá cao.',
+    effect: {}
+  },
+  yeu_dan_so_cap: {
+    id: 'yeu_dan_so_cap',
+    name: 'Yêu Đan Sơ Cấp',
+    type: 'material',
+    icon: '🔮',
+    quality: 'rare',
+    sellPrice: 140,
+    isHuntingLoot: true,
+    description: 'Nội đan kết tinh từ yêu thú Vườn Địa Đàng, giá trị cao tại Thương Điếm.',
+    effect: {}
   },
   thien_nghich_chau: {
     id: 'thien_nghich_chau',
@@ -80,5 +292,14 @@ export const ITEM_DATABASE: Record<string, ItemDef> = {
     quality: 'rare',
     description: 'Dược liệu quý hiếm mọc trên vách đá Đan Đỉnh Điện, dùng để luyện chế Thần Đan.',
     effect: { hp: 400, mp: 400 }
+  },
+  tin_vat_dia_dang: {
+    id: 'tin_vat_dia_dang',
+    name: 'Tín Vật Vườn Địa Đàng',
+    type: 'material',
+    icon: '📜',
+    quality: 'rare',
+    description: 'Tín vật cổ xưa lấy từ rương báu Vườn Địa Đàng. Cần thu thập đủ 3 cái mang về nộp cho Lâm Thanh Vũ.',
+    effect: {}
   }
 };

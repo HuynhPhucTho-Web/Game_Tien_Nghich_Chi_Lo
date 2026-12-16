@@ -19,6 +19,7 @@ export class EntityManager {
   public monsters: MonsterEntity[] = [];
   public npcs: NPCEntity[] = [];
   public chests: ChestEntity[] = [];
+  public nearbyChest: ChestEntity | null = null;
 
   constructor(private scene: THREE.Scene) {}
 
@@ -38,6 +39,7 @@ export class EntityManager {
 
   public clearMapEntities(): void {
     for (const m of this.monsters) {
+      m.dispose();
       this.scene.remove(m.mesh);
     }
     this.monsters = [];
@@ -51,6 +53,7 @@ export class EntityManager {
       this.scene.remove(c.mesh);
     }
     this.chests = [];
+    this.nearbyChest = null;
   }
 
   public getObstacleCircles(): CircleObstacle[] {
@@ -70,26 +73,37 @@ export class EntityManager {
     elapsed: number,
     playerPos: THREE.Vector3,
     targetQuestNpcId?: string | null,
-    onChestOpened?: (chest: ChestEntity) => void,
-    maxViewDistance = 40
+    onNearbyChestChanged?: (chest: ChestEntity | null) => void,
+    maxViewDistance = 40,
+    dt = 1 / 60,
+    onMonsterAttackPlayer?: (damage: number, monster: MonsterEntity) => void,
+    onFireballLaunch?: (origin: THREE.Vector3, targetPos: THREE.Vector3, damage: number, monster: MonsterEntity, colorHex?: number) => void
   ): void {
     const nowMs = performance.now();
+    let closestChest: ChestEntity | null = null;
+    let closestChestDist = Infinity;
     for (let i = 0; i < this.chests.length; i++) {
       const ch = this.chests[i];
       ch.update(playerPos, maxViewDistance);
       const isOpened = nowMs < ch.def.openedUntil;
+      const distXZ = Math.hypot(playerPos.x - ch.def.x, playerPos.z - ch.def.z);
       if (
         !isOpened &&
-        Math.hypot(playerPos.x - ch.def.x, playerPos.z - ch.def.z) < 2.9 &&
-        Math.abs(playerPos.y - ch.mesh.position.y) < 3.0
+        distXZ < 3.6 &&
+        Math.abs(playerPos.y - ch.mesh.position.y) < 3.0 &&
+        distXZ < closestChestDist
       ) {
-        ch.def.openedUntil = nowMs + 30000;
-        onChestOpened?.(ch);
+        closestChest = ch;
+        closestChestDist = distXZ;
       }
+    }
+    if (closestChest?.def.id !== this.nearbyChest?.def.id) {
+      this.nearbyChest = closestChest;
+      onNearbyChestChanged?.(closestChest);
     }
 
     for (let i = 0; i < this.monsters.length; i++) {
-      this.monsters[i].update(elapsed, i, playerPos, maxViewDistance);
+      this.monsters[i].update(elapsed, i, playerPos, maxViewDistance, dt, onMonsterAttackPlayer, onFireballLaunch);
     }
 
     for (let i = 0; i < this.npcs.length; i++) {

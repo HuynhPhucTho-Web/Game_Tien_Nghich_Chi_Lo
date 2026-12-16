@@ -80,10 +80,6 @@ export class ChatComponent {
   }
 
   private bindEvents(): void {
-    document.getElementById('btn-toggle-chat')?.addEventListener('click', () => {
-      this.chatBodyWrap.classList.toggle('hidden');
-    });
-
     const emojis = ['😊', '⚔️', '🌸', '🔥', '✨', '📜', '🙏'];
     let emIdx = 0;
     document.getElementById('btn-emoji')?.addEventListener('click', () => {

@@ -16,6 +16,7 @@ interface TagSlot {
   lastHpClass: string;
   lastBubbleText: string;
   lastOpacity: string;
+  lastTransform: string;
 }
 
 export class WorldOverlayComponent {
@@ -55,6 +56,7 @@ export class WorldOverlayComponent {
         lastHpClass: '',
         lastBubbleText: '',
         lastOpacity: '',
+        lastTransform: '',
       });
     }
   }
@@ -142,7 +144,11 @@ export class WorldOverlayComponent {
         slot.lastOpacity = opStr;
         slot.el.style.opacity = opStr;
       }
-      slot.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      const transformStr = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      if (slot.lastTransform !== transformStr) {
+        slot.lastTransform = transformStr;
+        slot.el.style.transform = transformStr;
+      }
       if (!slot.visible) {
         slot.el.style.display = 'block';
         slot.visible = true;
@@ -163,12 +169,15 @@ export class WorldOverlayComponent {
       );
     }
 
-    // 2. Tag bots gần (chỉ hiện khi đạo hữu đứng trong cự ly gần 22m để khung hình thanh tịnh, không bị ngợp chữ)
+    // 2. Tag bots & người chơi khác gần (hiện bong bóng chat trên đầu nếu đang chat trong cự ly 38m)
+    const nowMs = performance.now();
     let shownBots = 0;
-    for (let i = 0; i < bots.length && shownBots < 5; i++) {
+    for (let i = 0; i < bots.length && shownBots < 8; i++) {
       const b = bots[i];
-      if (Math.hypot(b.renderX - playerPos.x, b.renderZ - playerPos.z) < 22) {
-        placeTag(b.renderX, b.renderY + 2.15, b.renderZ, b.name, 100, '#e2e8f0', 'bg-emerald-400');
+      const bubble = b.chatBubbleText && b.chatBubbleUntil && nowMs < b.chatBubbleUntil ? b.chatBubbleText : '';
+      const maxDist = bubble ? 38 : 22;
+      if (Math.hypot(b.renderX - playerPos.x, b.renderZ - playerPos.z) < maxDist) {
+        placeTag(b.renderX, b.renderY + 2.15, b.renderZ, b.name, 100, '#e2e8f0', 'bg-emerald-400', bubble);
         shownBots++;
       }
     }

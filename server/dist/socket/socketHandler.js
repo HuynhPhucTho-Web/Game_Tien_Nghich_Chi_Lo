@@ -142,6 +142,7 @@ function setupSocketHandlers(io) {
         socket.on('chat:send', (msg) => {
             const packet = {
                 id: 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                senderId: socket.id,
                 sender: msg.sender || 'Đạo Hữu',
                 text: msg.text,
                 timestamp: Date.now(),

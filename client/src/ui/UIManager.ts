@@ -11,6 +11,7 @@ import { StartupFlowComponent } from './StartupFlowComponent.js';
 import { GameSettingsModalComponent } from './GameSettingsModalComponent.js';
 import { MobileControlsComponent } from './MobileControlsComponent.js';
 import { ActionMenuComponent } from './ActionMenuComponent.js';
+import { ShopModalComponent } from './ShopModalComponent.js';
 
 import { CultivationSystem } from '../systems/CultivationSystem.js';
 import { QuestSystem } from '../systems/QuestSystem.js';
@@ -20,6 +21,7 @@ import { BotManager } from '../entities/BotManager.js';
 import { eventBus } from '../core/EventBus.js';
 import { GameStore } from '../bridge/GameStore.js';
 import { soundManager } from '../core/SoundManager.js';
+import { TeleportTunnelEffect } from '../gfx/TeleportTunnelEffect.js';
 
 export class UIManager {
   public hud: HUDComponent;
@@ -35,14 +37,14 @@ export class UIManager {
   public gameSettingsModal: GameSettingsModalComponent;
   public mobileControls: MobileControlsComponent;
   public actionMenu: ActionMenuComponent;
+  public shopModal: ShopModalComponent;
 
   private bannerEl: HTMLElement;
   private bannerTextEl: HTMLElement;
   private bannerTimer: any = null;
   private mapTransitionOverlay: HTMLElement | null = null;
-  private mapTransitionVideo: HTMLVideoElement | null = null;
+  private teleportEffect: TeleportTunnelEffect | null = null;
   private mapTransitionHideTimer: number | null = null;
-  private mapTransitionPlayFailed = false;
 
   constructor(
     cultivation: CultivationSystem,
@@ -82,6 +84,7 @@ export class UIManager {
     );
     this.mobileControls = new MobileControlsComponent();
     this.actionMenu = new ActionMenuComponent();
+    this.shopModal = new ShopModalComponent(inventory);
 
     this.bindEvents();
     this.bindRenameModal();
@@ -105,6 +108,81 @@ export class UIManager {
     });
     document.body.appendChild(portalPrompt);
 
+    // Chest open interaction prompt pill
+    const chestPrompt = document.createElement('button');
+    chestPrompt.id = 'chest-interact-prompt';
+    chestPrompt.className =
+      'hidden fixed bottom-24 sm:bottom-32 left-1/2 -translate-x-1/2 z-40 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-slate-900/90 border border-amber-400/80 text-amber-200 font-semibold text-xs sm:text-sm shadow-lg shadow-amber-500/25 hover:bg-amber-950/90 transition cursor-pointer flex items-center gap-2 whitespace-nowrap max-w-[90vw] truncate';
+    chestPrompt.addEventListener('click', () => {
+      eventBus.emit('chest:request_open');
+    });
+    document.body.appendChild(chestPrompt);
+
+    // Chest Loot Modal (opens when player interacts with a chest)
+    const chestLootModal = document.createElement('div');
+    chestLootModal.id = 'chest-loot-modal';
+    chestLootModal.className =
+      'hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4';
+    chestLootModal.innerHTML = `
+      <div class="w-full max-w-sm rounded-2xl bg-slate-950/95 border border-amber-400/70 p-4 sm:p-5 shadow-2xl shadow-amber-950/60">
+        <div class="flex items-center justify-between border-b border-amber-500/30 pb-2.5 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">📦</span>
+            <h3 id="chest-loot-title" class="font-bold text-amber-300 text-sm sm:text-base">Rương Tín Vật Vườn Địa Đàng</h3>
+          </div>
+          <button id="btn-chest-close-x" class="text-slate-400 hover:text-white text-sm px-2 py-0.5 rounded cursor-pointer">✕</button>
+        </div>
+        <div class="text-xs text-slate-300 mb-3">Bên trong rương chứa các vật phẩm sau. Hãy lấy vật phẩm mang về nộp cho Lâm Thanh Vũ:</div>
+        <div class="space-y-2 mb-4">
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-950/40 border border-amber-400/40">
+            <div class="flex items-center gap-2.5">
+              <span class="text-lg">📜</span>
+              <div>
+                <div class="text-xs font-bold text-amber-200">Tín Vật Vườn Địa Đàng</div>
+                <div class="text-[10px] text-emerald-300">Vật phẩm nhiệm vụ</div>
+              </div>
+            </div>
+            <span class="text-xs font-mono font-bold text-amber-300">×1</span>
+          </div>
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/80 border border-cyan-500/30">
+            <div class="flex items-center gap-2.5">
+              <span class="text-lg">💎</span>
+              <div>
+                <div class="text-xs font-semibold text-cyan-200">Linh Thạch</div>
+                <div class="text-[10px] text-slate-400">Phần thưởng khám phá</div>
+              </div>
+            </div>
+            <span class="text-xs font-mono font-bold text-cyan-300">+300</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-chest-claim" class="flex-1 py-2 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:brightness-110 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer transition shadow-lg shadow-amber-500/20">✦ Lấy Vật Phẩm</button>
+          <button id="btn-chest-cancel" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium cursor-pointer transition">Đóng</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(chestLootModal);
+    let activeChestId: string | null = null;
+    const closeChestModal = () => {
+      activeChestId = null;
+      chestLootModal.classList.add('hidden');
+    };
+    document.getElementById('btn-chest-close-x')?.addEventListener('click', closeChestModal);
+    document.getElementById('btn-chest-cancel')?.addEventListener('click', closeChestModal);
+    document.getElementById('btn-chest-claim')?.addEventListener('click', () => {
+      if (activeChestId) {
+        eventBus.emit('chest:claim_loot', activeChestId);
+      }
+      closeChestModal();
+    });
+    eventBus.on('ui:open_chest_modal', (payload: { chestId: string; label?: string }) => {
+      activeChestId = payload.chestId;
+      const titleEl = document.getElementById('chest-loot-title');
+      if (titleEl && payload.label) titleEl.textContent = payload.label;
+      this.closeAllModals('chest-loot-modal');
+      chestLootModal.classList.remove('hidden');
+    });
+
     // Chair sit interaction prompt pill
     const chairPrompt = document.createElement('button');
     chairPrompt.id = 'chair-interact-prompt';
@@ -115,33 +193,52 @@ export class UIManager {
     });
     document.body.appendChild(chairPrompt);
 
-    // Palace door open/close prompt pill
-    const doorPrompt = document.createElement('button');
-    doorPrompt.id = 'door-interact-prompt';
-    doorPrompt.className =
-      'hidden fixed bottom-24 sm:bottom-32 left-1/2 -translate-x-1/2 z-40 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-slate-900/90 border border-amber-400/70 text-amber-100 font-semibold text-xs sm:text-sm shadow-lg shadow-amber-500/20 hover:bg-amber-950/90 transition cursor-pointer flex items-center gap-2 whitespace-nowrap max-w-[90vw] truncate';
-    doorPrompt.addEventListener('click', () => {
-      const door = GameStore.getState().nearbyDoor;
-      eventBus.emit(door?.target === 'tavern' ? 'tavern:toggle_door' : 'palace:toggle_door');
+    // Shopkeeper nearby greeting chat card with Gian Hàng & Bán Hàng buttons
+    const shopGreetingCard = document.createElement('div');
+    shopGreetingCard.id = 'shopkeeper-greeting-card';
+    shopGreetingCard.className =
+      'hidden fixed bottom-24 sm:bottom-32 left-1/2 -translate-x-1/2 z-40 w-[92vw] max-w-md rounded-xl bg-slate-950/92 border border-amber-400/70 p-3 sm:p-4 shadow-2xl shadow-amber-950/50 backdrop-blur-md';
+    shopGreetingCard.innerHTML = `
+      <div class="flex items-start gap-2.5">
+        <div class="w-9 h-9 rounded-full bg-amber-900/60 border border-amber-400/60 flex items-center justify-center text-lg shrink-0">🏪</div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="shop-greet-name" class="font-bold text-amber-300 text-xs sm:text-sm">Lão Bản Thương Điếm</span>
+            <span id="shop-greet-role" class="text-[10px] px-2 py-0.5 rounded bg-amber-950/80 border border-amber-500/40 text-amber-200">Chưởng Quầy</span>
+          </div>
+          <p id="shop-greet-text" class="text-slate-200 text-xs mt-1 leading-relaxed"></p>
+          <div class="flex items-center gap-2 mt-2.5">
+            <button id="btn-greet-open-buy" class="flex-1 py-1.5 px-3 rounded-lg bg-amber-600/85 hover:bg-amber-500 text-slate-950 font-bold text-xs transition cursor-pointer">🛒 Mở Gian Hàng</button>
+            <button id="btn-greet-open-sell" class="flex-1 py-1.5 px-3 rounded-lg bg-emerald-700/85 hover:bg-emerald-600 text-emerald-50 font-bold text-xs transition cursor-pointer">🐺 Bán Thú Rừng</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(shopGreetingCard);
+    const shopGreetName = document.getElementById('shop-greet-name');
+    const shopGreetRole = document.getElementById('shop-greet-role');
+    const shopGreetText = document.getElementById('shop-greet-text');
+    document.getElementById('btn-greet-open-buy')?.addEventListener('click', () => {
+      this.closeAllModals('shop-modal');
+      eventBus.emit('ui:open_shop_modal', 'buy');
     });
-    document.body.appendChild(doorPrompt);
+    document.getElementById('btn-greet-open-sell')?.addEventListener('click', () => {
+      this.closeAllModals('shop-modal');
+      eventBus.emit('ui:open_shop_modal', 'sell');
+    });
 
-    // Map transition loading overlay (fullscreen teleport video + subtle status HUD)
+    // Map transition loading overlay (3D Spatial Teleportation Tunnel + subtle status HUD)
     const loadingOverlay = document.createElement('div');
     loadingOverlay.id = 'map-transition-overlay';
     loadingOverlay.className =
-      'hidden fixed inset-0 z-[90] bg-slate-950 flex flex-col items-center justify-end text-center pb-12 px-6 select-none';
+      'hidden fixed inset-0 z-[90] bg-[#010208] flex flex-col items-center justify-end text-center pb-12 px-6 select-none overflow-hidden';
     loadingOverlay.style.opacity = '0';
     loadingOverlay.style.transition = 'opacity 500ms ease-out';
     loadingOverlay.innerHTML = `
-      <video
-        id="map-transition-video"
-        src="/models/video/video_dich_chuyen.mp4"
-        class="absolute inset-0 w-full h-full object-cover pointer-events-none"
-        playsinline
-        preload="auto"
-      ></video>
-      <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/35 pointer-events-none"></div>
+      <div id="teleport-canvas-container" class="absolute inset-0 w-full h-full pointer-events-none"></div>
+      <div id="teleport-hyperspace-overlay" class="absolute pointer-events-none" style="inset:-15%;opacity:0;mix-blend-mode:screen;background:radial-gradient(circle at center, rgba(0,229,255,0) 18%, rgba(56,189,248,0.25) 58%, rgba(168,85,247,0.55) 88%, rgba(10,5,30,0.85) 100%), repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.22) 0deg 0.8deg, transparent 0.8deg 5.5deg, rgba(0,229,255,0.28) 5.5deg 6.3deg, transparent 6.3deg 11deg, rgba(192,132,252,0.22) 11deg 11.7deg, transparent 11.7deg 18deg);"></div>
+      <div id="teleport-flash-overlay" class="absolute inset-0 pointer-events-none" style="opacity:0;background:radial-gradient(circle at center, #ffffff 0%, #c8f9ff 38%, #00d8ff 72%, #5a189a 100%);"></div>
+      <div id="teleport-flash-core" class="absolute inset-0 pointer-events-none" style="opacity:0;background:#ffffff;"></div>
       <div class="relative z-10 flex flex-col items-center pointer-events-none">
         <div class="text-cyan-300 font-xianxia text-xl md:text-2xl font-bold mb-1.5 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">✦ Truyền Tống Trận Đang Khai Mở ✦</div>
         <div id="map-transition-msg" class="text-slate-200 text-xs md:text-sm mb-3 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">Đang dịch chuyển không gian...</div>
@@ -152,7 +249,13 @@ export class UIManager {
     `;
     document.body.appendChild(loadingOverlay);
     this.mapTransitionOverlay = loadingOverlay;
-    this.mapTransitionVideo = document.getElementById('map-transition-video') as HTMLVideoElement | null;
+    const tpContainer = document.getElementById('teleport-canvas-container');
+    const tpHyper = document.getElementById('teleport-hyperspace-overlay');
+    const tpFlash = document.getElementById('teleport-flash-overlay');
+    const tpCore = document.getElementById('teleport-flash-core');
+    if (tpContainer && tpHyper && tpFlash && tpCore) {
+      this.teleportEffect = new TeleportTunnelEffect(tpContainer, tpHyper, tpFlash, tpCore);
+    }
 
     const fpsEl = document.getElementById('hud-fps');
     const pingEl = document.getElementById('hud-ping');
@@ -174,23 +277,31 @@ export class UIManager {
       if (state.nearbyPortal && !state.isTransitioningMap) {
         portalPrompt.textContent = `🌀 [E] ${state.nearbyPortal.name}`;
         portalPrompt.classList.remove('hidden');
+        chestPrompt.classList.add('hidden');
         chairPrompt.classList.add('hidden');
-        doorPrompt.classList.add('hidden');
+        shopGreetingCard.classList.add('hidden');
+      } else if (state.nearbyChest && !state.isTransitioningMap) {
+        portalPrompt.classList.add('hidden');
+        chestPrompt.textContent = `📦 [E] Mở ${state.nearbyChest.label}`;
+        chestPrompt.classList.remove('hidden');
+        chairPrompt.classList.add('hidden');
+        shopGreetingCard.classList.add('hidden');
       } else {
         portalPrompt.classList.add('hidden');
+        chestPrompt.classList.add('hidden');
         if (state.nearbyChair && !state.isTransitioningMap) {
           chairPrompt.textContent = `🍵 [X] Ngồi vào ${state.nearbyChair.tableName}`;
           chairPrompt.classList.remove('hidden');
-          doorPrompt.classList.add('hidden');
-        } else if (state.nearbyDoor && !state.isTransitioningMap) {
+          shopGreetingCard.classList.add('hidden');
+        } else if (state.nearbyShopKeeper && !state.isTransitioningMap) {
           chairPrompt.classList.add('hidden');
-          doorPrompt.textContent = state.nearbyDoor.open
-            ? `🚪 [E] Đóng cửa ${state.nearbyDoor.label}`
-            : `🚪 [E] Mở cửa ${state.nearbyDoor.label}`;
-          doorPrompt.classList.remove('hidden');
+          if (shopGreetName) shopGreetName.textContent = state.nearbyShopKeeper.name;
+          if (shopGreetRole) shopGreetRole.textContent = state.nearbyShopKeeper.role;
+          if (shopGreetText) shopGreetText.textContent = state.nearbyShopKeeper.greeting;
+          shopGreetingCard.classList.remove('hidden');
         } else {
           chairPrompt.classList.add('hidden');
-          doorPrompt.classList.add('hidden');
+          shopGreetingCard.classList.add('hidden');
         }
       }
 
@@ -202,107 +313,63 @@ export class UIManager {
   }
 
   /**
-   * Hiển thị video hiệu ứng dịch chuyển toàn màn hình, tắt nhạc nền, bật âm thanh video và hiện rõ dần (fade-in).
+   * Khởi chạy hiệu ứng 3D Truyền Tống Trận (mờ dần hiện dãy chữ cổ xoay sáng -> không gian vũ trụ).
+   * Trả về Promise hoàn tất sau khi màn hiệu ứng đã mờ vào xong để nạp map mượt mà phía sau.
    */
-  public startMapTransitionVideo(): void {
+  public startMapTransitionVideo(): Promise<void> {
     const overlay = this.mapTransitionOverlay;
-    if (!overlay) return;
+    if (!overlay) return Promise.resolve();
 
     if (this.mapTransitionHideTimer !== null) {
       window.clearTimeout(this.mapTransitionHideTimer);
       this.mapTransitionHideTimer = null;
     }
 
-    // Tạm tắt nhạc nền để lấy âm thanh của video dịch chuyển
     soundManager.pauseBGM(400);
+    soundManager.playSFX('teleport_portal', 1.0);
 
     overlay.classList.remove('hidden', 'pointer-events-none');
     overlay.classList.add('pointer-events-auto');
-    overlay.style.transition = 'opacity 600ms ease-out';
+    overlay.style.transition = 'opacity 550ms ease-out';
     overlay.style.opacity = '0';
     void overlay.offsetWidth;
     overlay.style.opacity = '1';
 
-    const video = this.mapTransitionVideo;
-    this.mapTransitionPlayFailed = false;
-    if (video) {
-      video.currentTime = 0;
-      video.muted = soundManager.settings.isMuted;
-      video.volume = soundManager.settings.isMuted
-        ? 0
-        : Math.max(0, Math.min(1, soundManager.settings.masterVolume));
-      video.play().catch(() => {
-        // Fallback nếu trình duyệt chặn autoplay có tiếng
-        video.muted = true;
-        video.play().catch(() => {
-          this.mapTransitionPlayFailed = true;
-        });
-      });
-    }
+    this.teleportEffect?.start();
+
+    return new Promise((resolve) => {
+      window.setTimeout(resolve, 560);
+    });
   }
 
   /**
-   * Phát hết toàn bộ video dịch chuyển, mờ dần ở đoạn cuối (fade-out) để lộ map mới và bật lại nhạc nền.
+   * Lao xuyên không gian vũ trụ -> lóe sáng trắng-xanh -> mờ dần hiện bản đồ đích.
    */
   public async finishMapTransitionVideo(): Promise<void> {
     const overlay = this.mapTransitionOverlay;
-    const video = this.mapTransitionVideo;
     if (!overlay || overlay.classList.contains('hidden')) {
       soundManager.resumeBGM(800);
       return;
     }
 
-    const fadeDurationMs = 800;
-
-    if (video && !this.mapTransitionPlayFailed && !video.ended && !video.error) {
-      await new Promise<void>((resolve) => {
-        let settled = false;
-        const done = () => {
-          if (settled) return;
-          settled = true;
-          video.removeEventListener('timeupdate', onTimeUpdate);
-          video.removeEventListener('ended', done);
-          video.removeEventListener('error', done);
-          window.clearTimeout(safetyTimer);
-          resolve();
-        };
-
-        const onTimeUpdate = () => {
-          if (
-            Number.isFinite(video.duration) &&
-            video.duration > 0 &&
-            video.duration - video.currentTime <= fadeDurationMs / 1000
-          ) {
-            done();
-          }
-        };
-
-        // Timeout an toàn lớn (30s) để phát hết toàn bộ video, chỉ thoát nếu video bị kẹt/lỗi
-        const safetyTimer = window.setTimeout(done, 30000);
-
-        video.addEventListener('timeupdate', onTimeUpdate);
-        video.addEventListener('ended', done);
-        video.addEventListener('error', done);
-        onTimeUpdate();
-      });
+    if (this.teleportEffect) {
+      soundManager.playSFX('flight_whoosh', 0.95);
+      await this.teleportEffect.playWarpAndFinish();
     }
 
+    const fadeDurationMs = 750;
     overlay.classList.remove('pointer-events-auto');
     overlay.classList.add('pointer-events-none');
     overlay.style.transition = `opacity ${fadeDurationMs}ms ease-in-out`;
     overlay.style.opacity = '0';
 
-    // Bật lại nhạc nền mượt mà khi video bắt đầu mờ dần để lộ map mới
     soundManager.resumeBGM(fadeDurationMs);
 
     await new Promise<void>((resolve) => {
       this.mapTransitionHideTimer = window.setTimeout(() => {
         this.mapTransitionHideTimer = null;
         overlay.classList.add('hidden');
-        if (video) {
-          video.pause();
-          video.currentTime = 0;
-        }
+        this.teleportEffect?.stop();
         resolve();
       }, fadeDurationMs);
     });
@@ -316,7 +383,9 @@ export class UIManager {
       'npc-dialog-modal',
       'rename-modal',
       'game-settings-modal',
-      'exit-confirm-modal'
+      'exit-confirm-modal',
+      'shop-modal',
+      'chest-loot-modal'
     ];
     let anyClosed = false;
     modalIds.forEach(id => {

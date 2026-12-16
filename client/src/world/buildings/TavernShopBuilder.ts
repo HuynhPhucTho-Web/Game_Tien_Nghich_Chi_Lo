@@ -967,12 +967,17 @@ export class TavernShopBuilder {
     return tavern;
   }
 
-  public static toggleDoor(): boolean {
-    this.isDoorOpen = !this.isDoorOpen;
+  public static setDoorOpen(open: boolean): void {
+    if (this.isDoorOpen === open) return;
+    this.isDoorOpen = open;
     this.autoCloseTimer = 0;
     for (let i = 0; i < this.doorLeafMeshes.length; i++) {
       this.doorLeafMeshes[i].userData.isPlayerObstacle = !this.isDoorOpen;
     }
+  }
+
+  public static toggleDoor(): boolean {
+    this.setDoorOpen(!this.isDoorOpen);
     return this.isDoorOpen;
   }
 
@@ -1024,18 +1029,17 @@ export class TavernShopBuilder {
     if (this.bannerSwing) {
       this.bannerSwing.rotation.x = Math.sin(elapsed * 2.2) * 0.06;
     }
-    if (this.isDoorOpen && playerPos) {
-      const occupied = this.isNearDoor(playerPos, 5.0) || this.isInsideInterior(playerPos);
+    if (playerPos) {
+      const occupied = this.isNearDoor(playerPos, 4.5) || this.isInsideInterior(playerPos);
       if (occupied) {
         this.autoCloseTimer = 0;
-      } else {
+        if (!this.isDoorOpen) {
+          this.setDoorOpen(true);
+        }
+      } else if (this.isDoorOpen) {
         this.autoCloseTimer += dt;
         if (this.autoCloseTimer >= 1.5) {
-          this.isDoorOpen = false;
-          this.autoCloseTimer = 0;
-          for (let i = 0; i < this.doorLeafMeshes.length; i++) {
-            this.doorLeafMeshes[i].userData.isPlayerObstacle = true;
-          }
+          this.setDoorOpen(false);
         }
       }
     }

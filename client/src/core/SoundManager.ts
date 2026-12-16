@@ -1,7 +1,29 @@
+import { Howl, Howler } from 'howler';
 import { eventBus } from './EventBus.js';
 
 export type BGMTrack = 'outside' | 'ingame';
-export type SFXType = 'water' | 'scroll' | 'sword';
+export type SFXType =
+  | 'water'
+  | 'scroll'
+  | 'sword'
+  | 'attack_slash'
+  | 'hit_impact'
+  | 'monster_defeat'
+  | 'skill_qi_blast'
+  | 'skill_thunder'
+  | 'divine_sense'
+  | 'jump_light'
+  | 'flight_whoosh'
+  | 'sit_meditate'
+  | 'breakthrough'
+  | 'quest_complete'
+  | 'item_use'
+  | 'teleport_portal'
+  | 'chest_open'
+  | 'shop_coin'
+  | 'footstep_grass'
+  | 'footstep_stone'
+  | 'fox_howl';
 
 export interface SoundSettings {
   masterVolume: number; // 0.0 - 1.0
@@ -14,26 +36,36 @@ export interface SoundSettings {
 
 const STORAGE_KEY = 'thienha_sound_settings';
 
+const SFX_PATHS: Partial<Record<SFXType, string>> = {
+  water: '/models/sound/click/water-drop-click.mp3',
+  scroll: '/models/sound/click/book-pages-paper-scroll.mp3',
+  sword: '/models/sound/click/sword-unsheathe-login.mp3',
+  attack_slash: '/models/sound/sfx/attack-slash.wav',
+  hit_impact: '/models/sound/sfx/hit-impact.wav',
+  monster_defeat: '/models/sound/sfx/monster-defeat.wav',
+  skill_qi_blast: '/models/sound/sfx/skill-qi-blast.wav',
+  skill_thunder: '/models/sound/sfx/skill-thunder.wav',
+  divine_sense: '/models/sound/sfx/divine-sense.wav',
+  jump_light: '/models/sound/sfx/jump-light.wav',
+  flight_whoosh: '/models/sound/sfx/flight-whoosh.wav',
+  sit_meditate: '/models/sound/sfx/sit-meditate.wav',
+  breakthrough: '/models/sound/sfx/breakthrough.wav',
+  quest_complete: '/models/sound/sfx/quest-complete.wav',
+  item_use: '/models/sound/sfx/item-use.wav',
+  teleport_portal: '/models/sound/sfx/teleport-portal.wav',
+};
+
 export class SoundManager {
   private static instance: SoundManager;
 
-  // Đường dẫn các file âm thanh
   public readonly BGM_OUTSIDE = encodeURI('/models/sound/OST Tiên Nghịch.mp3');
   public readonly BGM_INGAME = '/models/sound/nhac_nen_game.mp3';
-  public readonly SFX_WATER = '/models/sound/click/water-drop-click.mp3';
-  public readonly SFX_SCROLL = '/models/sound/click/book-pages-paper-scroll.mp3';
-  public readonly SFX_SWORD = '/models/sound/click/sword-unsheathe-login.mp3';
 
-  // 2 phần tử Audio luân phiên nhau để thực hiện hiệu ứng chuyển nhạc mượt mà (Crossfade)
-  private bgmAudioA: HTMLAudioElement;
-  private bgmAudioB: HTMLAudioElement;
-  private activeBgmEl: HTMLAudioElement;
+  private bgmHowls: Partial<Record<BGMTrack, Howl>> = {};
+  private sfxHowls: Partial<Record<SFXType, Howl>> = {};
+  private cachedProceduralBuffers: Partial<Record<'footstep_grass' | 'footstep_stone', AudioBuffer>> = {};
   public currentTrack: BGMTrack | null = null;
-  private fadeTimer: any = null;
-
-  // Pool âm thanh cho hiệu ứng click SFX để hỗ trợ click liên tục không bị ngắt quãng
-  private sfxPools: Map<SFXType, HTMLAudioElement[]> = new Map();
-  private readonly POOL_SIZE = 5;
+  private isBgmPaused = false;
 
   public settings: SoundSettings = {
     masterVolume: 0.8,
@@ -41,7 +73,7 @@ export class SoundManager {
     sfxVolume: 0.85,
     isMuted: false,
     isBgmMuted: false,
-    isSfxMuted: false
+    isSfxMuted: false,
   };
 
   private pendingBGM: BGMTrack | null = null;
@@ -49,18 +81,8 @@ export class SoundManager {
 
   private constructor() {
     this.loadSettings();
-
-    this.bgmAudioA = new Audio();
-    this.bgmAudioA.loop = true;
-    this.bgmAudioA.preload = 'metadata';
-
-    this.bgmAudioB = new Audio();
-    this.bgmAudioB.loop = true;
-    this.bgmAudioB.preload = 'metadata';
-
-    this.activeBgmEl = this.bgmAudioA;
-
-    this.initSfxPools();
+    Howler.autoUnlock = true;
+    this.initSfxHowls();
     this.initInteractionHandler();
     this.initGlobalClickSounds();
     this.bindEvents();
@@ -77,11 +99,10 @@ export class SoundManager {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw);
-        this.settings = { ...this.settings, ...parsed };
+        this.settings = { ...this.settings, ...JSON.parse(raw) };
       }
     } catch (e) {
-      console.warn('[SoundManager] Lỗi đọc cài đặt âm thanh từ localStorage:', e);
+      console.warn('[SoundManager] Lỗi đọc cài đặt âm thanh:', e);
     }
   }
 
@@ -94,23 +115,40 @@ export class SoundManager {
     eventBus.emit('sound:settings_changed', this.settings);
   }
 
-  private initSfxPools(): void {
-    const sfxFiles: Record<SFXType, string> = {
-      water: this.SFX_WATER,
-      scroll: this.SFX_SCROLL,
-      sword: this.SFX_SWORD
-    };
-
-    (Object.keys(sfxFiles) as SFXType[]).forEach((type) => {
-      const pool: HTMLAudioElement[] = [];
-      const src = sfxFiles[type];
-      for (let i = 0; i < this.POOL_SIZE; i++) {
-        const a = new Audio(src);
-        a.preload = 'none';
-        pool.push(a);
-      }
-      this.sfxPools.set(type, pool);
+  private initSfxHowls(): void {
+    (Object.entries(SFX_PATHS) as [SFXType, string][]).forEach(([key, src]) => {
+      const isCoreClick = key === 'water' || key === 'scroll' || key === 'sword';
+      this.sfxHowls[key] = new Howl({
+        src: [src],
+        preload: isCoreClick,
+        volume: this.getEffectiveSfxVolume(),
+      });
     });
+
+    // Load combat/movement SFX in idle time after initial paint so LCP stays fast & first-hit never drops
+    window.setTimeout(() => {
+      (Object.keys(SFX_PATHS) as SFXType[]).forEach((key) => {
+        const h = this.sfxHowls[key];
+        if (h && h.state() === 'unloaded') {
+          h.load();
+        }
+      });
+    }, 1200);
+  }
+
+  private getOrCreateBgmHowl(track: BGMTrack): Howl {
+    let howl = this.bgmHowls[track];
+    if (!howl) {
+      const src = track === 'outside' ? this.BGM_OUTSIDE : this.BGM_INGAME;
+      howl = new Howl({
+        src: [src],
+        html5: true, // Stream long BGM tracks cleanly without blocking memory
+        loop: true,
+        volume: 0,
+      });
+      this.bgmHowls[track] = howl;
+    }
+    return howl;
   }
 
   private initInteractionHandler(): void {
@@ -118,13 +156,15 @@ export class SoundManager {
       if (this.userInteracted) return;
       this.userInteracted = true;
 
-      // Xóa các listener tương tác đầu tiên
+      if (Howler.ctx && Howler.ctx.state === 'suspended') {
+        Howler.ctx.resume().catch(() => {});
+      }
+
       window.removeEventListener('pointerdown', unlockAudio);
       window.removeEventListener('click', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);
       window.removeEventListener('touchstart', unlockAudio);
 
-      // Nếu có nhạc nền đang chờ phát do Autoplay Policy của trình duyệt
       if (this.pendingBGM) {
         const track = this.pendingBGM;
         this.pendingBGM = null;
@@ -139,115 +179,89 @@ export class SoundManager {
   }
 
   private bindEvents(): void {
-    // Khi nhân vật vào thế giới game -> Chuyển sang nhạc nền thế giới (nhac_nen_game.mp3)
-    eventBus.on('game:entered_world', () => {
-      this.playBGM('ingame', 1400);
-    });
+    eventBus.on('game:entered_world', () => this.playBGM('ingame', 1400));
+    eventBus.on('game:left_world', () => this.playBGM('outside', 1200));
+    eventBus.on('ui:open_startup_flow', () => this.playBGM('outside', 1200));
 
-    // Khi người chơi mở lại màn hình đăng nhập/chọn nhân vật -> Chuyển về OST Tiên Nghịch
-    eventBus.on('game:left_world', () => {
-      this.playBGM('outside', 1200);
-    });
-
-    eventBus.on('ui:open_startup_flow', () => {
-      this.playBGM('outside', 1200);
-    });
-
-    // Các sự kiện phát hiệu ứng âm thanh cụ thể
-    eventBus.on('sound:play_sfx', (type: SFXType) => {
-      this.playSFX(type);
-    });
-
-    eventBus.on('player:breakthrough', () => {
-      this.playSFX('sword', 1.1);
-    });
-
-    eventBus.on('player:cast_attack', () => {
-      this.playSFX('sword', 0.9);
-    });
-
-    eventBus.on('player:cast_skill', () => {
-      this.playSFX('sword', 1.0);
-    });
+    eventBus.on('sound:play_sfx', (type: SFXType) => this.playSFX(type));
+    eventBus.on('player:breakthrough', () => this.playSFX('breakthrough', 1.0));
+    eventBus.on('quest:completed', () => this.playSFX('quest_complete', 0.95));
+    eventBus.on('ui:open_chest_modal', () => this.playSFX('chest_open', 0.9));
+    eventBus.on('chest:claim_loot', () => this.playSFX('item_use', 0.95));
+    eventBus.on('shop:bought_sword', () => this.playSFX('shop_coin', 1.0));
+    eventBus.on('shop:sold_loot', () => this.playSFX('shop_coin', 0.95));
+    eventBus.on('map:request_switch', () => this.playSFX('teleport_portal', 0.95));
   }
 
-  /**
-   * Tự động phát âm thanh click phù hợp khi người chơi click vào các phần tử giao diện
-   */
   private initGlobalClickSounds(): void {
-    document.addEventListener('click', (e) => {
-      const target = e.target as HTMLElement | null;
-      if (!target) return;
+    document.addEventListener(
+      'click',
+      (e) => {
+        const target = e.target as HTMLElement | null;
+        if (!target) return;
+        if (target.tagName === 'INPUT' && ['range', 'text', 'password'].includes((target as HTMLInputElement).type)) {
+          return;
+        }
+        if (target.tagName === 'TEXTAREA') return;
 
-      // Không phát âm thanh click nếu click vào slider range (thanh kéo âm lượng/mây) hoặc input gõ chữ
-      if (target.tagName === 'INPUT' && (target as HTMLInputElement).type === 'range') return;
-      if (target.tagName === 'INPUT' && (target as HTMLInputElement).type === 'text') return;
-      if (target.tagName === 'INPUT' && (target as HTMLInputElement).type === 'password') return;
-      if (target.tagName === 'TEXTAREA') return;
+        const interactiveEl = target.closest<HTMLElement>(
+          'button, .xx-btn, .xx-action-btn, .xx-sub-skill-btn, .xx-main-attack-btn, .xx-phap-bao-btn, .tab-btn, a, [data-sound]'
+        );
+        if (!interactiveEl) return;
 
-      // Tìm phần tử tương tác gần nhất
-      const interactiveEl = target.closest<HTMLElement>(
-        'button, .xx-btn, .xx-action-btn, .xx-sub-skill-btn, .xx-main-attack-btn, .xx-phap-bao-btn, .tab-btn, a, [data-sound]'
-      );
+        const customSound = interactiveEl.dataset.sound;
+        if (customSound === 'none') return;
+        if (customSound === 'sword' || customSound === 'scroll' || customSound === 'water') {
+          this.playSFX(customSound);
+          return;
+        }
 
-      if (!interactiveEl) return;
+        const id = (interactiveEl.id || '').toLowerCase();
+        const cls = (interactiveEl.className || '').toLowerCase();
 
-      // Kiểm tra thuộc tính data-sound tùy biến nếu có
-      const customSound = interactiveEl.dataset.sound;
-      if (customSound === 'none') return;
-      if (customSound === 'sword') {
-        this.playSFX('sword');
-        return;
-      }
-      if (customSound === 'scroll') {
-        this.playSFX('scroll');
-        return;
-      }
-      if (customSound === 'water') {
+        // Các nút đánh thường / kỹ năng / đột phá dùng âm thanh chiêu thức riêng, không phát chồng tiếng click cũ
+        if (
+          id.includes('attack') ||
+          id.includes('skill') ||
+          id.includes('phap-bao') ||
+          id.includes('breakthrough') ||
+          cls.includes('xx-main-attack-btn') ||
+          cls.includes('xx-sub-skill-btn') ||
+          cls.includes('xx-phap-bao-btn')
+        ) {
+          return;
+        }
+
+        if (
+          id.includes('login') ||
+          id.includes('register') ||
+          id.includes('enter') ||
+          cls.includes('btn-enter')
+        ) {
+          this.playSFX('sword');
+          return;
+        }
+
+        if (
+          id.includes('bag') ||
+          id.includes('gdd') ||
+          id.includes('zone') ||
+          id.includes('welfare') ||
+          id.includes('events') ||
+          id.includes('perf') ||
+          id.includes('audio') ||
+          id.includes('account') ||
+          id.includes('dialog') ||
+          id.includes('quest')
+        ) {
+          this.playSFX('scroll');
+          return;
+        }
+
         this.playSFX('water');
-        return;
-      }
-
-      const id = (interactiveEl.id || '').toLowerCase();
-      const cls = (interactiveEl.className || '').toLowerCase();
-
-      // 1. Âm thanh Tuốt Kiếm (Sword): Đăng nhập, Vào game, Đột phá, Xuất chiêu, Tạo nhân vật
-      if (
-        id.includes('login') ||
-        id.includes('register') ||
-        id.includes('enter') ||
-        id.includes('breakthrough') ||
-        id.includes('attack') ||
-        id.includes('skill') ||
-        id.includes('phap-bao') ||
-        cls.includes('xx-main-attack-btn') ||
-        cls.includes('xx-phap-bao-btn') ||
-        cls.includes('btn-enter')
-      ) {
-        this.playSFX('sword');
-        return;
-      }
-
-      // 2. Âm thanh Mở Cuộn Sách / Trang Giấy (Paper Scroll): Túi đồ, GDD Tu tiên, Bản đồ, Phúc lợi, Sự kiện, Cài đặt, Đối thoại
-      if (
-        id.includes('bag') ||
-        id.includes('gdd') ||
-        id.includes('zone') ||
-        id.includes('welfare') ||
-        id.includes('events') ||
-        id.includes('perf') ||
-        id.includes('audio') ||
-        id.includes('account') ||
-        id.includes('dialog') ||
-        id.includes('quest')
-      ) {
-        this.playSFX('scroll');
-        return;
-      }
-
-      // 3. Âm thanh Giọt Nước (Water Drop): Tất cả các nút bấm, tab, đóng modal thông thường
-      this.playSFX('water');
-    }, true);
+      },
+      true
+    );
   }
 
   public getEffectiveBgmVolume(): number {
@@ -260,67 +274,38 @@ export class SoundManager {
     return Math.max(0, Math.min(1, this.settings.masterVolume * this.settings.sfxVolume));
   }
 
-  /**
-   * Phát nhạc nền với cơ chế Crossfade chuyển bài mượt mà
-   */
   public playBGM(track: BGMTrack, fadeDuration = 1200): void {
-    if (this.currentTrack === track && !this.activeBgmEl.paused) {
+    const existing = this.currentTrack ? this.bgmHowls[this.currentTrack] : null;
+    if (this.currentTrack === track && existing?.playing() && !this.isBgmPaused) {
       return;
     }
 
+    const prevTrack = this.currentTrack;
     this.currentTrack = track;
-    const targetUrl = track === 'outside' ? this.BGM_OUTSIDE : this.BGM_INGAME;
-    const targetVolume = this.getEffectiveBgmVolume();
+    this.isBgmPaused = false;
 
-    // Đối tượng audio mới sẽ bắt đầu phát
-    const nextBgmEl = this.activeBgmEl === this.bgmAudioA ? this.bgmAudioB : this.bgmAudioA;
-    const prevBgmEl = this.activeBgmEl;
-
-    if (this.fadeTimer) {
-      clearInterval(this.fadeTimer);
-      this.fadeTimer = null;
+    if (!this.userInteracted) {
+      this.pendingBGM = track;
     }
 
-    nextBgmEl.src = targetUrl;
-    nextBgmEl.currentTime = 0;
-    nextBgmEl.volume = 0;
-
-    const playPromise = nextBgmEl.play();
-    if (playPromise !== undefined) {
-      playPromise.catch((err) => {
-        // Trình duyệt chặn Autoplay do chưa có tương tác
-        if (err.name === 'NotAllowedError') {
-          this.pendingBGM = track;
-        }
-      });
+    if (prevTrack && prevTrack !== track) {
+      const prevHowl = this.bgmHowls[prevTrack];
+      if (prevHowl && prevHowl.playing()) {
+        const curVol = prevHowl.volume();
+        prevHowl.fade(curVol, 0, Math.max(200, fadeDuration * 0.7));
+        window.setTimeout(() => {
+          if (this.currentTrack !== prevTrack) prevHowl.stop();
+        }, Math.max(220, fadeDuration * 0.75));
+      }
     }
 
-    this.activeBgmEl = nextBgmEl;
-
-    // Crossfade: Giảm âm lượng bài trước và tăng âm lượng bài mới
-    const startTime = performance.now();
-    const prevInitialVol = prevBgmEl.volume;
-
-    this.fadeTimer = setInterval(() => {
-      const elapsed = performance.now() - startTime;
-      const progress = Math.min(1, elapsed / fadeDuration);
-
-      // Easing mượt mà
-      const ease = progress * progress * (3 - 2 * progress);
-
-      nextBgmEl.volume = targetVolume * ease;
-      if (!prevBgmEl.paused) {
-        prevBgmEl.volume = Math.max(0, prevInitialVol * (1 - ease));
-      }
-
-      if (progress >= 1) {
-        clearInterval(this.fadeTimer);
-        this.fadeTimer = null;
-        prevBgmEl.pause();
-        prevBgmEl.currentTime = 0;
-        nextBgmEl.volume = targetVolume;
-      }
-    }, 50);
+    const nextHowl = this.getOrCreateBgmHowl(track);
+    const targetVol = this.getEffectiveBgmVolume();
+    nextHowl.volume(0);
+    if (!nextHowl.playing()) {
+      nextHowl.play();
+    }
+    nextHowl.fade(0, targetVol, fadeDuration);
 
     eventBus.emit('sound:track_changed', { track, name: this.getCurrentTrackName() });
   }
@@ -331,34 +316,123 @@ export class SoundManager {
       : 'Thiên Hà Tiên Cảnh (Tiên Nhạc Du Dương)';
   }
 
-  /**
-   * Phát hiệu ứng âm thanh SFX
-   */
   public playSFX(type: SFXType, customVolMultiplier = 1.0): void {
-    const vol = this.getEffectiveSfxVolume() * customVolMultiplier;
+    const vol = Math.max(0, Math.min(1, this.getEffectiveSfxVolume() * customVolMultiplier));
     if (vol <= 0.001) return;
 
-    const pool = this.sfxPools.get(type);
-    if (!pool || pool.length === 0) return;
-
-    // Tìm một Audio đang rảnh hoặc có tiến độ phát xa nhất
-    let chosen = pool[0];
-    for (let i = 0; i < pool.length; i++) {
-      const a = pool[i];
-      if (a.paused || a.ended) {
-        chosen = a;
-        break;
-      }
-      if (a.currentTime > chosen.currentTime) {
-        chosen = a;
-      }
+    const howl = this.sfxHowls[type];
+    if (howl) {
+      const id = howl.play();
+      howl.volume(vol, id);
+      return;
     }
 
-    try {
-      chosen.currentTime = 0;
-      chosen.volume = Math.max(0, Math.min(1, vol));
-      chosen.play().catch(() => {});
-    } catch {}
+    // Procedural Web Audio synthesis for extra SFX (chest, shop, footsteps, fox howl)
+    this.playProceduralSFX(type, vol);
+  }
+
+  private getOrCreateFootstepBuffer(ctx: AudioContext, type: 'footstep_grass' | 'footstep_stone'): AudioBuffer {
+    const existing = this.cachedProceduralBuffers[type];
+    if (existing) return existing;
+
+    const dur = type === 'footstep_grass' ? 0.11 : 0.075;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const env =
+        type === 'footstep_grass'
+          ? Math.sin((i / data.length) * Math.PI) * Math.exp(-i / (data.length * 0.55))
+          : Math.exp(-i / (data.length * 0.25));
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    this.cachedProceduralBuffers[type] = buf;
+    return buf;
+  }
+
+  private playProceduralSFX(type: SFXType, vol: number): void {
+    const ctx = Howler.ctx;
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    const now = ctx.currentTime;
+
+    if (type === 'footstep_grass' || type === 'footstep_stone') {
+      const buf = this.getOrCreateFootstepBuffer(ctx, type);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = type === 'footstep_grass' ? 1350 + Math.random() * 350 : 520 + Math.random() * 140;
+      filter.Q.value = type === 'footstep_grass' ? 1.1 : 2.8;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(vol * (type === 'footstep_grass' ? 0.26 : 0.34), now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + buf.duration);
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(now);
+
+      if (type === 'footstep_stone') {
+        const thud = ctx.createOscillator();
+        const thudGain = ctx.createGain();
+        thud.type = 'triangle';
+        thud.frequency.setValueAtTime(145 + Math.random() * 25, now);
+        thud.frequency.exponentialRampToValueAtTime(65, now + 0.055);
+        thudGain.gain.setValueAtTime(vol * 0.22, now);
+        thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        thud.connect(thudGain).connect(ctx.destination);
+        thud.start(now);
+        thud.stop(now + 0.065);
+      }
+      return;
+    }
+
+    if (type === 'chest_open') {
+      [330, 440, 554.37, 659.25].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+        gain.gain.setValueAtTime(vol * 0.22, now + idx * 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.26);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now + idx * 0.06);
+        osc.stop(now + idx * 0.06 + 0.28);
+      });
+      return;
+    }
+
+    if (type === 'shop_coin') {
+      [1318.5, 1760].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+        gain.gain.setValueAtTime(vol * 0.2, now + idx * 0.07);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.22);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now + idx * 0.07);
+        osc.stop(now + idx * 0.07 + 0.24);
+      });
+      return;
+    }
+
+    if (type === 'fox_howl') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(460, now + 0.18);
+      osc.frequency.exponentialRampToValueAtTime(190, now + 0.55);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 900;
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol * 0.18, now + 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+      osc.connect(filter).connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.6);
+    }
   }
 
   public setMasterVolume(val: number): void {
@@ -407,85 +481,48 @@ export class SoundManager {
       sfxVolume: 0.85,
       isMuted: false,
       isBgmMuted: false,
-      isSfxMuted: false
+      isSfxMuted: false,
     };
     this.applyVolumes();
     this.saveSettings();
   }
 
   private applyVolumes(): void {
-    if (!this.fadeTimer) {
-      this.activeBgmEl.volume = this.getEffectiveBgmVolume();
+    if (this.currentTrack && !this.isBgmPaused) {
+      const activeHowl = this.bgmHowls[this.currentTrack];
+      activeHowl?.volume(this.getEffectiveBgmVolume());
     }
   }
 
-  /**
-   * Tạm tắt nhạc nền mượt mà (ví dụ khi phát video dịch chuyển có âm thanh riêng).
-   */
   public pauseBGM(fadeDuration = 400): void {
-    if (this.fadeTimer) {
-      clearInterval(this.fadeTimer);
-      this.fadeTimer = null;
-    }
+    this.isBgmPaused = true;
+    if (!this.currentTrack) return;
+    const howl = this.bgmHowls[this.currentTrack];
+    if (!howl || !howl.playing()) return;
 
-    const el = this.activeBgmEl;
-    if (el.paused) return;
-
-    const initialVol = el.volume;
-    if (fadeDuration <= 0 || initialVol <= 0.001) {
-      el.volume = 0;
-      el.pause();
+    const curVol = howl.volume();
+    if (fadeDuration <= 0 || curVol <= 0.001) {
+      howl.pause();
       return;
     }
-
-    const startTime = performance.now();
-    this.fadeTimer = setInterval(() => {
-      const progress = Math.min(1, (performance.now() - startTime) / fadeDuration);
-      const ease = progress * progress * (3 - 2 * progress);
-      el.volume = Math.max(0, initialVol * (1 - ease));
-      if (progress >= 1) {
-        clearInterval(this.fadeTimer);
-        this.fadeTimer = null;
-        el.volume = 0;
-        el.pause();
-      }
-    }, 30);
+    howl.fade(curVol, 0, fadeDuration);
+    window.setTimeout(() => {
+      if (this.isBgmPaused) howl.pause();
+    }, fadeDuration + 20);
   }
 
-  /**
-   * Phát lại nhạc nền mượt mà sau khi video kết thúc.
-   */
   public resumeBGM(fadeDuration = 800): void {
+    this.isBgmPaused = false;
     if (!this.currentTrack) return;
-    if (this.fadeTimer) {
-      clearInterval(this.fadeTimer);
-      this.fadeTimer = null;
+    const howl = this.bgmHowls[this.currentTrack];
+    if (!howl) return;
+
+    const targetVol = this.getEffectiveBgmVolume();
+    howl.volume(0);
+    if (!howl.playing()) {
+      howl.play();
     }
-
-    const el = this.activeBgmEl;
-    const targetVolume = this.getEffectiveBgmVolume();
-    el.volume = 0;
-
-    if (el.paused) {
-      el.play().catch(() => {});
-    }
-
-    if (fadeDuration <= 0 || targetVolume <= 0.001) {
-      el.volume = targetVolume;
-      return;
-    }
-
-    const startTime = performance.now();
-    this.fadeTimer = setInterval(() => {
-      const progress = Math.min(1, (performance.now() - startTime) / fadeDuration);
-      const ease = progress * progress * (3 - 2 * progress);
-      el.volume = targetVolume * ease;
-      if (progress >= 1) {
-        clearInterval(this.fadeTimer);
-        this.fadeTimer = null;
-        el.volume = targetVolume;
-      }
-    }, 30);
+    howl.fade(0, targetVol, fadeDuration);
   }
 }
 

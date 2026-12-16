@@ -47,7 +47,7 @@ export class ScenicStreamSystem {
   public static readonly WATER_Y = -1.82;
 
   // Scene Objects
-  private rootGroup = new THREE.Group();
+  public rootGroup = new THREE.Group();
   private streamLocalGroup = new THREE.Group();
   private stylizedGrass: Grass | null = null;
   private currentTier: QualityTier = DEFAULT_QUALITY_TIER;

@@ -21,7 +21,7 @@ import { InventorySystem, InventorySlot } from '../systems/InventorySystem.js';
 import { NetworkClient } from '../systems/NetworkClient.js';
 
 import { UIManager } from '../ui/UIManager.js';
-import { TeaSeatDef } from '../data/archipelagoData.js';
+import { BRIDGES, ISLANDS, WALKABLE_ROADS, TeaSeatDef } from '../data/archipelagoData.js';
 import { TeaPavilionBuilder, PavilionChairSeat } from '../world/buildings/TeaPavilionBuilder.js';
 import { HexPavilionBuilder } from '../world/buildings/HexPavilionBuilder.js';
 import { DanDinhPalaceBuilder } from '../world/buildings/DanDinhPalaceBuilder.js';
@@ -82,8 +82,47 @@ export class GameEngine {
   private lastDanDinhDoorOpen = false;
   private wasNearTavernDoor = false;
   private lastTavernDoorOpen = false;
+  private wasNearShopKeeper = false;
   private teaCultivationTimer = 0;
+  private isRespawning = false;
   private readonly camTargetPos = new THREE.Vector3();
+
+  private async handlePlayerDeath(customReason?: string): Promise<void> {
+    if (this.isRespawning) return;
+    this.isRespawning = true;
+    try {
+      // Giữ nguyên toàn bộ tu vi, ngộ đạo, túi đồ, nhiệm vụ & thành tựu; chỉ hồi phục sinh lực & đưa về Cổng Tiên Môn
+      this.cultivationSystem.hp = this.cultivationSystem.maxHp;
+      this.cultivationSystem.mp = this.cultivationSystem.maxMp;
+      if (this.player.isFlying) {
+        this.player.toggleFlight(false);
+      }
+      this.player.moveTarget = null;
+      this.player.moveQueue = [];
+      this.player.vel.set(0, 0, 0);
+
+      if (this.sceneManager.mapManager.getCurrentMapId() !== 'map_01_thien_ha') {
+        await this.switchMap('map_01_thien_ha', 'south_gate');
+      } else {
+        this.player.pos.set(0, -3.22, 74.0);
+        this.player.yaw = Math.PI;
+        this.player.isGrounded = true;
+        this.sceneManager.cameraController.camYaw = 0;
+      }
+
+      this.uiManager.hud.update();
+      this.uiManager.showBanner(
+        customReason || '💀 Trọng thương! Đã hồi sinh tại Nghênh Tiên Sơn Môn (giữ nguyên toàn bộ thành tựu & tu vi).'
+      );
+      this.uiManager.chat.appendMessage(
+        'Thiên Đạo',
+        customReason || 'Bạn đã trọng thương và được đưa về Nghênh Tiên Sơn Môn tĩnh dưỡng.',
+        true
+      );
+    } finally {
+      this.isRespawning = false;
+    }
+  }
 
   constructor(container: HTMLElement) {
     this.sceneManager = new SceneManager(container);
@@ -93,6 +132,7 @@ export class GameEngine {
     this.entityManager = new EntityManager(this.sceneManager.scene);
     this.player.setObstacleProvider(() => this.entityManager.getObstacleCircles());
     this.player.setWorldObstacleProvider(() => this.sceneManager.getNearbyPlayerObstacles(this.player.pos, 16));
+    this.player.canFlyProvider = () => this.canPlayerFly().allowed;
     this.botManager = new BotManager(this.sceneManager.scene, 60);
 
     // Systems
@@ -288,13 +328,16 @@ export class GameEngine {
     if (this.player.isSitting || this.player.isTransitioningSit) {
       return { allowed: false, reason: 'Đang tọa thiền, hãy nhấn [X] để đứng dậy trước!' };
     }
-    const hasPassedIntro = this.questSystem.questIndex >= 3;
-    const hasEnoughRealm = this.cultivationSystem.realmIndex >= 3;
-
-    if (!hasPassedIntro && !hasEnoughRealm) {
+    if (!this.inventorySystem.hasSword()) {
       return {
         allowed: false,
-        reason: 'Tân thủ mới nhập môn chưa nhận kiếm và chưa ngưng khí! Hãy hoàn thành Khảo Hạch Nhập Môn (Chương 1) hoặc đạt Ngưng Khí Tầng 3 để Ngự Kiếm Phi Hành!'
+        reason: 'Chưa có Linh Kiếm! Hãy săn thú Vườn Địa Đàng bán lấy Linh Thạch mua Thanh Phong Kiếm tại Cửa Hàng Trung Tâm.'
+      };
+    }
+    if (!this.inventorySystem.learnedFlight) {
+      return {
+        allowed: false,
+        reason: 'Chưa học Ngự Kiếm Quyết! Hãy mang kiếm qua cầu tới Tàng Kinh Các gặp Huyền Đạo Tử để học Ngự Kiếm.'
       };
     }
     return { allowed: true, reason: '' };
@@ -497,6 +540,7 @@ export class GameEngine {
       }
 
       this.player.toggleFlight();
+      eventBus.emit('sound:play_sfx', 'flight_whoosh');
       this.uiManager.hud.updateFlightPill(this.player.isFlying, this.player.isSitting, true);
     });
 
@@ -515,6 +559,7 @@ export class GameEngine {
           this.beginSitOnChair(chair);
         } else {
           this.player.sitDown(null);
+          eventBus.emit('sound:play_sfx', 'sit_meditate');
         }
       }
       const isActivelySitting = this.player.isSitting && this.player.currentActionName !== 'SitToStand';
@@ -535,7 +580,13 @@ export class GameEngine {
       if (!this.player.isFlying && this.player.isGrounded) {
         this.player.vel.y = 8.2;
         this.player.isGrounded = false;
+        eventBus.emit('sound:play_sfx', 'jump_light');
       }
+    });
+
+    eventBus.on('player:footstep', (pos: { x: number; z: number }) => {
+      const onStone = this.isStandingOnStone(pos.x, pos.z);
+      eventBus.emit('sound:play_sfx', onStone ? 'footstep_stone' : 'footstep_grass');
     });
     eventBus.on('player:jump_end', () => {
       this.isJumping = false;
@@ -588,12 +639,12 @@ export class GameEngine {
       );
       if (activatedPortal) return;
 
-      if (DanDinhPalaceBuilder.isNearDoor(this.player.pos)) {
-        eventBus.emit('palace:toggle_door');
-        return;
-      }
-      if (TavernShopBuilder.isNearDoor(this.player.pos)) {
-        eventBus.emit('tavern:toggle_door');
+      // Kiểm tra nếu đang đứng gần Rương Báu Cổ chưa mở
+      if (this.entityManager.nearbyChest) {
+        eventBus.emit('ui:open_chest_modal', {
+          chestId: this.entityManager.nearbyChest.def.id,
+          label: 'Rương Tín Vật Vườn Địa Đàng',
+        });
         return;
       }
 
@@ -612,6 +663,51 @@ export class GameEngine {
       } else {
         eventBus.emit('player:autopath_quest');
       }
+    });
+
+    eventBus.on('chest:request_open', () => {
+      if (this.entityManager.nearbyChest) {
+        eventBus.emit('ui:open_chest_modal', {
+          chestId: this.entityManager.nearbyChest.def.id,
+          label: 'Rương Tín Vật Vườn Địa Đàng',
+        });
+      }
+    });
+
+    eventBus.on('chest:claim_loot', (chestId: string) => {
+      const ch = this.chests.find((c) => c.def.id === chestId);
+      if (!ch) return;
+      const nowMs = performance.now();
+      if (nowMs < ch.def.openedUntil) {
+        this.uiManager.showBanner('⚠️ Rương này đã được mở rồi!');
+        return;
+      }
+      if (Math.hypot(this.player.pos.x - ch.def.x, this.player.pos.z - ch.def.z) > 4.8) {
+        this.uiManager.showBanner('⚠️ Hãy tiến lại gần rương để lấy vật phẩm!');
+        return;
+      }
+      if (!this.inventorySystem.addItem('tin_vat_dia_dang', 1)) {
+        this.uiManager.showBanner('⚠️ Túi Càn Khôn đã đầy, hãy dọn bớt ô trống!');
+        return;
+      }
+
+      ch.def.openedUntil = nowMs + 30000;
+      if (this.entityManager.nearbyChest?.def.id === ch.def.id) {
+        this.entityManager.nearbyChest = null;
+        GameStore.update({ nearbyChest: null });
+      }
+      this.inventorySystem.spiritStones += 300;
+      this.cultivationSystem.mp = this.cultivationSystem.maxMp;
+      this.questSystem.checkChestOpenQuest();
+      this.uiManager.showBanner('📜 Đã lấy [Tín Vật Vườn Địa Đàng] x1 & +300 Linh Thạch!');
+      this.uiManager.worldOverlay.spawnFloatingDamage(
+        new THREE.Vector3(ch.def.x, ch.def.y + 1.6, ch.def.z),
+        '+1 Tín Vật • +300 Linh Thạch',
+        '#fde047',
+        this.sceneManager.camera
+      );
+      this.uiManager.hud.update();
+      this.uiManager.questTracker.update();
     });
 
     eventBus.on('palace:toggle_door', () => {
@@ -635,25 +731,106 @@ export class GameEngine {
     eventBus.on('player:autopath_quest', () => {
       const q = this.questSystem.getCurrentQuest();
       if (!q) return;
-      const targetX = q.targetPos.x;
-      const targetZ = q.targetPos.z + 2.2;
-      const dist = Math.hypot(targetX - this.player.pos.x, targetZ - this.player.pos.z);
 
-      // Quay mặt nhân vật và camera thẳng tới mục tiêu nhiệm vụ
-      const targetAngle = Math.atan2(targetX - this.player.pos.x, targetZ - this.player.pos.z);
+      const curMapId = this.sceneManager.mapManager.getCurrentMapId();
+      let targetX = q.targetPos.x;
+      let targetZ = q.targetPos.z + (q.type === 'talk' ? 1.8 : 0);
+      let targetLabel = q.title;
+
+      if (q.type === 'kill' || (q.type === 'hunt' && curMapId === 'map_03_vuon_dia_dang')) {
+        let bestDist = Infinity;
+        let bestMonster: MonsterEntity | null = null;
+        for (const m of this.monsters) {
+          if (m.hp <= 0) continue;
+          const d = Math.hypot(m.x - this.player.pos.x, m.z - this.player.pos.z);
+          if (d < bestDist) {
+            bestDist = d;
+            bestMonster = m;
+          }
+        }
+        if (bestMonster) {
+          targetX = bestMonster.x;
+          targetZ = bestMonster.z + 1.6;
+          targetLabel = bestMonster.name;
+        }
+      } else if (q.type === 'hunt') {
+        targetX = 58.0;
+        targetZ = 34.0;
+        targetLabel = 'Cổng Vườn Địa Đàng';
+      } else if (q.type === 'chest') {
+        if (curMapId === 'map_03_vuon_dia_dang') {
+          const nowMs = performance.now();
+          let bestDist = Infinity;
+          let bestChest: ChestEntity | null = null;
+          for (const ch of this.chests) {
+            if (nowMs < ch.def.openedUntil) continue;
+            const d = Math.hypot(ch.def.x - this.player.pos.x, ch.def.z - this.player.pos.z);
+            if (d < bestDist) {
+              bestDist = d;
+              bestChest = ch;
+            }
+          }
+          if (bestChest) {
+            targetX = bestChest.def.x;
+            targetZ = bestChest.def.z;
+            targetLabel = 'Rương Tín Vật';
+          } else {
+            targetX = 0;
+            targetZ = 18.0;
+            targetLabel = 'Cổng Trở Về';
+          }
+        } else {
+          targetX = 58.0;
+          targetZ = 34.0;
+          targetLabel = 'Cổng Vườn Địa Đàng';
+        }
+      } else {
+        const targetNpc = STORY_NPCS.find((n) => n.id === q.targetNpcId);
+        if (targetNpc) targetLabel = targetNpc.name;
+      }
+
+      const pathResult = this.buildQuestWalkPath(curMapId, this.player.pos.x, this.player.pos.z, targetX, targetZ);
+      const needsFlight = pathResult.requiresFlight || q.targetNpcId === 'ly_mo_uyen';
+
+      if (needsFlight) {
+        if (!this.inventorySystem.hasSword()) {
+          this.player.moveTarget = null;
+          this.player.moveQueue = [];
+          const msg = '🚫 Chưa có Linh Kiếm! Không thể tự dẫn đường bay qua Lý Mộ Uyển. Hãy săn thú Vườn Địa Đàng bán lấy Linh Thạch mua kiếm tại Cửa Hàng Trung Tâm trước!';
+          this.uiManager.showBanner(msg);
+          this.uiManager.chat.appendMessage('Hệ Thống', msg, true);
+          return;
+        }
+        if (!this.inventorySystem.learnedFlight) {
+          this.player.moveTarget = null;
+          this.player.moveQueue = [];
+          const msg = '🚫 Chưa học Ngự Kiếm Quyết! Không thể tự dẫn đường bay qua Lý Mộ Uyển. Bắt buộc phải tới Tàng Kinh Các gặp Huyền Đạo Tử học Ngự Kiếm trước!';
+          this.uiManager.showBanner(msg);
+          this.uiManager.chat.appendMessage('Hệ Thống', msg, true);
+          return;
+        }
+        if (!this.player.isFlying) {
+          if (this.player.isSitting || this.player.isTransitioningSit) {
+            this.uiManager.showBanner('🚫 Đang tọa thiền, hãy nhấn [X] đứng dậy trước khi Ngự Kiếm bay qua Lý Mộ Uyển!');
+            return;
+          }
+          this.player.toggleFlight(true);
+          this.uiManager.hud.updateFlightPill(this.player.isFlying, this.player.isSitting, true);
+        }
+      }
+
+      const waypoints = pathResult.waypoints;
+      if (waypoints.length === 0) return;
+
+      const first = waypoints[0];
+      const dist = Math.hypot(targetX - this.player.pos.x, targetZ - this.player.pos.z);
+      const targetAngle = Math.atan2(first.x - this.player.pos.x, first.z - this.player.pos.z);
       this.player.yaw = targetAngle;
       this.sceneManager.cameraController.camYaw = targetAngle + Math.PI;
 
-      if (dist > 55) {
-        this.player.pos.set(targetX, q.targetPos.y + 0.25, targetZ);
-        this.player.vel.set(0, 0, 0);
-        this.uiManager.showBanner(`✨ Ngự phong truyền tống tới [${q.title}]!`);
-      } else {
-        const targetNpc = STORY_NPCS.find(n => n.id === q.targetNpcId);
-        const targetName = targetNpc ? targetNpc.name : 'Mục tiêu';
-        this.player.moveTarget = { x: targetX, z: targetZ };
-        this.uiManager.showBanner(`🧭 Đang tự động tiến bước về phía [${targetName}] (${Math.round(dist)}m)...`);
-      }
+      this.player.moveTarget = first;
+      this.player.moveQueue = waypoints.slice(1);
+      this.uiManager.showBanner(`🧭 Đang dẫn đường tới [${targetLabel}] (${Math.round(dist)}m)...`);
     });
 
     eventBus.on('player:breakthrough', () => {
@@ -700,11 +877,56 @@ export class GameEngine {
       }
     });
 
+    eventBus.on('player:fell_into_abyss', () => {
+      this.handlePlayerDeath('💀 Bạn đã rơi xuống vực sâu vì chưa biết Ngự Kiếm! Đã hồi sinh tại Nghênh Tiên Sơn Môn.');
+    });
+
+    eventBus.on('shop:sold_loot', () => {
+      this.questSystem.checkSellLootQuest();
+      this.uiManager.questTracker.update();
+    });
+
+    eventBus.on('shop:bought_sword', () => {
+      this.questSystem.checkBuySwordQuest();
+      this.uiManager.questTracker.update();
+      this.uiManager.hud.updateFlightPill(this.player.isFlying, this.player.isSitting, this.canPlayerFly().allowed);
+    });
+
     eventBus.on('combat:monster_killed', (m: MonsterEntity) => {
-      this.inventorySystem.spiritStones += 60;
-      this.cultivationSystem.gainExp(260, 8, this.player.pos);
+      const hasJoinedSect = this.questSystem.questIndex >= 5;
+      if (m.id.startsWith('eden_beast_')) {
+        const lootPool = ['da_yeu_lang', 'thit_linh_thu', 'nanh_doc_giac', 'yeu_dan_so_cap'];
+        const pickedId = lootPool[Math.floor(Math.random() * lootPool.length)];
+        this.inventorySystem.addItem(pickedId, 1);
+        this.questSystem.checkHuntQuest();
+      } else {
+        this.inventorySystem.spiritStones += 60;
+      }
+      if (hasJoinedSect) {
+        this.cultivationSystem.gainExp(260, 8, this.player.pos);
+      }
+
+      const prevIdx = this.questSystem.questIndex;
+      const prevTitle = this.questSystem.getCurrentQuest()?.title;
+      const prevGoal = this.questSystem.getCurrentQuest()?.goal ?? 0;
       this.questSystem.checkMonsterKillQuest();
-      this.uiManager.chat.appendMessage('Hệ thống', `Đạo hữu [${this.playerName}] trấn áp ${m.name}, nhận +260 Tu Vi & +60 Linh Thạch!`, true);
+
+      const curQ = this.questSystem.getCurrentQuest();
+      if (this.questSystem.questIndex > prevIdx) {
+        this.uiManager.showBanner(`✅ Hoàn thành [${prevTitle}] (${prevGoal}/${prevGoal})! Hãy làm bước tiếp theo.`);
+      } else if (curQ && (curQ.type === 'kill' || curQ.type === 'hunt')) {
+        this.uiManager.showBanner(`⚔️ Đã hạ [${m.name}] — Tiến độ: ${this.questSystem.questProgress}/${curQ.goal}`);
+      }
+
+      this.uiManager.chat.appendMessage(
+        'Hệ thống',
+        m.id.startsWith('eden_beast_')
+          ? `Đạo hữu [${this.playerName}] săn được chiến lợi phẩm từ ${m.name}!`
+          : hasJoinedSect
+            ? `Đạo hữu [${this.playerName}] trấn áp ${m.name}, nhận +260 Tu Vi & +60 Linh Thạch!`
+            : `Đạo hữu [${this.playerName}] đã hạ ${m.name}, nhận +60 Linh Thạch!`,
+        true
+      );
       this.uiManager.hud.update();
       this.uiManager.questTracker.update();
       this.networkClient.sendMonsterDamage(m.id, 9999);
@@ -731,6 +953,13 @@ export class GameEngine {
     eventBus.on('chat:send', (text: string) => {
       firebaseChat.sendMessage(this.playerName, text);
       this.networkClient.sendChatMessage(this.playerName, text);
+    });
+
+    eventBus.on('chat:received', (packet: { senderId?: string; sender: string; text: string; isSystem?: boolean }) => {
+      if (!packet || packet.isSystem) return;
+      if (packet.senderId && packet.senderId === this.networkClient.selfSocketId) return;
+      if (!packet.senderId && packet.sender === this.playerName) return;
+      this.botManager.setRemoteChatBubble(packet.senderId, packet.sender, packet.text, 5500);
     });
 
     eventBus.on('player:rename', (name: string) => {
@@ -928,10 +1157,11 @@ export class GameEngine {
       transitionProgress: 0,
       transitionMessage: 'Đang khai mở Truyền Tống Trận...',
     });
-    this.uiManager.startMapTransitionVideo();
+    await this.uiManager.startMapTransitionVideo();
 
     try {
       this.entityManager.clearMapEntities();
+      this.combatSystem.clearEnemyProjectiles();
       const spawn = await this.sceneManager.switchMap(mapId, spawnId, (pct, msg) => {
         GameStore.update({ transitionProgress: pct, transitionMessage: msg });
       });
@@ -944,11 +1174,12 @@ export class GameEngine {
 
       this.player.pos.set(spawn.x, spawn.y, spawn.z);
       this.player.vel.set(0, 0, 0);
-      this.player.yaw = spawn.yaw;
+      // Giữ nguyên góc nhìn camera & hướng nhân vật từ map trước cho liền mạch
       this.player.moveTarget = null;
+      this.player.moveQueue = [];
       this.player.isGrounded = true;
       this.player.trailNodes.forEach(n => n.copy(this.player.pos));
-      this.sceneManager.cameraController.camYaw = spawn.yaw + Math.PI;
+      this.sceneManager.cameraController.update(0, this.player.pos, []);
 
       if (this.networkClient.isConnected) {
         this.networkClient.switchMap(mapId, {
@@ -975,15 +1206,151 @@ export class GameEngine {
     }
   }
 
+  /**
+   * Tạo chuỗi điểm dẫn đường đi bộ qua các đảo & cầu nối (không tự ý dịch chuyển)
+   */
+  private buildQuestWalkPath(
+    mapId: string,
+    fromX: number,
+    fromZ: number,
+    toX: number,
+    toZ: number
+  ): { waypoints: Array<{ x: number; z: number; threshold?: number }>; requiresFlight: boolean } {
+    if (mapId !== 'map_01_thien_ha' || this.player.isFlying) {
+      return { waypoints: [{ x: toX, z: toZ, threshold: 0.9 }], requiresFlight: false };
+    }
+
+    const nearestIsland = (px: number, pz: number): number => {
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < ISLANDS.length; i++) {
+        const d = Math.hypot(px - ISLANDS[i].x, pz - ISLANDS[i].z);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      return bestIdx;
+    };
+
+    const startIsl = nearestIsland(fromX, fromZ);
+    const endIsl = nearestIsland(toX, toZ);
+    if (startIsl === endIsl) {
+      return { waypoints: [{ x: toX, z: toZ, threshold: 0.9 }], requiresFlight: false };
+    }
+
+    type Edge = { to: number; entryX: number; entryZ: number; exitX: number; exitZ: number };
+    const adj = new Map<number, Edge[]>();
+    for (const b of BRIDGES) {
+      const i1 = nearestIsland(b.x1, b.z1);
+      const i2 = nearestIsland(b.x2, b.z2);
+      if (i1 === i2) continue;
+      if (!adj.has(i1)) adj.set(i1, []);
+      if (!adj.has(i2)) adj.set(i2, []);
+      adj.get(i1)!.push({ to: i2, entryX: b.x1, entryZ: b.z1, exitX: b.x2, exitZ: b.z2 });
+      adj.get(i2)!.push({ to: i1, entryX: b.x2, entryZ: b.z2, exitX: b.x1, exitZ: b.z1 });
+    }
+
+    const queue: number[] = [startIsl];
+    const parent = new Map<number, { prev: number; edge: Edge }>();
+    const visited = new Set<number>([startIsl]);
+    let found = false;
+
+    while (queue.length > 0) {
+      const cur = queue.shift()!;
+      if (cur === endIsl) {
+        found = true;
+        break;
+      }
+      for (const edge of adj.get(cur) || []) {
+        if (!visited.has(edge.to)) {
+          visited.add(edge.to);
+          parent.set(edge.to, { prev: cur, edge });
+          queue.push(edge.to);
+        }
+      }
+    }
+
+    if (!found) {
+      return { waypoints: [{ x: toX, z: toZ, threshold: 0.9 }], requiresFlight: true };
+    }
+
+    const edges: Edge[] = [];
+    let walk = endIsl;
+    while (walk !== startIsl) {
+      const p = parent.get(walk)!;
+      edges.unshift(p.edge);
+      walk = p.prev;
+    }
+
+    const waypoints: Array<{ x: number; z: number; threshold?: number }> = [];
+    for (const e of edges) {
+      waypoints.push({ x: e.entryX, z: e.entryZ, threshold: 1.1 });
+      waypoints.push({ x: e.exitX, z: e.exitZ, threshold: 1.1 });
+    }
+    waypoints.push({ x: toX, z: toZ, threshold: 0.9 });
+    return { waypoints, requiresFlight: false };
+  }
+
+  private isStandingOnStone(x: number, z: number): boolean {
+    const mapId = this.sceneManager.mapManager.getCurrentMapId();
+    if (mapId === 'map_03_vuon_dia_dang') {
+      // Vườn Địa Đàng: chỉ vùng cổng đá dịch chuyển phía Nam là nền đá, còn lại là cỏ
+      return Math.hypot(x, z - 18.0) <= 3.6;
+    }
+    if (mapId === 'map_02_huyen_thien') {
+      return true;
+    }
+    // Map chính: Quảng Trường Tụ Linh, Nghênh Tiên Sơn Môn, Thiên Hà Điện, các cầu & đường đá
+    if (Math.hypot(x, z) <= 10.6) return true;
+    if (Math.abs(x) <= 8.5 && z >= 58.0) return true;
+    if (Math.abs(x) <= 22.0 && z <= -70.0 && z >= -122.0) return true;
+    if (Math.hypot(x - 58.0, z - 34.0) <= 4.0) return true;
+    if (Math.hypot(x + 112.0, z + 90.0) <= 7.0) return true;
+    for (let i = 0; i < BRIDGES.length; i++) {
+      const b = BRIDGES[i];
+      const dx = b.x2 - b.x1;
+      const dz = b.z2 - b.z1;
+      const lenSq = dx * dx + dz * dz;
+      if (lenSq < 1e-4) continue;
+      const t = Math.max(0, Math.min(1, ((x - b.x1) * dx + (z - b.z1) * dz) / lenSq));
+      if (Math.hypot(x - (b.x1 + dx * t), z - (b.z1 + dz * t)) <= b.halfWidth + 0.4) return true;
+    }
+    for (let i = 0; i < WALKABLE_ROADS.length; i++) {
+      const r = WALKABLE_ROADS[i];
+      const dx = r.x2 - r.x1;
+      const dz = r.z2 - r.z1;
+      const lenSq = dx * dx + dz * dz;
+      if (lenSq < 1e-4) continue;
+      const t = Math.max(0, Math.min(1, ((x - r.x1) * dx + (z - r.z1) * dz) / lenSq));
+      if (Math.hypot(x - (r.x1 + dx * t), z - (r.z1 + dz * t)) <= r.w * 0.5 + 0.4) return true;
+    }
+    return false;
+  }
+
   private tick(dt: number, elapsed: number): void {
     const inputVec = this.inputManager.getMoveVector();
     const isJumpingNow = this.isJumping || this.inputManager.keys['Space'];
     const isDescendingNow = this.isDescending || !!(this.inputManager.keys['KeyC'] || this.inputManager.keys['ControlLeft'] || this.inputManager.keys['ControlRight']);
-    const isShift = !!(this.inputManager.keys['ShiftLeft'] || this.inputManager.keys['ShiftRight']);
+    const isShift = !!(
+      this.inputManager.keys['ShiftLeft'] ||
+      this.inputManager.keys['ShiftRight'] ||
+      this.inputManager.autoMove ||
+      this.inputManager.virtualSprint
+    );
     const isFirstPerson = this.sceneManager.cameraController.isFirstPerson();
     this.player.isFirstPerson = isFirstPerson;
     this.player.body.visible = !this.sceneManager.cameraController.shouldHidePlayer();
     this.player.update(dt, elapsed, inputVec, this.sceneManager.cameraController.camYaw, isJumpingNow, isShift, isDescendingNow);
+
+    // Khi đang tự di chuyển dẫn đường nhiệm vụ (và người chơi không kéo xoay camera tay), xoay góc nhìn bám theo hướng chạy
+    if (this.player.moveTarget && !this.inputManager.isDraggingCam) {
+      const targetCamYaw = this.player.yaw + Math.PI;
+      const curCamYaw = this.sceneManager.cameraController.camYaw;
+      let diff = ((targetCamYaw - curCamYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      this.sceneManager.cameraController.camYaw = curCamYaw + diff * (1 - Math.exp(-5.0 * dt));
+    }
 
     // Nếu người chơi tự bấm WASD để đứng dậy khỏi ghế Trà Đình, giữ ghế kéo ra cho tới khi bước sang bên
     if (this.player.isSitting && this.player.currentActionName === 'SitToStand' && this.activeSeatedChair && !this.chairSitSequence) {
@@ -1070,28 +1437,28 @@ export class GameEngine {
       GameStore.update({ nearbyChair: nearChair });
     }
 
-    const nearDanDinhDoor = DanDinhPalaceBuilder.isNearDoor(this.player.pos, 6.0);
-    const doorOpen = DanDinhPalaceBuilder.getDoorOpenState();
-    const nearTavernDoor = TavernShopBuilder.isNearDoor(this.player.pos, 4.5);
-    const tavernOpen = TavernShopBuilder.getDoorOpenState();
+    // Cửa tự động đóng mở nên không hiện nút đóng/mở cửa; kiểm tra lại gần Chủ Cửa Hàng để hiện khung chào
+    if (this.wasNearDanDinhDoor || this.wasNearTavernDoor) {
+      this.wasNearDanDinhDoor = false;
+      this.wasNearTavernDoor = false;
+      GameStore.update({ nearbyDoor: null });
+    }
 
-    if (
-      nearDanDinhDoor !== this.wasNearDanDinhDoor ||
-      (nearDanDinhDoor && doorOpen !== this.lastDanDinhDoorOpen) ||
-      nearTavernDoor !== this.wasNearTavernDoor ||
-      (nearTavernDoor && tavernOpen !== this.lastTavernDoorOpen)
-    ) {
-      this.wasNearDanDinhDoor = nearDanDinhDoor;
-      this.lastDanDinhDoorOpen = doorOpen;
-      this.wasNearTavernDoor = nearTavernDoor;
-      this.lastTavernDoorOpen = tavernOpen;
-      if (nearDanDinhDoor) {
-        GameStore.update({ nearbyDoor: { open: doorOpen, label: 'Tiên Cung', target: 'palace' } });
-      } else if (nearTavernDoor) {
-        GameStore.update({ nearbyDoor: { open: tavernOpen, label: 'Tửu Quán', target: 'tavern' } });
-      } else {
-        GameStore.update({ nearbyDoor: null });
-      }
+    const shopKeeperNpc = this.sceneManager.mapManager.getCurrentMapId() === 'map_01_thien_ha'
+      ? STORY_NPCS.find((n) => n.id === 'shop_keeper')
+      : undefined;
+    const nearShopKeeper = Boolean(
+      shopKeeperNpc &&
+      Math.hypot(shopKeeperNpc.x - this.player.pos.x, shopKeeperNpc.z - this.player.pos.z) <= 2.85 &&
+      Math.abs(this.player.pos.y - shopKeeperNpc.y) <= 2.0
+    );
+    if (nearShopKeeper !== this.wasNearShopKeeper) {
+      this.wasNearShopKeeper = nearShopKeeper;
+      GameStore.update({
+        nearbyShopKeeper: nearShopKeeper && shopKeeperNpc
+          ? { name: shopKeeperNpc.name, role: shopKeeperNpc.role, greeting: shopKeeperNpc.greeting }
+          : null,
+      });
     }
 
     // Hiệu quả Tọa Đàm Uống Trà / Tĩnh Tọa: Tốc độ hồi phục Linh Lực & Khí Huyết tăng gấp bội + ngộ đạo
@@ -1134,18 +1501,29 @@ export class GameEngine {
       this.player.pos,
       curQ?.targetNpcId ?? null,
       (ch) => {
-        this.inventorySystem.spiritStones += 300;
-        this.cultivationSystem.mp = this.cultivationSystem.maxMp;
-        this.uiManager.showBanner('Khám Phá Rương Báu Cổ: +300 Linh Thạch!');
+        GameStore.update({
+          nearbyChest: ch ? { id: ch.def.id, label: 'Rương Tín Vật' } : null,
+        });
+      },
+      this.sceneManager.maxViewDistance,
+      dt,
+      (dmg, _monster) => {
+        if (this.isRespawning) return;
+        const { actualDmg, isDead } = this.cultivationSystem.takeDamage(dmg);
         this.uiManager.worldOverlay.spawnFloatingDamage(
-          new THREE.Vector3(ch.def.x, ch.def.y + 1.6, ch.def.z),
-          '+300 Linh Thạch',
-          '#fde047',
+          new THREE.Vector3(this.player.pos.x, this.player.pos.y + 2.2, this.player.pos.z),
+          `-${actualDmg}`,
+          '#ef4444',
           this.sceneManager.camera
         );
         this.uiManager.hud.update();
+        if (isDead) {
+          this.handlePlayerDeath();
+        }
       },
-      this.sceneManager.maxViewDistance
+      (origin, targetPos, dmg, _monster, colorHex) => {
+        this.combatSystem.spawnEnemyFireball(origin, targetPos, dmg, colorHex);
+      }
     );
 
     // Kiểm tra Cổng Dịch Chuyển trên bản đồ hiện tại
@@ -1159,6 +1537,20 @@ export class GameEngine {
 
     this.botManager.update(dt, elapsed);
     this.combatSystem.update(dt, this.monsters);
+    this.combatSystem.updateEnemyProjectiles(dt, this.player.pos, (dmg) => {
+      if (this.isRespawning) return;
+      const { actualDmg, isDead } = this.cultivationSystem.takeDamage(dmg);
+      this.uiManager.worldOverlay.spawnFloatingDamage(
+        new THREE.Vector3(this.player.pos.x, this.player.pos.y + 2.2, this.player.pos.z),
+        `-${actualDmg}`,
+        '#ef4444',
+        this.sceneManager.camera
+      );
+      this.uiManager.hud.update();
+      if (isDead) {
+        this.handlePlayerDeath();
+      }
+    });
 
     // Bám theo cao độ thực tế của nhân vật (kể cả khi leo bậc thang Đại Điện hay lên cao)
     this.camTargetPos.copy(this.player.pos);
@@ -1166,7 +1558,7 @@ export class GameEngine {
     // Render 3D Scene
     this.sceneManager.render(dt, elapsed, this.camTargetPos, this.player.vel);
 
-    // Cập nhật HUD & Minimap & Overlay
+    // Cập nhật HUD & Minimap & Overlay (throttle DOM updates to ~12-15Hz)
     this.uiManager.miniMap.render(
       this.player.pos,
       this.player.yaw,
@@ -1174,8 +1566,12 @@ export class GameEngine {
       this.monsters,
       this.npcs
     );
-    this.uiManager.skillBar.updateCooldowns(this.combatSystem.cooldowns);
-    this.uiManager.hud.update();
+    const uiNowMs = performance.now();
+    if (uiNowMs - (this as unknown as { _lastUiTickMs?: number })._lastUiTickMs! >= 75 || !(this as unknown as { _lastUiTickMs?: number })._lastUiTickMs) {
+      (this as unknown as { _lastUiTickMs: number })._lastUiTickMs = uiNowMs;
+      this.uiManager.skillBar.updateCooldowns(this.combatSystem.cooldowns);
+      this.uiManager.hud.update();
+    }
 
     const activeBubble = performance.now() < this.uiManager.chat.activeBubbleUntil ? this.uiManager.chat.activeBubbleText : '';
     this.uiManager.worldOverlay.render(

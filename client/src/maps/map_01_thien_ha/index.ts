@@ -38,6 +38,12 @@ const TRICH_TINH_ROT_Y = TRICH_TINH_BRIDGE
   ? Math.atan2(TRICH_TINH_BRIDGE.x2 - -112.0, TRICH_TINH_BRIDGE.z2 - -90.0)
   : 0;
 
+const VUON_DIA_DANG_PORTAL_Y = Math.max(1.9, getWalkableSurfaceHeight(58.0, 34.0));
+const VUON_DIA_DANG_BRIDGE = BRIDGES[2];
+const VUON_DIA_DANG_ROT_Y = VUON_DIA_DANG_BRIDGE
+  ? Math.atan2(VUON_DIA_DANG_BRIDGE.x1 - 58.0, VUON_DIA_DANG_BRIDGE.z1 - 34.0)
+  : 0;
+
 export const MAP_01_PORTALS: PortalDef[] = [
   {
     id: 'portal_to_huyen_thien',
@@ -53,6 +59,21 @@ export const MAP_01_PORTALS: PortalDef[] = [
     triggerMode: 'interact',
     style: 'spirit_altar',
     rotY: TRICH_TINH_ROT_Y,
+  },
+  {
+    id: 'portal_to_vuon_dia_dang',
+    name: 'Cổng Truyền Tống • Vườn Địa Đàng',
+    subtitle: 'Dịch chuyển sang Bí Cảnh Vườn Địa Đàng (Khảo Nghiệm Ải 3)',
+    x: 58.0,
+    y: VUON_DIA_DANG_PORTAL_Y,
+    z: 34.0,
+    radius: 5.5,
+    targetMapId: 'map_03_vuon_dia_dang',
+    targetSpawnId: 'arrival_south',
+    colorHex: 0x34d399,
+    triggerMode: 'interact',
+    style: 'spirit_altar',
+    rotY: VUON_DIA_DANG_ROT_Y,
   },
 ];
 
@@ -70,6 +91,13 @@ export const Map01ThienHa: IMapDefinition = {
       y: TRICH_TINH_PORTAL_Y + 1.32,
       z: -90.0,
       yaw: TRICH_TINH_ROT_Y,
+    },
+    from_vuon_dia_dang: {
+      id: 'from_vuon_dia_dang',
+      x: 52.0,
+      y: Math.max(1.9, getWalkableSurfaceHeight(52.0, 30.5)),
+      z: 30.5,
+      yaw: VUON_DIA_DANG_ROT_Y,
     },
   },
   portals: MAP_01_PORTALS,
@@ -191,6 +219,7 @@ export const Map01ThienHa: IMapDefinition = {
     const scenicStream = ScenicStreamSystem.getInstance();
     scenicStream.init(ctx.scene, ctx.camera, ctx.renderer.domElement);
     scenicStream.syncDirectionalLight(ctx.sunLight);
+    ctx.scope.trackObject(scenicStream.rootGroup, true);
 
     ctx.scope.addDisposer(() => {
       scenicStream.dispose();

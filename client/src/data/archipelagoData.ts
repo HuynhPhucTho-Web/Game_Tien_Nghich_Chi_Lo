@@ -90,8 +90,8 @@ export const ISLANDS: IslandDef[] = [
   { id: 'eastPagoda', name: 'Tàng Kinh Các', desc: 'Bảo Tháp Bát Giác 5 tầng, Tháp Chuông, Tháp Trống & Thư Đình', x: 58.0, z: -34.0, r: 18.5, y: 4.5, depth: 20, paved: false, teleX: 49, teleZ: -28, seed: 3.7, asymX: 0.95, asymZ: 1.05, rot: 0.45 },
   // 4. Đan Đỉnh Điện & Linh Dược Viên (Tây Bắc 300° - vừa ôm Đan Đỉnh Điện & núi liền khối)
   { id: 'westAlchemy', name: 'Đan Đỉnh Điện', desc: 'Luyện Đan Các, Thần Đỉnh Linh Hỏa, Dược Khố & Ruộng Linh Thảo', x: -62.5, z: -32.5, r: 22.0, y: 3.6, depth: 20, paved: false, teleX: -54.0, teleZ: -27.5, seed: 4.9, asymX: 1.05, asymZ: 0.95, rot: -0.35 },
-  // 5. Chú Kiếm Phong & Lôi Đài Tỷ Võ (Đông Nam 120°)
-  { id: 'southEastSword', name: 'Chú Kiếm Phong', desc: 'Tàng Kiếm Các, Tượng Cự Kiếm Cổ Đại & Lôi Đài Bát Giác Tỷ Võ', x: 58.0, z: 34.0, r: 14.5, y: 1.8, depth: 18, paved: true, teleX: 49, teleZ: 28, seed: 6.1, asymX: 1.05, asymZ: 0.95, rot: 0.52 },
+  // 5. Đảo Cổng Vườn Địa Đàng (Đông Nam 120° - chứa cổng dịch chuyển sang map riêng Vườn Địa Đàng)
+  { id: 'southEastSword', name: 'Vườn Địa Đàng', desc: 'Cổng Dịch Chuyển dẫn vào Bí Cảnh Vườn Địa Đàng (Khảo Nghiệm Ải 3)', x: 58.0, z: 34.0, r: 14.5, y: 1.8, depth: 18, paved: false, teleX: 49, teleZ: 28, seed: 6.1, asymX: 1.05, asymZ: 0.95, rot: 0.52 },
   // 6. Vọng Nguyệt Thủy Tạ & Đào Hoa Đảo (Tây Nam 240° - vừa ôm Trà Đình Thủy Tạ & hồ ngọc)
   { id: 'southWestPeach', name: 'Đào Hoa Thủy Tạ', desc: 'Vọng Nguyệt Lâu ven hồ ngọc, Cầu Gỗ chữ Z & Rừng Đào Hoa rơi', x: -60.5, z: 35.0, r: 16.5, y: -2.0, depth: 18, paved: false, teleX: -52, teleZ: 30, seed: 7.4, asymX: 0.94, asymZ: 1.05, rot: -0.4 },
   // 7. Trích Tinh Đài (Tây Bắc Phù Không trên cao vượt mây - vừa ôm Tế Đàn Linh Thạch)
@@ -195,7 +195,11 @@ export const GOLDEN_ARRAYS: GoldenArrayDef[] = [
 
 export const CHESTS_CONFIG: ChestDef[] = [];
 
-export const MONSTERS_CONFIG: MonsterDef[] = [];
+export const MONSTERS_CONFIG: MonsterDef[] = [
+  { id: 'trial_golem_1', name: 'Khôi Lỗi Khảo Nghiệm I', x: -25.5, y: 7.78, z: -80.0, hp: 650, maxHp: 650 },
+  { id: 'trial_golem_2', name: 'Khôi Lỗi Khảo Nghiệm II', x: -29.5, y: 7.78, z: -88.0, hp: 650, maxHp: 650 },
+  { id: 'trial_golem_3', name: 'Khôi Lỗi Khảo Nghiệm III', x: -26.0, y: 7.78, z: -96.0, hp: 800, maxHp: 800 },
+];
 
 // =============================================================================
 // CẤU HÌNH BÀN TRÀ TIÊN HIỆP & GHẾ ĐÔN (TEA TABLES & CHAIRS)
@@ -374,8 +378,7 @@ export const WALKABLE_ROADS: WalkableRoadDef[] = [
   { x1: b2x2, z1: b2z2, y1: 4.90, x2: epRoadEndX, z2: epRoadEndZ, y2: 4.90, w: 4.65 },
   // 4. Đan Đỉnh Điện (đường từ sân Đan Đỉnh tới cầu Trích Tinh Đài)
   { x1: -61.5, z1: -33.5, y1: 4.00, x2: b6x1, z2: b6z1, y2: 4.00, w: 3.9 },
-  // 5. Chú Kiếm Phong
-  { x1: b3x2, z1: b3z2, y1: 2.16, x2: 55.5, z2: 32.5, y2: 2.95, w: 4.8 },
+  // 5. Chú Kiếm Phong / Đảo Cổng Vườn Địa Đàng: đi trực tiếp trên mặt cỏ tự nhiên của đảo
   // 6. Đào Hoa Thủy Tạ: lối đi dừng gọn ngay chân cầu thang Trà Đình Thủy Tạ (-60.2, 34.9)
   { x1: b4x2, z1: b4z2, y1: -1.60, x2: -60.2, z2: 34.9, y2: -1.72, w: 4.05 },
   // 7. Trích Tinh Đài (dừng trước chân bậc thang Tế Đàn Linh Thạch, khớp mặt nền 14.08)

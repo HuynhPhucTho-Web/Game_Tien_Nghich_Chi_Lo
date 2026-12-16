@@ -16,12 +16,18 @@ export class MobileControlsComponent {
   private dismissRotateBtn: HTMLElement | null;
   private chatToggleBtn: HTMLElement | null;
   private chatPanel: HTMLElement | null;
+  private autoSprintLockBtn: HTMLElement | null;
+  private autoSprintLabelEl: HTMLElement | null;
+  private fullscreenBtn: HTMLElement | null;
+  private autoFullscreenTried = false;
 
   private activePointerId: number | null = null;
   private manualPadOverride: boolean | null = null;
   private dismissedPortraitPrompt = false;
   private isFlying = false;
   private mobileChatOpen = false;
+  private autoSprintArmed = false;
+  private autoSprintActive = false;
 
   constructor() {
     this.controlsRoot = document.getElementById('mobile-controls-root');
@@ -33,6 +39,9 @@ export class MobileControlsComponent {
     this.dismissRotateBtn = document.getElementById('btn-dismiss-rotate-prompt');
     this.chatToggleBtn = document.getElementById('btn-mobile-chat-toggle');
     this.chatPanel = document.getElementById('hud-chat-panel');
+    this.autoSprintLockBtn = document.getElementById('mobile-autosprint-lock');
+    this.autoSprintLabelEl = this.autoSprintLockBtn?.querySelector('[data-autosprint-label]') as HTMLElement | null;
+    this.fullscreenBtn = document.getElementById('btn-top-fullscreen');
     const toolsToggleBtn = document.getElementById('btn-mobile-tools-toggle');
     const topToolbar = document.getElementById('hud-top-toolbar');
 
@@ -140,7 +149,12 @@ export class MobileControlsComponent {
       const scaled = (norm - 0.12) / 0.88;
       const vx = Math.cos(angle) * scaled;
       const vz = Math.sin(angle) * scaled;
-      eventBus.emit('input:virtual_move', { x: vx, z: vz });
+      // Chỉ hiện nút Tự Chạy khi kéo thẳng lên trên vượt mép trên cần gạt, kéo cao hơn nữa để khóa
+      const isSwipingHigh = dy < -maxRadius * 1.05 && Math.abs(dx) < maxRadius * 0.85;
+      const isArmed = dy < -maxRadius * 1.55 && Math.abs(dx) < maxRadius * 0.78;
+      this.autoSprintArmed = isArmed;
+      eventBus.emit('input:virtual_move', { x: vx, z: vz, sprint: isSwipingHigh });
+      this.syncAutoSprintLockUI(isSwipingHigh || this.autoSprintActive);
     };
 
     this.joystickZone.addEventListener('pointerdown', (e) => {
@@ -164,25 +178,46 @@ export class MobileControlsComponent {
     const endPointer = (e: PointerEvent) => {
       if (e.pointerId !== this.activePointerId) return;
       e.stopPropagation();
+      const shouldLockAutoSprint = this.autoSprintArmed;
       try {
         if (this.joystickZone?.hasPointerCapture(e.pointerId)) {
           this.joystickZone.releasePointerCapture(e.pointerId);
         }
       } catch {}
       this.resetJoystick();
+      if (shouldLockAutoSprint) {
+        eventBus.emit('player:set_automove', true);
+      }
     };
 
     this.joystickZone.addEventListener('pointerup', endPointer);
     this.joystickZone.addEventListener('pointercancel', endPointer);
   }
 
+  private syncAutoSprintLockUI(showWhileDragging = false): void {
+    if (!this.autoSprintLockBtn) return;
+    const visible = this.autoSprintActive || showWhileDragging;
+    this.autoSprintLockBtn.classList.toggle('hidden', !visible);
+    this.autoSprintLockBtn.classList.toggle('is-armed', this.autoSprintArmed);
+    this.autoSprintLockBtn.classList.toggle('is-locked', this.autoSprintActive && !this.autoSprintArmed);
+    if (this.autoSprintArmed) {
+      this.autoSprintLockBtn.title = 'Thả để Khóa Chạy Nhanh';
+    } else if (this.autoSprintActive) {
+      this.autoSprintLockBtn.title = 'Đang Chạy Nhanh • Chạm để Dừng';
+    } else {
+      this.autoSprintLockBtn.title = 'Chạy Nhanh Tự Động';
+    }
+  }
+
   private resetJoystick(): void {
     this.activePointerId = null;
+    this.autoSprintArmed = false;
     this.joystickZone?.classList.remove('is-active');
     if (this.joystickThumb) {
       this.joystickThumb.style.transform = 'translate3d(0px, 0px, 0)';
     }
-    eventBus.emit('input:virtual_move', { x: 0, z: 0 });
+    this.syncAutoSprintLockUI(false);
+    eventBus.emit('input:virtual_move', { x: 0, z: 0, sprint: false });
   }
 
   private bindUIEvents(): void {
@@ -205,10 +240,45 @@ export class MobileControlsComponent {
       this.syncMobileChatVisibility();
     });
 
+    this.autoSprintLockBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (this.autoSprintActive) {
+        eventBus.emit('player:set_automove', false);
+      }
+    });
+
+    eventBus.on('input:automove_changed', (payload: { active: boolean; isFlying: boolean }) => {
+      this.autoSprintActive = payload.active;
+      this.syncAutoSprintLockUI(false);
+    });
+
     this.dismissRotateBtn?.addEventListener('click', () => {
       this.dismissedPortraitPrompt = true;
       this.updateRotatePrompt();
+      void this.tryEnterMobileFullscreen(true);
     });
+
+    this.fullscreenBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      void this.toggleFullscreen();
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      this.syncFullscreenButton();
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    // Tự động ẩn thanh URL/tab trình duyệt trên điện thoại khi người chơi chạm màn hình lần đầu ở chế độ ngang
+    const onFirstMobileTouch = () => {
+      if (this.autoFullscreenTried) return;
+      if (!this.isTouchCapable()) return;
+      const isLandscape = window.innerWidth > window.innerHeight;
+      if (!isLandscape) return;
+      this.autoFullscreenTried = true;
+      void this.tryEnterMobileFullscreen(false);
+    };
+    window.addEventListener('pointerdown', onFirstMobileTouch, { passive: true });
+    window.addEventListener('touchend', onFirstMobileTouch, { passive: true });
 
     eventBus.on('player:flight_state', (flying: boolean) => {
       this.isFlying = flying;
@@ -221,11 +291,67 @@ export class MobileControlsComponent {
     });
 
     window.addEventListener('resize', () => this.refreshResponsiveState());
-    window.addEventListener('orientationchange', () => this.refreshResponsiveState());
-    window.screen?.orientation?.addEventListener?.('change', () => this.refreshResponsiveState());
+    window.addEventListener('orientationchange', () => {
+      this.autoFullscreenTried = false;
+      this.refreshResponsiveState();
+    });
+    window.screen?.orientation?.addEventListener?.('change', () => {
+      this.autoFullscreenTried = false;
+      this.refreshResponsiveState();
+    });
     window.addEventListener('blur', () => this.resetJoystick());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.resetJoystick();
     });
+  }
+
+  private getFullscreenElement(): Element | null {
+    const doc = document as Document & { webkitFullscreenElement?: Element | null };
+    return document.fullscreenElement ?? doc.webkitFullscreenElement ?? null;
+  }
+
+  private syncFullscreenButton(): void {
+    if (!this.fullscreenBtn) return;
+    const isFs = Boolean(this.getFullscreenElement());
+    this.fullscreenBtn.classList.toggle('xx-menu-pill-active', isFs);
+  }
+
+  private async tryEnterMobileFullscreen(lockLandscape: boolean): Promise<void> {
+    if (this.getFullscreenElement()) return;
+    const el = document.documentElement as HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    };
+    try {
+      if (el.requestFullscreen) {
+        await el.requestFullscreen({ navigationUI: 'hide' });
+      } else if (el.webkitRequestFullscreen) {
+        await el.webkitRequestFullscreen();
+      }
+      if (lockLandscape) {
+        const orientation = window.screen?.orientation as (ScreenOrientation & { lock?: (o: string) => Promise<void> }) | undefined;
+        if (orientation?.lock) {
+          await orientation.lock('landscape').catch(() => {});
+        }
+      }
+    } catch {
+      // Một số trình duyệt (iOS Safari) không hỗ trợ Fullscreen API cho <html>; bỏ qua nhẹ nhàng
+    }
+    this.syncFullscreenButton();
+  }
+
+  private async toggleFullscreen(): Promise<void> {
+    if (this.getFullscreenElement()) {
+      const doc = document as Document & { webkitExitFullscreen?: () => Promise<void> | void };
+      try {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (doc.webkitExitFullscreen) {
+          await doc.webkitExitFullscreen();
+        }
+      } catch {}
+      this.syncFullscreenButton();
+      return;
+    }
+    await this.tryEnterMobileFullscreen(this.isTouchCapable());
   }
 }

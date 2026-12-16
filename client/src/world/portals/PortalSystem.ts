@@ -34,6 +34,11 @@ export class PortalSystem {
     }
   }
 
+  public restorePortals(portals: PortalEntity[]): void {
+    this.clear();
+    this.portals = portals;
+  }
+
   public setTransitionCooldown(ms = 2500): void {
     this.cooldownUntil = performance.now() + ms;
   }

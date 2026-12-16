@@ -10,6 +10,7 @@ import { MapManager } from '../maps/MapManager.js';
 import { DEFAULT_MAP_ID } from '../maps/MapRegistry.js';
 import { SpawnPointDef } from '../world/contracts/MapTypes.js';
 import { GRAPHICS_PRESETS, QualityTier } from '../config/graphicsPresets.js';
+import { spatialAudio } from '../core/SpatialAudioManager.js';
 
 /**
  * Coordinates the Three.js Scene, Camera, Lighting Environment, RendererManager,
@@ -27,6 +28,8 @@ export class SceneManager {
 
   public isWorldBuilt = false;
   private buildPromise: Promise<void> | null = null;
+  private readonly nearbyTreeTrunksBuf: THREE.Object3D[] = [];
+  private readonly nearbyStreamRocksBuf: THREE.Object3D[] = [];
 
   constructor(container: HTMLElement) {
     this.scene = new THREE.Scene();
@@ -36,6 +39,7 @@ export class SceneManager {
     this.renderer = this.rendererManager.renderer;
 
     this.environment = new Environment(this.scene, this.renderer);
+    spatialAudio.attachToCamera(this.camera, this.scene);
     this.cameraController = new CameraController(this.camera);
     this.chunkManager = new ChunkManager();
 
@@ -47,12 +51,14 @@ export class SceneManager {
       lanternMatRef: this.environment.lanternMatRef,
       cloudOpacity: this.environment.settings.cloudOpacity,
       chunkManager: this.chunkManager,
+      onMapEnvironmentChanged: (env) => {
+        this.environment.setMapFogOverride(env);
+      },
     });
 
-    const savedTier = localStorage.getItem('gfx-quality-tier');
-    if (savedTier === 'ultra' || savedTier === 'high' || savedTier === 'perf' || savedTier === 'low') {
-      this.setQualityTier(savedTier);
-    }
+    // Luôn khởi tạo ở mức đồ họa thấp nhất khi vào game
+    this.setQualityTier('low');
+    localStorage.setItem('gfx-quality-tier', 'low');
   }
 
   public get maxViewDistance(): number {
@@ -109,25 +115,31 @@ export class SceneManager {
       if (envTex) this.scene.environment = envTex;
     }
 
+    spatialAudio.clearMapAmbience();
     const spawn = await this.mapManager.loadMap(mapId, spawnId, onProgress);
+    if (mapId === 'map_01_thien_ha') {
+      spatialAudio.addAmbientLoop(new THREE.Vector3(0, 0.5, 0), 'altar_hum', 6, 24);
+      spatialAudio.addAmbientLoop(new THREE.Vector3(58, 2.1, 34), 'altar_hum', 6, 22);
+    }
 
     // Register procedural trees into ChunkManager for unified distance + shadow LOD culling
-    if (NatureBuilder.treesRootGroup && NatureBuilder.treesRootGroup.children.length > 0) {
+    if (mapId === 'map_01_thien_ha' && NatureBuilder.treesRootGroup && NatureBuilder.treesRootGroup.children.length > 0) {
       this.chunkManager.registerSpatialProps(NatureBuilder.treesRootGroup.children);
+      const trunksBuf = this.nearbyTreeTrunksBuf;
       const getNearbyTreeTrunks = (playerPos: THREE.Vector3, maxDist: number): THREE.Object3D[] => {
         const trees = NatureBuilder.treesRootGroup.children;
         const maxDistSq = maxDist * maxDist;
-        const trunks: THREE.Object3D[] = [];
+        trunksBuf.length = 0;
         for (let i = 0; i < trees.length; i++) {
           const tree = trees[i];
           if (!tree.visible) continue;
           const dx = playerPos.x - tree.position.x;
           const dz = playerPos.z - tree.position.z;
           if (dx * dx + dz * dz <= maxDistSq && tree.children[0]) {
-            trunks.push(tree.children[0]);
+            trunksBuf.push(tree.children[0]);
           }
         }
-        return trunks;
+        return trunksBuf;
       };
       this.chunkManager.addExtraColliderProvider(getNearbyTreeTrunks);
       this.chunkManager.addExtraPlayerObstacleProvider(getNearbyTreeTrunks);
@@ -135,28 +147,31 @@ export class SceneManager {
 
     // Register scenic stream rocks as extra nearby camera & player colliders when present
     if (mapId === 'map_01_thien_ha') {
+      const rocksBuf = this.nearbyStreamRocksBuf;
       const getNearbyStreamRocks = (playerPos: THREE.Vector3, maxDist: number) => {
         const stream = ScenicStreamSystem.getInstance();
         if (!stream || !stream.rocksGroup || stream.rocksGroup.children.length === 0) return [];
         const rocks = stream.rocksGroup.children;
         const limitSq = Math.min(25, maxDist) ** 2;
-        const nearby: THREE.Object3D[] = [];
+        rocksBuf.length = 0;
         for (let i = 0; i < rocks.length; i++) {
           const r = rocks[i];
           const dx = playerPos.x - r.position.x;
           const dz = playerPos.z - r.position.z;
           if (dx * dx + dz * dz < limitSq) {
-            nearby.push(r);
+            rocksBuf.push(r);
           }
         }
-        return nearby;
+        return rocksBuf;
       };
       this.chunkManager.addExtraColliderProvider(getNearbyStreamRocks);
       this.chunkManager.addExtraPlayerObstacleProvider(getNearbyStreamRocks);
     }
 
-    onProgress?.(95, 'Đang biên dịch Shader & tải tài nguyên lên GPU...');
-    this.precompileScene();
+    if (!this.mapManager.lastLoadFromCache) {
+      onProgress?.(95, 'Đang biên dịch Shader & tải tài nguyên lên GPU...');
+      this.precompileScene();
+    }
 
     return spawn;
   }
@@ -168,8 +183,13 @@ export class SceneManager {
   private precompileScene(): void {
     const uploadedTextures = new Set<THREE.Texture>();
     const invalidMaterialObjects: Array<{ obj: THREE.Object3D & { material?: unknown; geometry?: unknown }; material: unknown }> = [];
+    const hiddenObjects: THREE.Object3D[] = [];
 
     this.scene.traverse((obj) => {
+      if (!obj.visible) {
+        hiddenObjects.push(obj);
+        obj.visible = true;
+      }
       const anyObj = obj as THREE.Object3D & { material?: THREE.Material | THREE.Material[]; geometry?: THREE.BufferGeometry };
       if (anyObj.material) {
         if (!anyObj.geometry) {
@@ -196,6 +216,9 @@ export class SceneManager {
     } catch (err) {
       console.warn('[SceneManager] Shader pre-compilation warning:', err);
     } finally {
+      for (let i = 0; i < hiddenObjects.length; i++) {
+        hiddenObjects[i].visible = false;
+      }
       for (let i = 0; i < invalidMaterialObjects.length; i++) {
         invalidMaterialObjects[i].obj.material = invalidMaterialObjects[i].material;
       }
@@ -213,9 +236,10 @@ export class SceneManager {
   public render(dt: number, elapsed: number, targetPos: THREE.Vector3, targetVel?: THREE.Vector3): void {
     if (!this.isWorldBuilt) return;
 
-    const colliders = this.chunkManager.getNearbyCollisionObjects(targetPos);
+    const camCheckDist = Math.min(28, this.cameraController.camDist + 8);
+    const colliders = this.chunkManager.getNearbyCollisionObjects(targetPos, camCheckDist);
     this.cameraController.update(dt, targetPos, colliders);
-    this.environment.update(this.camera.position, dt, this.chunkManager.maxViewDistance);
+    this.environment.update(this.camera.position, dt, this.chunkManager.maxViewDistance, targetPos);
 
     // Unified Chunk Frustum/Distance Culling + Distant Misty Silhouette LOD
     this.chunkManager.setSilhouetteAppearance(this.environment.getCurrentFogColor());

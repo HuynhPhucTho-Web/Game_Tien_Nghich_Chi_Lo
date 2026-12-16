@@ -1,6 +1,7 @@
 import { IMapDefinition } from '../world/contracts/MapTypes.js';
 import { Map01ThienHa } from './map_01_thien_ha/index.js';
 import { Map02HuyenThien } from './map_02_huyen_thien/index.js';
+import { Map03VuonDiaDang } from './map_03_vuon_dia_dang/index.js';
 
 export const DEFAULT_MAP_ID = 'map_01_thien_ha';
 
@@ -12,6 +13,7 @@ export class MapRegistry {
   private static maps = new Map<string, IMapDefinition>([
     [Map01ThienHa.id, Map01ThienHa],
     [Map02HuyenThien.id, Map02HuyenThien],
+    [Map03VuonDiaDang.id, Map03VuonDiaDang],
   ]);
 
   public static register(mapDef: IMapDefinition): void {

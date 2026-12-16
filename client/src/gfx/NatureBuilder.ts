@@ -44,6 +44,44 @@ let sharedBarkMat: THREE.MeshStandardMaterial | null = null;
 let sharedLeafMat: THREE.MeshStandardMaterial | null = null;
 let sharedPeachMat: THREE.MeshStandardMaterial | null = null;
 const leafGeoCache = new Map<number, THREE.BufferGeometry>();
+const leafWindUniform = { value: 0 };
+
+function applyLeafWindShader(mat: THREE.MeshStandardMaterial, isPeach: boolean): void {
+  mat.customProgramCacheKey = () => (isPeach ? 'tree-leaf-wind-peach-v2' : 'tree-leaf-wind-green-v2');
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uLeafWindTime = leafWindUniform;
+    shader.vertexShader = `uniform float uLeafWindTime;\n${shader.vertexShader}`;
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        mat4 leafWorldMat = modelMatrix * instanceMatrix;
+        vec3 leafWorldPos = (leafWorldMat * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        vec3 instLocalPos = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
+      #else
+        mat4 leafWorldMat = modelMatrix;
+        vec3 leafWorldPos = (leafWorldMat * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        vec3 instLocalPos = vec3(0.0);
+      #endif
+      // Đồng bộ hướng gió 32° và nhịp sóng với hệ thống cỏ Stylized Grass
+      vec2 windDir = vec2(0.848048, 0.529919);
+      vec2 windPerp = vec2(-windDir.y, windDir.x);
+      float primaryWave = sin(dot(leafWorldPos.xz, windDir) * 0.34 + uLeafWindTime * 1.25);
+      float secondaryWave = sin(dot(leafWorldPos.xz, windPerp) * 0.58 + uLeafWindTime * 0.91) * 0.22;
+      float heightFactor = clamp(instLocalPos.y * 0.16, 0.35, 1.25);
+      float tipFactor = clamp(uv.y, 0.15, 1.0);
+      vec3 worldWindDisp = vec3(windDir.x, 0.0, windDir.y) * ((primaryWave + secondaryWave) * 0.13 + 0.025) * heightFactor * tipFactor;
+      vec3 wAxisX = vec3(leafWorldMat[0]);
+      vec3 wAxisY = vec3(leafWorldMat[1]);
+      vec3 wAxisZ = vec3(leafWorldMat[2]);
+      transformed += vec3(
+        dot(worldWindDisp, wAxisX) / max(dot(wAxisX, wAxisX), 0.00001),
+        dot(worldWindDisp, wAxisY) / max(dot(wAxisY, wAxisY), 0.00001),
+        dot(worldWindDisp, wAxisZ) / max(dot(wAxisZ, wAxisZ), 0.00001)
+      );`
+    );
+  };
+}
 
 function getBarkMaterial(): THREE.MeshStandardMaterial {
   if (sharedBarkMat) return sharedBarkMat;
@@ -116,7 +154,15 @@ function getLeafMaterial(tint: number | THREE.Color = 0xffffff, isPeach = false)
       { x: 128, y: 54, rx: 10, ry: 18, rot: 0.1, c: '#f6ccd6' },
       { x: 76, y: 84, rx: 11, ry: 19, rot: -0.9, c: '#ee9fb0' },
       { x: 180, y: 84, rx: 11, ry: 19, rot: 0.9, c: '#ee9fb0' },
-      { x: 128, y: 198, rx: 11, ry: 19, rot: 3.1, c: '#bf5e72' },
+      { x: 128, y: 198, rx: 11, ry: 20, rot: 3.1, c: '#bf5e72' },
+      { x: 94, y: 138, rx: 14, ry: 24, rot: -0.9, c: '#e58fa1' },
+      { x: 162, y: 138, rx: 14, ry: 24, rot: 0.9, c: '#e58fa1' },
+      { x: 128, y: 94, rx: 13, ry: 23, rot: 0.2, c: '#f0b1be' },
+      { x: 128, y: 164, rx: 14, ry: 24, rot: -0.2, c: '#d16d82' },
+      { x: 70, y: 105, rx: 11, ry: 19, rot: -1.2, c: '#df8598' },
+      { x: 186, y: 105, rx: 11, ry: 19, rot: 1.2, c: '#df8598' },
+      { x: 88, y: 180, rx: 11, ry: 19, rot: -2.0, c: '#c9687c' },
+      { x: 168, y: 180, rx: 11, ry: 19, rot: 2.0, c: '#c9687c' },
     ];
 
     for (const l of cluster) {
@@ -143,11 +189,12 @@ function getLeafMaterial(tint: number | THREE.Color = 0xffffff, isPeach = false)
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
       color: tint,
-      alphaTest: 0.45,
+      alphaTest: 0.42,
       side: THREE.DoubleSide,
       roughness: 0.86,
       metalness: 0.01,
     });
+    applyLeafWindShader(mat, true);
     if (tint === 0xffffff) sharedPeachMat = mat;
     return mat;
   }
@@ -179,6 +226,16 @@ function getLeafMaterial(tint: number | THREE.Color = 0xffffff, isPeach = false)
     { x: 76, y: 86, rx: 11, ry: 22, rot: -0.95, c: '#4b7e38' },
     { x: 180, y: 86, rx: 11, ry: 22, rot: 0.95, c: '#4b7e38' },
     { x: 128, y: 202, rx: 11, ry: 22, rot: 3.1, c: '#29491f' },
+    { x: 96, y: 142, rx: 14, ry: 27, rot: -0.95, c: '#487936' },
+    { x: 160, y: 142, rx: 14, ry: 27, rot: 0.95, c: '#487936' },
+    { x: 128, y: 96, rx: 14, ry: 26, rot: 0.15, c: '#5d9245' },
+    { x: 128, y: 166, rx: 14, ry: 26, rot: -0.15, c: '#355c27' },
+    { x: 68, y: 106, rx: 11, ry: 21, rot: -1.2, c: '#4b7e38' },
+    { x: 188, y: 106, rx: 11, ry: 21, rot: 1.2, c: '#4b7e38' },
+    { x: 86, y: 182, rx: 11, ry: 21, rot: -2.0, c: '#325825' },
+    { x: 170, y: 182, rx: 11, ry: 21, rot: 2.0, c: '#325825' },
+    { x: 112, y: 124, rx: 13, ry: 25, rot: -0.45, c: '#54873f' },
+    { x: 144, y: 124, rx: 13, ry: 25, rot: 0.45, c: '#54873f' },
   ];
 
   for (const l of cluster) {
@@ -210,11 +267,12 @@ function getLeafMaterial(tint: number | THREE.Color = 0xffffff, isPeach = false)
     bumpMap: bumpTex,
     bumpScale: 0.025,
     color: tint,
-    alphaTest: 0.45,
+    alphaTest: 0.42,
     side: THREE.DoubleSide,
     roughness: 0.88,
     metalness: 0.01,
   });
+  applyLeafWindShader(mat, false);
   if (tint === 0xffffff) sharedLeafMat = mat;
   return mat;
 }
@@ -268,8 +326,8 @@ export function createTree(options: TreeOptions = {}): THREE.Group {
     trunkLength: options.trunkLength ?? 6.5,
     trunkRadius: options.trunkRadius ?? 0.45,
     gnarliness: options.gnarliness ?? 0.14, // Độ uốn cong tự nhiên
-    leafSize: options.leafSize ?? 1.6,
-    leafCount: options.leafCount ?? 10,   // Số cụm lá mỗi cành cuối
+    leafSize: options.leafSize ?? 1.85,
+    leafCount: options.leafCount ?? 22,   // Số cụm lá dày mỗi cành cuối
     leafColor: options.leafColor ?? 0xffffff,
     isPeach: options.isPeach ?? false,
   };
@@ -337,19 +395,35 @@ export function createTree(options: TreeOptions = {}): THREE.Group {
       }
     }
 
-    // Nếu là cành cuối -> rải cụm lá nhỏ gọn dọc nửa cuối cành
+    // Nếu là cành cuối -> rải cụm lá dày đặc dọc thân cành và chóp cành
     if (level >= cfg.levels) {
-      for (let i = 0; i < cfg.leafCount; i++) {
-        const pt = sectionPoints[Math.floor((0.35 + rng() * 0.65) * sections)];
+      const denseCount = Math.max(cfg.leafCount, Math.round(cfg.leafCount * 1.85));
+      for (let i = 0; i < denseCount; i++) {
+        const pt = sectionPoints[Math.floor((0.2 + rng() * 0.8) * sections)];
         dummy.position.copy(pt.pos).add(
-          new THREE.Vector3((rng() - 0.5) * 0.95, (rng() - 0.5) * 0.70, (rng() - 0.5) * 0.95)
+          new THREE.Vector3((rng() - 0.5) * 1.35, (rng() - 0.5) * 0.95, (rng() - 0.5) * 1.35)
         );
         dummy.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
-        dummy.scale.setScalar(0.68 + rng() * 0.42);
+        dummy.scale.setScalar(0.82 + rng() * 0.54);
         dummy.updateMatrix();
         leafMatrices.push(dummy.matrix.clone());
       }
       return;
+    }
+
+    // Bổ sung thêm cụm lá phụ ở nửa ngoài cành cấp gần cuối để tán lá kín và dày hơn
+    if (level === cfg.levels - 1) {
+      const midCount = Math.max(4, Math.floor(cfg.leafCount * 0.45));
+      for (let i = 0; i < midCount; i++) {
+        const pt = sectionPoints[Math.floor((0.45 + rng() * 0.55) * sections)];
+        dummy.position.copy(pt.pos).add(
+          new THREE.Vector3((rng() - 0.5) * 1.1, (rng() - 0.5) * 0.8, (rng() - 0.5) * 1.1)
+        );
+        dummy.rotation.set(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI);
+        dummy.scale.setScalar(0.75 + rng() * 0.45);
+        dummy.updateMatrix();
+        leafMatrices.push(dummy.matrix.clone());
+      }
     }
 
     // Sinh cành con tỏa ra từ thân/cành mẹ
@@ -589,10 +663,13 @@ export class NatureBuilder {
       if (Math.abs(x) < 27.5 && z >= -125.0 && z <= -67.0) {
         return false;
       }
-      if (Math.hypot(x - 58.0, z - (-34.0)) < 10.5) {
+      if (Math.hypot(x - 58.0, z - (-34.0)) < 11.0) {
         return false;
       }
-      if (Math.hypot(x - (-112.0), z - (-90.0)) < 10.5) {
+      if (Math.hypot(x - 58.0, z - 34.0) < 11.0) {
+        return false;
+      }
+      if (Math.hypot(x - (-112.0), z - (-90.0)) < 11.0) {
         return false;
       }
       for (let i = 0; i < ArchitectureBuilder.buildingFootprints.length; i++) {
@@ -718,8 +795,8 @@ export class NatureBuilder {
           trunkLength: 4.2,
           trunkRadius: 0.28,
           gnarliness: 0.22,
-          leafSize: 0.82,
-          leafCount: 8,
+          leafSize: 1.05,
+          leafCount: 16,
           leafColor: 0x6fd484,
           seed: 9100 + i * 137,
         });
@@ -832,6 +909,8 @@ export class NatureBuilder {
     elapsed: number,
     settings: { cloudDensity: number; cloudOpacity: number; cloudScale: number; cloudSpeed: number }
   ): void {
+    leafWindUniform.value = elapsed;
+
     if (this.cloudSeaMesh) {
       this.cloudSeaMesh.position.y = -33.0 + Math.sin(elapsed * 0.35) * 0.9;
       if (this.cloudSeaTex) {

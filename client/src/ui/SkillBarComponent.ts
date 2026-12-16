@@ -31,21 +31,22 @@ export class SkillBarComponent {
     });
 
     const jumpBtn = document.getElementById('btn-jump-ascend');
-    if (jumpBtn) {
-      const startJump = (e: Event) => {
-        e.preventDefault();
-        eventBus.emit('player:jump_start');
-      };
-      const endJump = () => {
-        eventBus.emit('player:jump_end');
-      };
-
-      jumpBtn.addEventListener('mousedown', startJump);
-      jumpBtn.addEventListener('mouseup', endJump);
-      jumpBtn.addEventListener('mouseleave', endJump);
-      jumpBtn.addEventListener('touchstart', startJump, { passive: false });
-      jumpBtn.addEventListener('touchend', endJump);
-    }
+    const flyAscendBtn = document.getElementById('btn-fly-ascend');
+    const startJump = (e: Event) => {
+      e.preventDefault();
+      eventBus.emit('player:jump_start');
+    };
+    const endJump = () => {
+      eventBus.emit('player:jump_end');
+    };
+    [jumpBtn, flyAscendBtn].forEach((btn) => {
+      if (!btn) return;
+      btn.addEventListener('mousedown', startJump);
+      btn.addEventListener('mouseup', endJump);
+      btn.addEventListener('mouseleave', endJump);
+      btn.addEventListener('touchstart', startJump, { passive: false });
+      btn.addEventListener('touchend', endJump);
+    });
 
     const descendBtn = document.getElementById('btn-fly-descend');
     if (descendBtn) {
@@ -64,17 +65,28 @@ export class SkillBarComponent {
       descendBtn.addEventListener('touchend', endDescend);
     }
 
-    eventBus.on('player:flight_state', (isFlying: boolean) => {
-      if (descendBtn) {
-        if (isFlying) {
-          descendBtn.classList.remove('opacity-60', 'scale-95');
-          descendBtn.classList.add('opacity-100', 'scale-100', 'shadow-[0_0_18px_rgba(56,189,248,0.85)]');
-        } else {
-          descendBtn.classList.add('opacity-60', 'scale-95');
-          descendBtn.classList.remove('opacity-100', 'scale-100', 'shadow-[0_0_18px_rgba(56,189,248,0.85)]');
-        }
+    const wrapJumpGround = document.getElementById('wrap-jump-ground');
+    const wrapFlyAscend = document.getElementById('wrap-fly-ascend');
+    const wrapFlyDescend = document.getElementById('wrap-fly-descend');
+    const sitHudBtn = document.getElementById('btn-toggle-sit-hud');
+    const actionMenuRoot = document.getElementById('hud-action-menu-root');
+    const actionMenuPopup = document.getElementById('action-menu-popup');
+
+    const syncFlightButtons = (isFlying: boolean) => {
+      // Nút Bay lên & Hạ xuống chỉ hiện khi đang bay
+      wrapFlyAscend?.classList.toggle('hidden', !isFlying);
+      wrapFlyDescend?.classList.toggle('hidden', !isFlying);
+      // Các nút hành động mặt đất (Nhảy, Ngồi, Menu Hành Động: nhảy/ngồi/nằm) chỉ hiện khi chưa bay
+      wrapJumpGround?.classList.toggle('hidden', isFlying);
+      sitHudBtn?.classList.toggle('hidden', isFlying);
+      actionMenuRoot?.classList.toggle('hidden', isFlying);
+      if (isFlying) {
+        actionMenuPopup?.classList.add('hidden');
       }
-    });
+    };
+
+    syncFlightButtons(false);
+    eventBus.on('player:flight_state', syncFlightButtons);
   }
 
   public updateCooldowns(cooldowns: Record<number, number>): void {

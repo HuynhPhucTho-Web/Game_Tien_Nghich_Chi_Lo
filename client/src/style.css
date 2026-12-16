@@ -12,8 +12,12 @@ html, body {
   margin: 0;
   padding: 0;
   width: 100%;
+  width: 100dvw;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
   background: #0d1217;
   font-family: 'Inter', sans-serif;
   color: #fffbeb;
@@ -535,11 +539,13 @@ canvas#webgl-canvas {
 
 /* Tab Nhiệm Vụ */
 .xx-quest-tab {
-  padding: 4px 12px;
-  font-size: 11px;
+  padding: 2px 8px;
+  font-size: 10px;
   font-weight: 700;
-  border-top-left-radius: 6px;
-  border-top-right-radius: 6px;
+  line-height: 1.25;
+  white-space: nowrap;
+  border-top-left-radius: 5px;
+  border-top-right-radius: 5px;
   cursor: pointer;
   transition: all 0.15s;
 }
@@ -714,6 +720,319 @@ canvas#webgl-canvas {
   filter: drop-shadow(0 0 9px rgba(34, 211, 238, 0.8)) brightness(1.15);
 }
 
+/* Nút icon gọn (game-icons.net style) */
+.xx-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  padding: 0 4px !important;
+}
+
+.xx-icon-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+}
+
+body.mobile-controls-active .xx-mobile-quick-btn {
+  min-width: 34px;
+  height: 24px;
+}
+
+/* Đảm bảo trạng thái .hidden luôn thắng display của custom class */
+.xx-autosprint-lock.hidden,
+.xx-quest-side-tab.hidden {
+  display: none !important;
+}
+
+/* Nút Khóa Chạy Nhanh Tự Động kiểu Free Fire phía trên Joystick (cao hơn hàng Ngự Kiếm / Chat) */
+.xx-autosprint-lock {
+  position: absolute;
+  bottom: calc(100% + 44px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
+  color: #fef3c7;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 30;
+  transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.xx-autosprint-lock.is-armed {
+  transform: translateX(-50%) scale(1.1);
+  background: rgba(180, 83, 9, 0.92);
+  border-color: #fde047;
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.85);
+}
+.xx-autosprint-lock.is-locked {
+  background: rgba(6, 95, 70, 0.9);
+  border-color: #34d399;
+  color: #d1fae5;
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+}
+
+/* Nút Nhiệm Vụ thu gọn nép bên hông trái */
+.xx-quest-side-tab {
+  position: fixed;
+  left: 0;
+  top: 96px;
+  z-index: 26;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 9px 6px 6px;
+  border-radius: 0 10px 10px 0;
+  background: rgba(20, 15, 10, 0.82);
+  border: 1.5px solid rgba(212, 169, 78, 0.72);
+  border-left: 0;
+  color: #fef3c7;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 2px 3px 10px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+/* Trên mobile:
+   - Dải Header trên cùng (y = 2..24px): Thời khắc, Ẩn HUD, FPS bên trái; Cài Đặt, Thoát bên phải
+   - Avatar & Minimap lùi xuống y = 28px để không bao giờ đè Header
+   - Đáy màn hình chia 3 vùng tách bạch hoàn toàn, không đè nhau */
+body.mobile-controls-active #btn-auto-move,
+body.mobile-controls-active #btn-toggle-mobile-pad,
+body.mobile-controls-active .xx-mobile-tools-toggle {
+  display: none !important;
+}
+
+body.mobile-controls-active #hud-top-toolbar {
+  position: fixed;
+  top: 3px;
+  left: 6px;
+  right: auto;
+  transform: none;
+  width: auto;
+  z-index: 28;
+  padding-top: 0;
+}
+
+body.mobile-controls-active #hud-top-toolbar > div {
+  flex-wrap: nowrap;
+  gap: 3px;
+}
+
+body.mobile-controls-active #hud-top-toolbar .xx-menu-pill {
+  height: 20px;
+  padding: 0 2px;
+  border-width: 3px 7px;
+  font-size: 9px;
+}
+
+body.mobile-controls-active #hud-left-col {
+  margin-top: 24px;
+  width: 186px;
+}
+
+body.mobile-controls-active #hud-right-col {
+  margin-top: 24px;
+}
+
+body.mobile-controls-active #hud-right-col > div:first-child {
+  position: fixed;
+  top: 3px;
+  right: 6px;
+  z-index: 28;
+  gap: 4px;
+}
+
+body.mobile-controls-active #hud-right-col #btn-top-settings,
+body.mobile-controls-active #hud-right-col #btn-top-exit {
+  height: 20px;
+  padding: 0 2px;
+  border-width: 3px 8px;
+  font-size: 9px;
+}
+
+body.mobile-controls-active .xx-quest-side-tab {
+  top: 108px;
+}
+
+/* Bottom-Left: Chỉ giữ Joystick 80x80 kéo xa góc trái một chút cho dễ cầm */
+body.mobile-controls-active #mobile-controls-root {
+  bottom: 20px;
+  left: 16px;
+}
+
+body.mobile-controls-active .xx-joystick-base {
+  width: 80px;
+  height: 80px;
+}
+
+body.mobile-controls-active .xx-joystick-ring {
+  inset: 10px;
+}
+
+body.mobile-controls-active .xx-joystick-thumb {
+  width: 32px;
+  height: 32px;
+}
+
+/* Nút Chat đưa lên góc trên bên phải ngay dưới Minimap; nút Ngự Kiếm dời qua cụm hành động bên phải */
+body.mobile-controls-active #mobile-quick-actions {
+  display: contents;
+}
+
+body.mobile-controls-active #btn-mobile-chat-toggle {
+  position: fixed;
+  top: calc(140px + env(safe-area-inset-top, 0px));
+  right: calc(8px + env(safe-area-inset-right, 0px));
+  z-index: 28;
+  min-width: 34px;
+  height: 26px;
+}
+
+body.mobile-controls-active #btn-mobile-flight {
+  position: fixed;
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  bottom: calc(106px + env(safe-area-inset-bottom, 0px));
+  z-index: 28;
+  min-width: 38px;
+  height: 28px;
+}
+
+/* Bottom-Right-Center: Dời cụm Túi/Đạo Lộ/Ngồi + Đột Phá sang phải nằm ngay trên dãy chiêu thức */
+body.mobile-controls-active #hud-character-actions {
+  position: fixed;
+  left: auto;
+  right: calc(116px + env(safe-area-inset-right, 0px));
+  bottom: calc(46px + env(safe-area-inset-bottom, 0px));
+  z-index: 26;
+  width: 140px;
+  padding-top: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 3px;
+}
+
+body.mobile-controls-active #hud-character-actions .grid {
+  gap: 3px;
+}
+
+body.mobile-controls-active #hud-character-actions .xx-btn-small {
+  height: 22px;
+  padding: 0 2px;
+  border-width: 3px 5px;
+  font-size: 9px;
+}
+
+body.mobile-controls-active #btn-breakthrough-hud {
+  height: 22px;
+  font-size: 9px;
+}
+
+body.mobile-controls-active #hud-skill-cluster {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 155px;
+  transform: none !important;
+}
+
+/* Dời 4 nút chiêu thức + Pháp Bảo sang phải nằm gần cụm nút thao tác */
+body.mobile-controls-active #hud-skill-cluster > div:has(#btn-skill-1) {
+  left: auto;
+  right: calc(224px + env(safe-area-inset-right, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+body.mobile-controls-active #hud-skill-cluster > div:has(#btn-skill-2) {
+  left: auto;
+  right: calc(188px + env(safe-area-inset-right, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+body.mobile-controls-active #hud-skill-cluster > div:has(#btn-skill-3) {
+  left: auto;
+  right: calc(152px + env(safe-area-inset-right, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+body.mobile-controls-active #hud-skill-cluster > div:has(#btn-phap-bao) {
+  left: auto;
+  right: calc(116px + env(safe-area-inset-right, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+body.mobile-controls-active #hud-skill-cluster > div:has(#btn-phap-bao) > span {
+  display: none;
+}
+body.mobile-controls-active #hud-skill-cluster .xx-sub-skill-btn,
+body.mobile-controls-active #hud-skill-cluster .xx-phap-bao-btn {
+  width: 32px;
+  height: 32px;
+}
+
+/* Cụm bên phải: Đánh thường, Tương tác, Nhảy/Bay Lên, Hạ Xuống, Ngự Kiếm, Hành Động */
+body.mobile-controls-active #hud-skill-cluster > div:has(#btn-main-attack) {
+  right: calc(8px + env(safe-area-inset-right, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+body.mobile-controls-active #hud-skill-cluster .xx-main-attack-btn {
+  width: 50px;
+  height: 50px;
+}
+body.mobile-controls-active #hud-skill-cluster > div:has(#btn-interact-action) {
+  right: calc(64px + env(safe-area-inset-right, 0px));
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+body.mobile-controls-active #hud-skill-cluster > div:has(#btn-jump-ascend),
+body.mobile-controls-active #hud-skill-cluster > div:has(#btn-fly-ascend) {
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+body.mobile-controls-active #hud-skill-cluster > div:has(#btn-fly-descend) {
+  right: calc(64px + env(safe-area-inset-right, 0px));
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+body.mobile-controls-active #hud-action-menu-root {
+  right: calc(64px + env(safe-area-inset-right, 0px));
+  top: auto;
+  bottom: calc(106px + env(safe-area-inset-bottom, 0px));
+  transform: none;
+}
+body.mobile-controls-active #action-menu-popup {
+  position: fixed;
+  right: calc(108px + env(safe-area-inset-right, 0px));
+  bottom: calc(106px + env(safe-area-inset-bottom, 0px));
+  max-height: 52dvh;
+}
+
+/* Popup Chat mở gọn ở khoảng trống giữa đáy màn hình, không bị cụm nút bên phải che khuất */
+body.mobile-controls-active #hud-chat-panel.mobile-chat-open {
+  left: calc(114px + env(safe-area-inset-left, 0px));
+  right: auto;
+  top: auto;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: clamp(205px, calc(100vw - 384px), 295px);
+  max-height: 148px;
+  z-index: 42;
+}
+
+@media (max-width: 600px) {
+  body.mobile-controls-active #hud-chat-panel.mobile-chat-open {
+    left: 50%;
+    transform: translateX(-50%);
+    top: calc(44px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    width: min(270px, calc(100vw - 24px));
+  }
+}
+
 /* Khi cần gạt mobile bật: đẩy khung chat sang phải cạnh cần gạt hoặc thu gọn thành nút mở */
 .xx-mobile-chat-only {
   display: none;
@@ -769,12 +1088,44 @@ body.mobile-controls-active #hud-chat-panel {
 
 /* Tối ưu riêng cho màn hình điện thoại nằm ngang (Landscape Mobile: chiều cao ngắn) */
 @media (max-height: 520px) {
+  #hud-top-bar {
+    top: max(4px, env(safe-area-inset-top, 4px));
+    left: max(6px, env(safe-area-inset-left, 6px));
+    right: max(6px, env(safe-area-inset-right, 6px));
+  }
   #hud-left-col {
-    width: 196px;
+    width: 190px;
     gap: 4px;
   }
+  #hud-right-col .w-24.h-24 {
+    width: 78px;
+    height: 78px;
+  }
+  #hud-right-col .xx-feature-btn {
+    width: 30px;
+    height: 30px;
+  }
+  #hud-right-col .xx-feature-btn svg {
+    width: 15px;
+    height: 15px;
+  }
   #quest-tracker-panel {
-    padding: 5px 6px;
+    padding: 4px 6px;
+  }
+  .xx-quest-tab {
+    padding: 2px 6px;
+    font-size: 9px;
+  }
+  #quest-title {
+    font-size: 10.5px;
+  }
+  #btn-toggle-quest-body {
+    width: 20px;
+    height: 20px;
+    font-size: 9px;
+  }
+  body.mobile-controls-active #chat-messages {
+    height: 68px;
   }
   #quest-desc {
     -webkit-line-clamp: 2;
@@ -787,8 +1138,8 @@ body.mobile-controls-active #hud-chat-panel {
     transform-origin: bottom right;
   }
   #mobile-controls-root {
-    bottom: 8px;
-    left: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    left: calc(12px + env(safe-area-inset-left, 0px));
   }
   #mobile-quick-actions {
     flex-direction: row;
@@ -796,16 +1147,163 @@ body.mobile-controls-active #hud-chat-panel {
     padding-bottom: 2px;
   }
   .xx-joystick-base {
-    width: 106px;
-    height: 106px;
+    width: 96px;
+    height: 96px;
   }
   .xx-joystick-thumb {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
   }
   .xx-mobile-quick-btn {
-    min-width: 48px;
-    height: 36px;
+    min-width: 44px;
+    height: 32px;
+  }
+
+  /* Thu gọn toàn bộ các Modal / Bảng mở ra trên màn hình ngang điện thoại */
+  #inventory-modal,
+  #world-map-modal,
+  #gdd-system-modal,
+  #game-settings-modal,
+  #shop-modal,
+  #rename-modal,
+  #exit-confirm-modal {
+    padding: 6px max(10px, env(safe-area-inset-right, 10px)) 6px max(10px, env(safe-area-inset-left, 10px)) !important;
+  }
+
+  #inventory-modal > div,
+  #world-map-modal > div,
+  #gdd-system-modal > div,
+  #game-settings-modal .settings-modal-dialog,
+  #shop-modal > div {
+    width: min(92dvw, 720px) !important;
+    max-width: 92dvw !important;
+    max-height: 88dvh !important;
+    padding: 10px 12px !important;
+    border-radius: 12px !important;
+    overflow-y: auto !important;
+    font-size: 11px !important;
+  }
+
+  #inventory-modal h2,
+  #world-map-modal h2,
+  #gdd-system-modal h2,
+  #game-settings-modal h2,
+  #shop-modal h2,
+  #inventory-modal h3,
+  #gdd-system-modal h3 {
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+  }
+
+  #gdd-system-modal .text-lg,
+  #gdd-system-modal .text-xl,
+  #gdd-system-modal .text-2xl,
+  #inventory-modal .text-lg,
+  #world-map-modal .text-lg,
+  #shop-modal .text-lg {
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+  }
+
+  #gdd-system-modal .text-sm,
+  #gdd-system-modal .text-base,
+  #inventory-modal .text-sm,
+  #world-map-modal .text-sm,
+  #shop-modal .text-sm,
+  #game-settings-modal .text-sm {
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+  }
+
+  #gdd-system-modal .text-xs,
+  #inventory-modal .text-xs,
+  #world-map-modal .text-xs,
+  #shop-modal .text-xs,
+  #game-settings-modal .text-xs {
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+  }
+
+  #gdd-system-modal button,
+  #inventory-modal button,
+  #world-map-modal button,
+  #shop-modal button,
+  #game-settings-modal button {
+    padding-top: 5px !important;
+    padding-bottom: 5px !important;
+    font-size: 10.5px !important;
+  }
+
+  #npc-dialog-modal {
+    padding: 0 max(8px, env(safe-area-inset-right, 8px)) max(6px, env(safe-area-inset-bottom, 6px)) max(8px, env(safe-area-inset-left, 8px)) !important;
+  }
+
+  #npc-dialog-box {
+    width: min(64dvw, 430px) !important;
+    max-width: 90dvw !important;
+    max-height: 70dvh !important;
+    padding: 8px 10px !important;
+    border-radius: 12px !important;
+    overflow-y: auto !important;
+  }
+
+  #npc-dialog-box > .flex {
+    gap: 8px !important;
+    margin-bottom: 4px !important;
+  }
+
+  #npc-dialog-avatar {
+    width: 30px !important;
+    height: 30px !important;
+    font-size: 14px !important;
+    border-radius: 8px !important;
+  }
+
+  #npc-dialog-name {
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+  }
+
+  #npc-dialog-role {
+    font-size: 8px !important;
+    padding: 1px 6px !important;
+  }
+
+  #btn-close-npc-dialog {
+    width: 20px !important;
+    height: 20px !important;
+    font-size: 10px !important;
+  }
+
+  #npc-dialog-content-area {
+    min-height: 26px !important;
+    margin-top: 2px !important;
+  }
+
+  #npc-dialog-text {
+    font-size: 10.5px !important;
+    line-height: 1.35 !important;
+  }
+
+  #npc-dialog-skip-hint {
+    font-size: 8.5px !important;
+  }
+
+  #npc-dialog-choices {
+    grid-template-columns: 1fr !important;
+    gap: 5px !important;
+    padding-top: 6px !important;
+  }
+
+  #npc-dialog-choices button {
+    padding: 5px 8px !important;
+    border-radius: 8px !important;
+    font-size: 9.5px !important;
+    line-height: 1.2 !important;
+  }
+
+  #npc-dialog-choices button span {
+    font-size: 9.5px !important;
   }
 }
 
@@ -876,48 +1374,29 @@ body.mobile-controls-active #hud-chat-panel {
     max-width: 96px;
   }
 
-  /* Gom thanh công cụ thành một nút mở popup */
+  /* Header trên mobile portrait: ẩn nút mở rộng rời, giữ các nút thu nhỏ gọn trên header */
   #hud-top-toolbar {
     position: fixed;
-    top: 98px;
-    right: 6px;
+    top: 34px;
+    right: 100px;
+    left: auto;
+    transform: none;
     width: auto;
-    max-width: 146px;
   }
   #hud-top-toolbar > div {
-    width: 38px;
-    margin-left: auto;
+    width: auto;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 3px;
   }
   .xx-mobile-tools-toggle {
-    display: inline-flex !important;
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    padding: 0;
-    border-width: 5px;
-  }
-  #hud-top-toolbar > div > *:not(.xx-mobile-tools-toggle) {
-    display: none !important;
-  }
-  #hud-top-toolbar.mobile-tools-open > div {
-    width: 118px;
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-  #hud-top-toolbar.mobile-tools-open #btn-camera-mode,
-  #hud-top-toolbar.mobile-tools-open #btn-auto-move,
-  #hud-top-toolbar.mobile-tools-open #btn-toggle-hud,
-  #hud-top-toolbar.mobile-tools-open #hud-time-badge {
-    display: inline-flex !important;
-  }
-  #hud-top-toolbar.mobile-tools-open #btn-toggle-mobile-pad {
     display: none !important;
   }
   #hud-top-toolbar > div > #hud-perf-badge {
     display: inline-flex !important;
     position: fixed;
     top: 4px;
-    right: 105px;
+    right: 102px;
     height: 18px;
     border: 0;
     background: transparent;
@@ -937,57 +1416,10 @@ body.mobile-controls-active #hud-chat-panel {
     padding: 0;
   }
 
-  /* Cụm joystick gọn, chat nằm phía trên joystick */
+  /* Cụm joystick kéo xa khỏi góc một chút */
   #mobile-controls-root {
-    bottom: 5px;
-    left: 5px;
-  }
-  .xx-joystick-base {
-    width: 82px;
-    height: 82px;
-  }
-  .xx-joystick-ring {
-    inset: 10px;
-  }
-  .xx-joystick-thumb {
-    width: 34px;
-    height: 34px;
-  }
-  #mobile-quick-actions {
-    position: absolute;
-  }
-  #btn-mobile-flight {
-    position: fixed;
-    right: 7px;
-    bottom: 172px;
-  }
-  #btn-mobile-chat-toggle {
-    position: fixed;
-    left: 7px;
-    bottom: 112px;
-  }
-  .xx-mobile-quick-btn {
-    min-width: 48px;
-    height: 28px;
-  }
-
-  /* Hành động và Ngự Kiếm nằm cùng cột mép phải */
-  #hud-action-menu-root {
-    right: 7px;
-    top: auto;
-    bottom: 128px;
-    transform: none;
-  }
-  #action-menu-popup {
-    position: fixed;
-    right: 50px;
-    bottom: 128px;
-  }
-
-  /* Thu cụm kỹ năng một chút để không che tầm nhìn */
-  #hud-skill-cluster {
-    transform: scale(0.72);
-    transform-origin: bottom right;
+    bottom: 20px;
+    left: 16px;
   }
 }
 

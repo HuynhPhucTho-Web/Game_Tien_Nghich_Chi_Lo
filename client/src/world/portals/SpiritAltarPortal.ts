@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ResourceScope } from '../../resources/ResourceScope.js';
 import { Environment } from '../../gfx/Environment.js';
 
-const EPS = 0.004;
+const EPS = 0.025;
 
 function createAncientStoneMaps(size: number, baseRGB: [number, number, number], mossAmount = 0.25, blockGrid = true) {
   const colorCanvas = document.createElement('canvas');
@@ -443,9 +443,9 @@ export class SpiritAltarPortal {
     goldRing2.userData.noPlayerCollision = true;
     this.group.add(goldRing2);
 
-    const runeDisc = new THREE.Mesh(new THREE.CircleGeometry(tier2R - 0.1, 36), this.runeDiscMat);
+    const runeDisc = new THREE.Mesh(new THREE.CircleGeometry(tier2R - 0.14, 36), this.runeDiscMat);
     runeDisc.rotation.x = -Math.PI / 2;
-    runeDisc.position.y = this.deck2Y + 0.025 + EPS;
+    runeDisc.position.y = this.deck2Y + 0.04;
     runeDisc.receiveShadow = true;
     runeDisc.userData.isWalkable = true;
     this.group.add(runeDisc);
@@ -518,14 +518,12 @@ export class SpiritAltarPortal {
       wall.position.set(sx, wallH / 2 + EPS, tier1R + 0.65);
       wall.castShadow = true;
       wall.receiveShadow = true;
-      wall.userData.noPlayerCollision = true;
       this.group.add(wall);
 
       const postX = Math.sign(sx) * (upperStairW / 2 + 0.24);
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.42), stoneMat);
       post.position.set(postX, deck1Y + 0.36 + EPS, tier2R + 0.75);
       post.castShadow = true;
-      post.userData.noPlayerCollision = true;
       this.group.add(post);
 
       const cap = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), goldMat);
@@ -534,10 +532,10 @@ export class SpiritAltarPortal {
       this.group.add(cap);
     });
 
-    // C. Vành đá núi nhấp nhô quanh chân tế đàn (thu gọn bán kính 9.4m cho vừa đảo Trích Tinh Đài)
+    // C. Vành đá núi nhấp nhô quanh chân tế đàn (tách khỏi mép bệ đá tránh z-fighting & đủ cao để chặn va chạm)
     const radialSegs = 28;
     const angularSegs = 96;
-    const innerR = tier1R - 0.25;
+    const innerR = tier1R + 0.04;
     const outerR = 9.4;
     const positions: number[] = [];
     const uvs: number[] = [];
@@ -551,14 +549,16 @@ export class SpiritAltarPortal {
         const x = Math.cos(ang) * radius;
         const z = Math.sin(ang) * radius;
         const frontDist = Math.abs(x);
-        const isFrontCorridor = z > 1.5 ? THREE.MathUtils.smoothstep(frontDist, 1.85, 3.8) : 1.0;
+        const isFrontCorridor = z > 0.2 ? THREE.MathUtils.smoothstep(frontDist, 2.8, 4.9) : 1.0;
         const radialEnvelope = Math.sin(tr * Math.PI) * Math.pow(1 - tr * 0.25, 0.7);
         const n1 = ridgedFBM(x + 4.2, z - 2.7, 4);
         const n2 = valueNoise2D(x * 0.65 - 1.5, z * 0.65 + 3.1);
-        const backBoost = z < 0 ? 1.28 : 0.92;
-        let y = (n1 * 2.15 + n2 * 0.65 - 0.45) * radialEnvelope * isFrontCorridor * backBoost;
-        y = Math.max(-0.04, y);
-        if (r === radialSegs || r === 0) y = -0.05;
+        const backBoost = z < 0 ? 1.35 : 0.85;
+        let y = (n1 * 2.35 + n2 * 0.75 - 0.25) * radialEnvelope * isFrontCorridor * backBoost;
+        // Chôn sâu phần chân váy đá & hành lang trước xuống dưới mặt cỏ (-0.35) để tuyệt đối không tạo mảng nền trùng lặp
+        if (isFrontCorridor < 0.08 || y < 0.08 || r === radialSegs || r === 0) {
+          y = -0.35;
+        }
         positions.push(x, y, z);
         uvs.push(x * 0.25, z * 0.25);
       }
@@ -618,7 +618,6 @@ export class SpiritAltarPortal {
     const mountainRing = new THREE.Mesh(ringGeo, terrainMat);
     mountainRing.castShadow = true;
     mountainRing.receiveShadow = true;
-    mountainRing.userData.noPlayerCollision = true;
     this.group.add(mountainRing);
 
     // D. 2 trụ đèn đá cổ gắn sát bệ 2 bên
@@ -727,7 +726,6 @@ export class SpiritAltarPortal {
       arch.position.set(0, 3.35, zOffset);
       arch.castShadow = true;
       arch.receiveShadow = true;
-      arch.userData.noPlayerCollision = true;
       this.group.add(arch);
 
       [0.25, 0.58, 0.85].forEach((t) => {

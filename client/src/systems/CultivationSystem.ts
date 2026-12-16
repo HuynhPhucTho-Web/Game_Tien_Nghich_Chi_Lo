@@ -62,6 +62,20 @@ export class CultivationSystem {
     eventBus.emit('cultivation:stats_changed');
   }
 
+  public takeDamage(rawDamage: number): { actualDmg: number; isDead: boolean } {
+    const mitigated = Math.max(10, Math.round(rawDamage - this.def * 0.12));
+    let remaining = mitigated;
+    if (this.shield > 0) {
+      const absorbed = Math.min(this.shield, remaining);
+      this.shield -= absorbed;
+      remaining -= absorbed;
+    }
+    if (remaining > 0) {
+      this.hp = Math.max(0, this.hp - remaining);
+    }
+    return { actualDmg: mitigated, isDead: this.hp <= 0 };
+  }
+
   public gainExp(expDelta: number, compDelta = 0, playerPos?: THREE.Vector3): void {
     const r = REALM_CATALOG[this.realmIndex];
     this.tuViExp = Math.max(0, Math.min(r.expReq, this.tuViExp + expDelta));

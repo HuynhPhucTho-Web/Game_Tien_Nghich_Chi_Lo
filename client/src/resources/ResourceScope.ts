@@ -64,6 +64,27 @@ export class ResourceScope {
     this.customDisposers.push(fn);
   }
 
+  /**
+   * Detaches tracked root objects from the scene without disposing GPU resources,
+   * allowing the map to be cached in memory and re-attached later.
+   */
+  public detachRoots(): void {
+    for (const root of this.roots) {
+      root.parent?.remove(root);
+    }
+  }
+
+  /**
+   * Re-attaches previously detached root objects back into the target scene.
+   */
+  public attachRoots(scene: THREE.Scene): void {
+    for (const root of this.roots) {
+      if (root.parent !== scene) {
+        scene.add(root);
+      }
+    }
+  }
+
   public disposeAll(): void {
     for (const fn of this.customDisposers) {
       try {

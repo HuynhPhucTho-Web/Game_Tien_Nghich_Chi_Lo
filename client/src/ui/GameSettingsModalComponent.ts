@@ -1,4 +1,5 @@
 import { SceneManager } from '../gfx/SceneManager.js';
+import { CameraMode } from '../gfx/CameraController.js';
 import { Environment } from '../gfx/Environment.js';
 import { BotManager } from '../entities/BotManager.js';
 import { soundManager } from '../core/SoundManager.js';
@@ -543,6 +544,38 @@ export class GameSettingsModalComponent {
       eventBus.emit('camera:reset');
       eventBus.emit('ui:banner', '📷 Đã khôi phục góc nhìn Camera chuẩn');
     });
+
+    // Camera Perspective Mode (moved from HUD toolbar into Graphics Settings)
+    const syncCameraModeUI = (mode: CameraMode, label?: string) => {
+      const lbl = document.getElementById('lbl-camera-mode');
+      const labels: Record<CameraMode, string> = {
+        classic_rpg: 'Tiêu chuẩn',
+        action_shoulder: 'Hành động',
+        first_person: 'Góc nhìn 1',
+        panoramic: 'Toàn cảnh',
+        scenic_stream: 'Suối Tiên',
+      };
+      if (lbl) lbl.textContent = label || labels[mode] || 'Tiêu chuẩn';
+      document.querySelectorAll('.cam-mode-btn').forEach((b) => {
+        const isActive = (b as HTMLElement).dataset.camMode === mode;
+        b.className = isActive
+          ? 'cam-mode-btn min-w-0 min-h-8 px-2 py-1 rounded-lg bg-amber-600/50 border border-amber-300 font-bold text-[11px] cursor-pointer whitespace-nowrap'
+          : 'cam-mode-btn min-w-0 min-h-8 px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 hover:border-amber-300 text-[11px] cursor-pointer whitespace-nowrap';
+      });
+    };
+
+    document.querySelectorAll('.cam-mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = (btn as HTMLElement).dataset.camMode as CameraMode;
+        if (!mode) return;
+        this.sceneManager.cameraController.setMode(mode, true);
+      });
+    });
+
+    eventBus.on('camera:mode_changed', (payload: { mode: CameraMode; preset?: { label: string } }) => {
+      syncCameraModeUI(payload.mode, payload.preset?.label);
+    });
+    syncCameraModeUI(this.sceneManager.cameraController.currentMode);
 
     // Sliders
     const s = this.environment.settings;

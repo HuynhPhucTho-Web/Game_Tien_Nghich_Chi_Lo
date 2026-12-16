@@ -79,4 +79,4 @@ export const GRAPHICS_PRESETS: Record<QualityTier, GraphicsPreset> = {
   },
 };
 
-export const DEFAULT_QUALITY_TIER: QualityTier = 'perf';
+export const DEFAULT_QUALITY_TIER: QualityTier = 'low';

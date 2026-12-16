@@ -6,6 +6,7 @@ export class InputManager {
   public isDraggingCam = false;
   public isFlying = false;
   public autoMove = false;
+  public virtualSprint = false;
   private pointerDownPos = { x: 0, y: 0 };
   private prevMouse = { x: 0, y: 0 };
   private touchId: number | null = null;
@@ -40,9 +41,10 @@ export class InputManager {
       this.setAutoMove(active, false);
     });
 
-    eventBus.on('input:virtual_move', (vec: { x: number; z: number }) => {
+    eventBus.on('input:virtual_move', (vec: { x: number; z: number; sprint?: boolean }) => {
       this.virtualMove.x = Number.isFinite(vec?.x) ? vec.x : 0;
       this.virtualMove.z = Number.isFinite(vec?.z) ? vec.z : 0;
+      this.virtualSprint = Boolean(vec?.sprint);
       if (this.autoMove && Math.abs(this.virtualMove.z) > 0.35) {
         this.setAutoMove(false, false);
       }

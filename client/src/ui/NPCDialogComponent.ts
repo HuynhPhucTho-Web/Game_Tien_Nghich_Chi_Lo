@@ -95,7 +95,9 @@ export class NPCDialogComponent {
 
   private startTypewriter(text: string, onFinish?: () => void): void {
     this.stopTypewriter();
-    this.fullText = text;
+    const normalized = text.normalize('NFC');
+    const chars = Array.from(normalized);
+    this.fullText = normalized;
     this.isTyping = true;
     this.currentFinishCallback = onFinish || null;
     this.textEl.textContent = '';
@@ -105,12 +107,12 @@ export class NPCDialogComponent {
     this.choicesWrapEl.classList.add('opacity-40', 'pointer-events-none');
 
     let charIdx = 0;
-    const len = text.length;
+    const len = chars.length;
 
     this.typeTimer = setInterval(() => {
       if (charIdx < len) {
-        this.textEl.textContent += text.charAt(charIdx);
         charIdx++;
+        this.textEl.textContent = chars.slice(0, charIdx).join('');
       } else {
         this.stopTypewriter();
         if (this.cursorEl) this.cursorEl.style.display = 'none';
@@ -139,8 +141,12 @@ export class NPCDialogComponent {
       const qBtn = document.createElement('button');
       qBtn.className = 'w-full text-left px-3 py-2 rounded-xl bg-gradient-to-r from-amber-600/50 via-yellow-600/30 to-amber-700/40 hover:from-amber-500/70 border border-amber-300 text-amber-100 text-xs font-bold flex flex-col gap-0.5 cursor-pointer transition shadow-md shadow-amber-950/40';
       
-      const rewardDetail = `+${curQuest.rewardExp} Tu Vi • +${curQuest.rewardComp} Ngộ Đạo${curQuest.rewardStones ? ` • +${curQuest.rewardStones} Linh Thạch` : ''}`;
-      
+      const rewardParts: string[] = [];
+      if (curQuest.rewardExp > 0) rewardParts.push(`+${curQuest.rewardExp} Tu Vi`);
+      if (curQuest.rewardComp > 0) rewardParts.push(`+${curQuest.rewardComp} Ngộ Đạo`);
+      if (curQuest.rewardStones > 0) rewardParts.push(`+${curQuest.rewardStones} Linh Thạch`);
+      const rewardDetail = rewardParts.length > 0 ? rewardParts.join(' • ') : 'Tiến trình Khảo Nghiệm';
+
       qBtn.innerHTML = `
         <div class="flex items-center justify-between w-full">
           <span class="text-amber-200 text-xs sm:text-sm font-semibold truncate">✦ [Cốt Truyện] Hoàn thành: ${curQuest.title}</span>
@@ -148,10 +154,27 @@ export class NPCDialogComponent {
         </div>
         ${curQuest.rewardText ? `<div class="text-[10px] text-amber-300/80 font-normal italic">🎁 ${curQuest.rewardText}</div>` : ''}
       `;
-      
+
       qBtn.addEventListener('click', () => {
+        if (npc.id === 'lam_thanh_vu' && curQuest.id === 4) {
+          const tokenCount = this.inventory?.getItemCount('tin_vat_dia_dang') ?? 0;
+          if (tokenCount < 3) {
+            eventBus.emit('ui:banner', `⚠️ Ngươi mới có ${tokenCount}/3 Tín Vật Vườn Địa Đàng! Hãy vào Vườn Địa Đàng mở rương lấy đủ vật phẩm mang về nộp.`);
+            return;
+          }
+          this.inventory?.consumeItem('tin_vat_dia_dang', 3);
+        }
+        if (npc.id === 'huyen_dao_tu' && curQuest.id === 8) {
+          if (!this.inventory?.hasSword()) {
+            eventBus.emit('ui:banner', '⚠️ Ngươi chưa có Linh Kiếm! Hãy về Cửa Hàng Trung Tâm mua Thanh Phong Kiếm trước.');
+            return;
+          }
+          this.inventory.setLearnedFlight(true);
+        }
         this.questSystem.checkNpcTalkQuest(npc.id);
-        this.cultivation.gainExp(curQuest.rewardExp, curQuest.rewardComp);
+        if (curQuest.rewardExp > 0 || curQuest.rewardComp > 0) {
+          this.cultivation.gainExp(curQuest.rewardExp, curQuest.rewardComp);
+        }
         if (this.inventory && curQuest.rewardStones) {
           this.inventory.spiritStones += curQuest.rewardStones;
           eventBus.emit('inventory:updated');
@@ -164,22 +187,36 @@ export class NPCDialogComponent {
       this.choicesWrapEl.appendChild(qBtn);
     }
 
-    // Lựa chọn 1: Luận Đạo Tăng Ngộ Đạo
-    const c1 = document.createElement('button');
-    c1.className = 'w-full text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-purple-400/50 text-purple-200 text-xs font-semibold flex items-center justify-between cursor-pointer transition';
-    c1.innerHTML = `<span>🧘 [Ngộ Đạo] Thỉnh giáo ${npc.name}</span><span class="text-purple-300 font-mono text-[10px]">+25 Ngộ Đạo • +200 Tu Vi</span>`;
-    c1.addEventListener('click', () => {
-      this.cultivation.gainExp(200, 25);
-      this.cultivation.karmaScore += 5;
-      eventBus.emit('ui:banner', `Lĩnh ngộ đạo lý từ ${npc.name}: +25 Ngộ Đạo, +200 Tu Vi!`);
-      this.close();
-    });
-    this.choicesWrapEl.appendChild(c1);
+    if (npc.id === 'shop_keeper') {
+      const shopBtn = document.createElement('button');
+      shopBtn.className = 'w-full text-left px-3 py-2 rounded-xl bg-gradient-to-r from-emerald-700/60 to-amber-700/50 hover:brightness-110 border border-amber-300 text-amber-100 text-xs font-bold flex items-center justify-between gap-2 cursor-pointer transition';
+      shopBtn.innerHTML = `<span class="truncate">🏪 Mở Thương Điếm (Bán Thú Rừng / Mua Kiếm)</span><span class="text-amber-300 font-mono text-[10px] shrink-0">💎 ${this.inventory?.spiritStones ?? 0}</span>`;
+      shopBtn.addEventListener('click', () => {
+        const defaultTab = curQuest?.type === 'sell_loot' ? 'sell' : 'buy';
+        this.close();
+        eventBus.emit('ui:open_shop_modal', defaultTab);
+      });
+      this.choicesWrapEl.appendChild(shopBtn);
+    }
+
+    // Lựa chọn 1: Luận Đạo Tăng Ngộ Đạo (chỉ mở sau khi hoàn tất Khảo Hạch Nhập Môn)
+    if (this.questSystem.questIndex >= 5) {
+      const c1 = document.createElement('button');
+      c1.className = 'w-full text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-purple-400/50 text-purple-200 text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition';
+      c1.innerHTML = `<span class="truncate">🧘 [Ngộ Đạo] Thỉnh giáo ${npc.name}</span><span class="text-purple-300 font-mono text-[10px] shrink-0">+25 Ngộ Đạo • +200 Tu Vi</span>`;
+      c1.addEventListener('click', () => {
+        this.cultivation.gainExp(200, 25);
+        this.cultivation.karmaScore += 5;
+        eventBus.emit('ui:banner', `Lĩnh ngộ đạo lý từ ${npc.name}: +25 Ngộ Đạo, +200 Tu Vi!`);
+        this.close();
+      });
+      this.choicesWrapEl.appendChild(c1);
+    }
 
     // Lựa chọn 2: Nhận linh khí gia trì Hộ Thân
     const c2 = document.createElement('button');
-    c2.className = 'w-full text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-400/50 text-cyan-200 text-xs font-semibold flex items-center justify-between cursor-pointer transition';
-    c2.innerHTML = `<span>🛡️ [Cơ Duyên] Nhận linh khí gia trì</span><span class="text-cyan-300 font-mono text-[10px]">+300 Shield • Đầy HP/MP</span>`;
+    c2.className = 'w-full text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-400/50 text-cyan-200 text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition';
+    c2.innerHTML = `<span class="truncate">🛡️ [Cơ Duyên] Nhận linh khí gia trì</span><span class="text-cyan-300 font-mono text-[10px] shrink-0">+300 Shield • Đầy HP/MP</span>`;
     c2.addEventListener('click', () => {
       this.cultivation.shield = Math.min(this.cultivation.maxShield, this.cultivation.shield + 300);
       this.cultivation.hp = this.cultivation.maxHp;

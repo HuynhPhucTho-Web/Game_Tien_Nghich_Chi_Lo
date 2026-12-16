@@ -103,6 +103,7 @@ export class StaticGeometryBatcher {
         if (
           key === 'stoneStairs' ||
           key === 'ancientBalustrade' ||
+          key === 'goldTrim' ||
           key === 'lantern' ||
           key === 'jadeGlow' ||
           key === 'mossVine' ||
@@ -664,8 +665,7 @@ export class ArchitectureBuilder {
       });
     }
 
-    // Đảo Đông Nam: chỉ giữ lối đi từ cầu 3 vào giữa đảo (không gắn lan can trên đảo)
-    buildAncientStoneRoad(b3.x2, b3.z2, 1.76, 55.5, 32.5, 2.55, 5.1, false, true, true, true);
+    // Đảo Đông Nam: bỏ lối đi đá trên đảo, giữ mặt cỏ tự nhiên nối thẳng từ cầu 3 tới bậc thang cổng dịch chuyển
 
     // Đảo Tây Nam (Đào Hoa Thủy Tạ): lối đi dừng gọn ngay chân cầu thang Trà Đình Thủy Tạ (-60.2, 34.9)
     buildAncientStoneRoad(b4.x2, b4.z2, -2.00, -60.2, 34.9, -2.12, 4.05, false, true, true, true);

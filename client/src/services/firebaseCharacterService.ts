@@ -38,6 +38,7 @@ export interface CharacterDef {
   title?: string;
   faction?: string;
   spiritualRoot?: string;
+  modelId?: string;
   skinTexture?: string;
   realmIndex?: number;
   tuViExp?: number;
@@ -110,6 +111,7 @@ export class FirebaseCharacterService {
   public async createCharacter(data: {
     userId: string;
     name: string;
+    modelId?: string;
     faction: string;
     spiritualRoot: string;
     skinTexture?: string;
@@ -120,11 +122,12 @@ export class FirebaseCharacterService {
       const newChar: CharacterDef = {
         userId: data.userId,
         name: data.name,
+        modelId: data.modelId || 'nam_pham_nhan',
         avatar: data.avatar || '',
         title: 'Tán Tu Nhập Thế',
         faction: data.faction || 'Vô Cực Kiếm Tôn',
         spiritualRoot: data.spiritualRoot || 'Thiên Linh Căn (Thủy • Lôi)',
-        skinTexture: data.skinTexture || 'texture1',
+        skinTexture: data.skinTexture || 'robe_06_original_blue',
         realmIndex: 1, // Ngưng Khí Tầng 1
         tuViExp: 0,
         spiritStones: 500, // Quà tân thủ 500 linh thạch

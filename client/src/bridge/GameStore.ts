@@ -9,8 +9,10 @@ export interface GameUIStateSnapshot {
   zoneName: string;
   timePhaseLabel: string;
   nearbyPortal: PortalDef | null;
+  nearbyChest: { id: string; label: string } | null;
   nearbyChair: PavilionChairSeat | null;
   nearbyDoor: { open: boolean; label: string; target: 'palace' | 'tavern' } | null;
+  nearbyShopKeeper: { name: string; role: string; greeting: string } | null;
   isTransitioningMap: boolean;
   transitionProgress: number;
   transitionMessage: string;
@@ -31,8 +33,10 @@ export class GameStore {
     zoneName: 'Quảng Trường Tụ Linh',
     timePhaseLabel: '🌅 Bình Minh',
     nearbyPortal: null,
+    nearbyChest: null,
     nearbyChair: null,
     nearbyDoor: null,
+    nearbyShopKeeper: null,
     isTransitioningMap: false,
     transitionProgress: 0,
     transitionMessage: '',

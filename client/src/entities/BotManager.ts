@@ -33,6 +33,8 @@ export interface BotState {
   renderY: number;
   renderZ: number;
   renderYaw: number;
+  chatBubbleText?: string;
+  chatBubbleUntil?: number;
 }
 
 interface RemoteAvatar {
@@ -163,7 +165,17 @@ export class BotManager {
 
     this.loadingAssetsPromise = (async () => {
       try {
-        const [
+      const skinPaths = [
+        basePath + 'texture_skin/textures/texture1.webp',
+        basePath + 'texture_skin/textures/texture2.webp',
+        basePath + 'texture_skin/textures/texture_01_crimson_red.webp',
+        basePath + 'texture_skin/textures/texture_02_forest_green.webp',
+        basePath + 'texture_skin/textures/texture_03_golden_ochre.webp',
+        basePath + 'texture_skin/textures/texture_04_deep_navy.webp',
+        basePath + 'texture_skin/textures/texture_05_charcoal_black.webp',
+        basePath + 'texture_skin/textures/texture_06_original_blue.webp',
+      ];
+      const [
           tPoseGltf,
           idleGltf,
           ninjaIdleGltf,
@@ -182,6 +194,12 @@ export class BotManager {
           skill5Gltf,
           tex1,
           tex2,
+          tex01,
+          tex02,
+          tex03,
+          tex04,
+          tex05,
+          tex06,
         ] = await Promise.all([
           loader.loadAsync(basePath + 't_pose/T-pose1.glb'),
           safeLoad(actionPath + 'Idel.glb'),
@@ -199,8 +217,14 @@ export class BotManager {
           safeLoad(skillPath + 'Skill_3.glb'),
           safeLoad(skillPath + 'Skill_4.glb'),
           safeLoad(skillPath + 'Skill_5.glb'),
-          safeTex(basePath + 'texture_skin/texture1.webp'),
-          safeTex(basePath + 'texture_skin/texture2.webp'),
+          safeTex(skinPaths[0]),
+          safeTex(skinPaths[1]),
+          safeTex(skinPaths[2]),
+          safeTex(skinPaths[3]),
+          safeTex(skinPaths[4]),
+          safeTex(skinPaths[5]),
+          safeTex(skinPaths[6]),
+          safeTex(skinPaths[7]),
         ]);
         const pickClip = (gltf: { animations?: THREE.AnimationClip[] } | null) =>
           gltf?.animations && gltf.animations.length > 0
@@ -233,7 +257,16 @@ export class BotManager {
         this.sharedAssets = {
           tPoseScene: tPoseGltf.scene,
           clips,
-          skinTextures: { texture1: tex1, texture2: tex2 },
+          skinTextures: {
+            texture1: tex1,
+            texture2: tex2,
+            robe_01_crimson_red: tex01,
+            robe_02_forest_green: tex02,
+            robe_03_golden_ochre: tex03,
+            robe_04_deep_navy: tex04,
+            robe_05_charcoal_black: tex05,
+            robe_06_original_blue: tex06,
+          },
         };
         // Gắn ngay model thật cho các người chơi online đang chờ
         for (let i = 0; i < this.bots.length; i++) {
@@ -461,6 +494,35 @@ export class BotManager {
     }
 
     this.bots = [...activeRemotes, ...localBots];
+  }
+
+  public setRemoteChatBubble(
+    senderId: string | undefined,
+    senderName: string,
+    text: string,
+    durationMs = 5500
+  ): void {
+    const cleanText = text.trim();
+    if (!cleanText) return;
+    const until = performance.now() + durationMs;
+    let matchedById = false;
+    if (senderId) {
+      for (const b of this.bots) {
+        if (b.isRemote && b.id === senderId) {
+          b.chatBubbleText = cleanText;
+          b.chatBubbleUntil = until;
+          matchedById = true;
+        }
+      }
+    }
+    if (!matchedById && senderName) {
+      for (const b of this.bots) {
+        if (b.isRemote && b.name === senderName) {
+          b.chatBubbleText = cleanText;
+          b.chatBubbleUntil = until;
+        }
+      }
+    }
   }
 
   public removeRemotePlayer(id: string): void {

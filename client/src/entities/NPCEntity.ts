@@ -19,29 +19,35 @@ export class NPCEntity {
 
   constructor(def: NPCDef, scene: THREE.Scene) {
     this.def = def;
-    const surfaceY = TerrainService.getWalkableSurfaceHeight(def.x, def.z);
-    let npcY = surfaceY > -500 ? surfaceY : def.y;
-    // Raycast xuống các bề mặt 3D đi được (Đại Điện, bậc thang) để NPC không bị chìm dưới sàn thành
-    const walkableMeshes: THREE.Object3D[] = [];
-    scene.traverse((obj) => {
-      if ((obj as THREE.Mesh).isMesh && obj.visible && (obj.userData.isWalkable === true || obj.userData.isStairRamp === true)) {
-        walkableMeshes.push(obj);
-      }
-    });
-    if (walkableMeshes.length > 0) {
-      const rc = new THREE.Raycaster(
-        new THREE.Vector3(def.x, Math.max(npcY, def.y) + 8.0, def.z),
-        new THREE.Vector3(0, -1, 0),
-        0.01,
-        24.0
-      );
-      const hits = rc.intersectObjects(walkableMeshes, false);
-      if (hits.length > 0 && hits[0].point.y > npcY) {
-        npcY = hits[0].point.y;
+    let npcY = def.y;
+    if (!def.exactY) {
+      const surfaceY = TerrainService.getWalkableSurfaceHeight(def.x, def.z);
+      npcY = surfaceY > -500 ? surfaceY : def.y;
+      // Raycast xuống các bề mặt 3D đi được (Đại Điện, bậc thang) để NPC không bị chìm dưới sàn thành
+      const walkableMeshes: THREE.Object3D[] = [];
+      scene.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh && obj.visible && (obj.userData.isWalkable === true || obj.userData.isStairRamp === true)) {
+          walkableMeshes.push(obj);
+        }
+      });
+      if (walkableMeshes.length > 0) {
+        const rc = new THREE.Raycaster(
+          new THREE.Vector3(def.x, Math.max(npcY, def.y) + 8.0, def.z),
+          new THREE.Vector3(0, -1, 0),
+          0.01,
+          24.0
+        );
+        const hits = rc.intersectObjects(walkableMeshes, false);
+        if (hits.length > 0 && hits[0].point.y > npcY) {
+          npcY = hits[0].point.y;
+        }
       }
     }
     this.baseY = npcY;
     this.mesh.position.set(def.x, npcY, def.z);
+    if (def.rotY !== undefined) {
+      this.mesh.rotation.y = def.rotY;
+    }
 
     if (!NPCEntity.sharedFabricPair) {
       NPCEntity.sharedFabricPair = AssetTextureLibrary.createVaiTho();

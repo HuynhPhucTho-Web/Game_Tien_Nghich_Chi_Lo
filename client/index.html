@@ -2,7 +2,12 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#090c14">
+    <link rel="manifest" href="/manifest.webmanifest">
     <title>Thiên Hà Tiên Cảnh - 3D MMORPG Tu Tiên (Ultra PBR + TypeScript)</title>
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -100,7 +105,7 @@
                             </div>
                         </div>
 
-                        <!-- Tu Vi Bar -->
+                        <!-- Tu Vi / Sức Bền Bar -->
                         <div class="relative pl-3">
                             <div class="xx-bar-icon-badge" title="Tu Vi Ngộ Đạo">
                                 <span class="text-[8px] leading-none text-amber-300">🔥</span>
@@ -116,26 +121,37 @@
                 </div>
             </div>
 
-            <!-- Hàng nút chính đều nhau dưới Avatar -->
+            <!-- Hàng nút chính đều nhau dưới Avatar (Icon Game-Icons.net style) -->
             <div id="hud-character-actions" class="flex flex-col gap-1 pt-0.5 text-[10px]">
                 <div class="grid grid-cols-3 gap-1">
-                    <button id="btn-open-bag-hud" title="Túi Đồ Càn Khôn [Phím I]" class="xx-btn-small text-[#fffbeb]">
-                        <span>Túi</span><span class="hud-kbd-hint">[I]</span>
+                    <button id="btn-open-bag-hud" title="Túi Đồ Càn Khôn [Phím I]" class="xx-btn-small xx-icon-btn text-[#fffbeb]">
+                        <svg class="w-4 h-4" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                            <path d="M214 48c-15 0-27 12-27 27v21h138V75c0-15-12-27-27-27h-84zm-64 78c-36 16-66 56-74 108l-22 146c-7 44 26 84 71 84h262c45 0 78-40 71-84l-22-146c-8-52-38-92-74-108H150zm66 64h80v42h42v36h-42v42h-80v-42h-42v-36h42v-42z"/>
+                        </svg>
                     </button>
-                    <button id="btn-open-gdd" title="Đạo Lộ Tu Tiên [Phím C]" class="xx-btn-small text-[#fce8b2]">
-                        <span>Đạo Lộ</span><span class="hud-kbd-hint">[C]</span>
+                    <button id="btn-open-gdd" title="Đạo Lộ Tu Tiên [Phím C]" class="xx-btn-small xx-icon-btn text-[#fce8b2]">
+                        <svg class="w-4 h-4" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                            <path d="M256 32C132.3 32 32 132.3 32 256s100.3 224 224 224 224-100.3 224-224S379.7 32 256 32zm0 32c53 0 96 43 96 96s-43 96-96 96-96 43-96 96 43 96 96 96c-106 0-192-86-192-192S150 64 256 64zm0 64a32 32 0 1 0 0 64 32 32 0 0 0 0-64zm0 192a32 32 0 1 1 0 64 32 32 0 0 1 0-64z"/>
+                        </svg>
                     </button>
-                    <button id="btn-toggle-sit-hud" title="Tọa Thiền Uống Trà [Phím X]" class="xx-btn-small text-[#a7f3d0]">
-                        <span>Ngồi</span><span class="hud-kbd-hint">[X]</span>
+                    <button id="btn-toggle-sit-hud" title="Tọa Thiền Uống Trà [Phím X]" class="xx-btn-small xx-icon-btn text-[#a7f3d0]">
+                        <svg class="w-4 h-4" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                            <path d="M256 48c-34 56-56 106-56 154 0 36 22 68 56 84 34-16 56-48 56-84 0-48-22-98-56-154zm-124 88c-46 36-74 86-68 134 5 42 38 74 84 78-18-32-24-72-16-114 4-32 14-66 0-98zm248 0c-14 32-4 66 0 98 8 42 2 82-16 114 46-4 79-36 84-78 6-48-22-98-68-134zM146 356c-48 16-94 46-114 84 58 18 128 24 224 24s166-6 224-24c-20-38-66-68-114-84-34 20-72 30-110 30s-76-10-110-30z"/>
+                        </svg>
                     </button>
                 </div>
                 <button id="btn-breakthrough-hud" title="Đột Phá Cảnh Giới [Phím B]" class="hidden w-full xx-btn-large text-amber-100 font-extrabold text-[10px] tracking-wide animate-pulse">
-                    <span>ĐỘT PHÁ CẢNH GIỚI</span><span class="hud-kbd-hint">[B]</span>
+                    <span>⚡ ĐỘT PHÁ</span>
                 </button>
             </div>
         </div>
 
-        <!-- Box 2: Bảng Nhiệm Vụ trong suốt gọn nhẹ -->
+        <!-- Box 2: Bảng Nhiệm Vụ trong suốt gọn nhẹ (có thể thu gọn nép bên hông) -->
+        <button id="btn-quest-side-tab" type="button" title="Mở bảng Nhiệm Vụ" class="hidden xx-quest-side-tab pointer-events-auto">
+            <svg class="w-4 h-4 text-amber-300" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                <path d="M128 48c-26.5 0-48 21.5-48 48v304c0 35.3 28.7 64 64 64h240c26.5 0 48-21.5 48-48v-48h-48v48H144c-17.7 0-32-14.3-32-32s14.3-32 32-32h240V96c0-26.5-21.5-48-48-48H128zm48 80h160v32H176v-32zm0 64h160v32H176v-32zm0 64h112v32H176v-32z"/>
+            </svg>
+        </button>
         <div id="quest-tracker-panel" class="xx-panel rounded-xl p-2 text-[11px] text-slate-100 pointer-events-auto select-none relative transition-all duration-200 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]">
             <div id="btn-quest-expand" title="Mở rộng nhiệm vụ" class="hidden"></div>
 
@@ -165,11 +181,15 @@
                 <div class="flex items-center justify-between gap-1.5 text-[10px] pt-1.5 border-t border-white/10">
                     <span id="quest-progress-text" class="text-emerald-300 font-semibold font-mono whitespace-nowrap">Tiến độ: 0/1</span>
                     <div class="flex items-center gap-1 shrink-0">
-                        <button id="btn-quest-autopath" title="Tự động dẫn đường [Phím G]" class="xx-btn-small text-sky-100">
-                            <span>Dẫn</span><span class="hud-kbd-hint">[G]</span>
+                        <button id="btn-quest-autopath" title="Tự động dẫn đường [Phím G]" class="xx-btn-small xx-icon-btn text-sky-200">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                                <path d="M256 32C132.3 32 32 132.3 32 256s100.3 224 224 224 224-100.3 224-224S379.7 32 256 32zm98.7 125.3-56 140-140 56 56-140 140-56zM256 232a24 24 0 1 0 0 48 24 24 0 0 0 0-48z"/>
+                            </svg>
                         </button>
-                        <button id="btn-talk-nearest-npc" title="Đối thoại [Phím E]" class="xx-btn-small text-amber-100">
-                            <span>Thoại</span><span class="hud-kbd-hint">[E]</span>
+                        <button id="btn-talk-nearest-npc" title="Đối thoại [Phím E]" class="xx-btn-small xx-icon-btn text-amber-200">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                                <path d="M256 48C123.5 48 16 134 16 240c0 54 27.9 102.7 72.7 137.4L64 464l105.4-42.2c27.3 8.1 56.5 12.2 86.6 12.2 132.5 0 240-86 240-192S388.5 48 256 48z"/>
+                            </svg>
                         </button>
                     </div>
                 </div>
@@ -182,25 +202,27 @@
     <!-- 2. GÓC TRÊN GIỮA: THANH MENU TIỆN ÍCH ĐỀU NHAU, TỰ ĐỘNG CO DÃN RESPONSIVE -->
     <div id="hud-top-toolbar" class="order-3 sm:order-2 w-full sm:w-auto sm:flex-1 min-w-0 flex justify-center pointer-events-none pt-0.5">
         <div class="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 max-w-full pointer-events-auto">
-            <button id="btn-camera-mode" title="Đổi Góc Nhìn [Phím V]"
-                class="xx-menu-pill text-amber-100">
-                <span>Tiêu chuẩn</span><span class="hud-kbd-hint">[V]</span>
-            </button>
             <button id="btn-auto-move" title="Tự động chạy / Tự động bay [Phím Z]"
-                class="xx-menu-pill text-amber-100">
-                <span>Tự Chạy</span><span class="hud-kbd-hint">[Z]</span>
+                class="xx-menu-pill xx-icon-pill text-amber-100">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                    <path d="M320 48a48 48 0 1 1 0 96 48 48 0 0 1 0-96zM212 164l-76 44 24 38 56-30 32 48-74 96-82-22-14 44 108 32c14 4 29-2 37-14l50-66 44 38-20 94 46 10 26-114c3-14-2-28-13-37l-44-38 26-44 48 28 24-38-68-42c-16-10-37-6-49 9l-24 32-38-46c-12-14-31-19-48-11l-75 34z"/>
+                </svg>
             </button>
             <div id="hud-time-badge" title="Chu kỳ Ngày & Đêm tự động luân chuyển theo Thiên Đạo"
                 class="xx-menu-pill text-amber-100 cursor-default">
                 Bình Minh
             </div>
             <button id="btn-toggle-hud" title="Ẩn/Hiện HUD ngắm cảnh [Phím H]"
-                class="xx-menu-pill text-emerald-200">
-                <span>Ẩn HUD</span><span class="hud-kbd-hint">[H]</span>
+                class="xx-menu-pill xx-icon-pill text-emerald-200">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                    <path d="M256 112C141.1 112 42.3 181.2 16 256c26.3 74.8 125.1 144 240 144s213.7-69.2 240-144c-26.3-74.8-125.1-144-240-144zm0 232a88 88 0 1 1 0-176 88 88 0 0 1 0 176zm0-136a48 48 0 1 0 0 96 48 48 0 0 0 0-96z"/>
+                </svg>
             </button>
             <button id="btn-toggle-mobile-pad" title="Bật / Tắt Cần Gạt Di Chuyển Ảo"
-                class="xx-menu-pill text-sky-100">
-                <span>Phím Ảo</span>
+                class="xx-menu-pill xx-icon-pill text-sky-100">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                    <path d="M160 112c-70.7 0-128 57.3-128 128s57.3 128 128 128h192c70.7 0 128-57.3 128-128s-57.3-128-128-128H160zm-8 64h32v48h48v32h-48v48h-32v-48h-48v-32h48v-48zm192 24a24 24 0 1 1 0 48 24 24 0 0 1 0-48zm48 56a24 24 0 1 1 0 48 24 24 0 0 1 0-48z"/>
+                </svg>
             </button>
             <button id="btn-mobile-tools-toggle" type="button" title="Mở các công cụ HUD"
                 class="xx-mobile-tools-toggle xx-menu-pill text-cyan-100">
@@ -217,16 +239,27 @@
     <!-- 3. GÓC TRÊN BÊN PHẢI: CÀI ĐẶT, THOÁT GAME, MINIMAP, PHÚC LỢI -->
     <div id="hud-right-col" class="order-2 sm:order-3 flex flex-col items-end gap-2 shrink-0 pointer-events-auto">
         
-        <!-- Hàng 2 Nút Tiện Ích đều nhau -->
+        <!-- Hàng Nút Tiện Ích Icon gọn -->
         <div class="flex items-center gap-1.5">
+            <button id="btn-top-fullscreen" type="button" title="Toàn Màn Hình (Ẩn Thanh Trình Duyệt)"
+                class="xx-top-action-btn xx-icon-pill text-cyan-100 hover:text-white">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                </svg>
+            </button>
+
             <button id="btn-top-settings" title="Cài Đặt Hệ Thống, Âm Thanh, Đồ Họa [Phím O / ESC]"
-                class="xx-top-action-btn text-amber-100 hover:text-white">
-                <span>Cài Đặt</span>
+                class="xx-top-action-btn xx-icon-pill text-amber-100 hover:text-white">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                    <path d="M487.4 315.7l-42.6-24.6c4.3-23.2 4.3-47 0-70.2l42.6-24.6c4.9-2.8 7.1-8.6 5.5-14-11.1-35.6-30-67.8-54.7-94.6-3.8-4.1-10-5.1-14.8-2.3L380.8 110c-17.9-15.4-38.5-27.3-60.8-35.1V25.8c0-5.6-3.9-10.5-9.4-11.7-36.7-8.2-74.3-7.8-109.2 0-5.5 1.2-9.4 6.1-9.4 11.7V75c-22.2 7.9-42.8 19.8-60.8 35.1L98.7 85.5c-4.9-2.8-11-1.9-14.8 2.3-24.7 26.7-43.6 58.9-54.7 94.6-1.7 5.4.6 11.2 5.5 14L77.3 221c-4.3 23.2-4.3 47 0 70.2l-42.6 24.6c-4.9 2.8-7.1 8.6-5.5 14 11.1 35.6 30 67.8 54.7 94.6 3.8 4.1 10 5.1 14.8 2.3l42.6-24.6c17.9 15.4 38.5 27.3 60.8 35.1v49.2c0 5.6 3.9 10.5 9.4 11.7 36.7 8.2 74.3 7.8 109.2 0 5.5-1.2 9.4-6.1 9.4-11.7v-49.2c22.2-7.9 42.8-19.8 60.8-35.1l42.6 24.6c4.9 2.8 11 1.9 14.8-2.3 24.7-26.7 43.6-58.9 54.7-94.6 1.5-5.5-.7-11.3-5.6-14.1zM256 336c-44.1 0-80-35.9-80-80s35.9-80 80-80 80 35.9 80 80-35.9 80-80 80z"/>
+                </svg>
             </button>
 
             <button id="btn-top-exit" title="Thoát Game & Đăng Xuất Tài Khoản"
-                class="xx-top-action-btn xx-top-exit-btn text-rose-200 hover:text-white">
-                <span>Thoát</span>
+                class="xx-top-action-btn xx-top-exit-btn xx-icon-pill text-rose-200 hover:text-white">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                    <path d="M192 64H96c-35.3 0-64 28.7-64 64v256c0 35.3 28.7 64 64 64h96v-48H96c-8.8 0-16-7.2-16-16V128c0-8.8 7.2-16 16-16h96V64zm160 80v64H192v96h160v64l128-112-128-112z"/>
+                </svg>
             </button>
         </div>
 
@@ -374,30 +407,39 @@
             </button>
         </div>
 
-        <!-- Nút Né [Space / Shift] -->
-        <div class="absolute right-[6px] bottom-[92px] w-10 flex flex-col items-center pointer-events-auto">
-            <button id="btn-jump-ascend" title="Khinh Công Né Đòn / Bay Lên [Phím Space]" class="xx-action-btn">
-                <svg class="w-5 h-5 text-amber-300 drop-shadow" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/>
+        <!-- Nút Nhảy mặt đất (chỉ hiện khi chưa bay) -->
+        <div id="wrap-jump-ground" class="absolute right-[6px] bottom-[92px] w-10 flex flex-col items-center pointer-events-auto">
+            <button id="btn-jump-ascend" title="Khinh Công Nhảy [Phím Space]" class="xx-action-btn">
+                <svg class="w-5 h-5 text-amber-300 drop-shadow" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                    <path d="M288 48a44 44 0 1 1 0 88 44 44 0 0 1 0-88zm-86 114l-74 52 24 34 52-36 32 42-68 104-68-30-18 38 96 42c13 6 28 1 36-11l54-82 44 48-16 102 44 8 22-122c3-14-2-28-12-38l-52-50 22-46 56 26 18-38-76-36c-15-7-34-3-45 10l-20 24-35-38c-12-13-32-16-47-6z"/>
                 </svg>
             </button>
-            <span class="text-[9.5px] font-semibold text-[#fffbeb] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] mt-0.5 whitespace-nowrap">Né / Bay</span>
+        </div>
+
+        <!-- Nút Bay Lên (đồng bộ với Hạ Xuống, chỉ hiện khi đang bay) -->
+        <div id="wrap-fly-ascend" class="hidden absolute right-[6px] bottom-[92px] w-10 flex flex-col items-center pointer-events-auto">
+            <button id="btn-fly-ascend" title="Bay Lên Cao [Phím Space]" class="xx-action-btn shadow-[0_0_16px_rgba(56,189,248,0.75)]">
+                <svg class="w-5 h-5 text-sky-300 drop-shadow" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                    <path d="M256 64L144 192h76v192h72V192h76L256 64z"/>
+                </svg>
+            </button>
         </div>
 
         <!-- Nút Tương Tác [Phím F hoặc E] -->
-        <div class="absolute right-[184px] bottom-[22px] w-12 flex flex-col items-center pointer-events-auto">
+        <div class="absolute right-[184px] bottom-[22px] w-10 flex flex-col items-center pointer-events-auto">
             <button id="btn-interact-action" title="Tương Tác / Đàm Đạo [Phím E hoặc F]" class="xx-action-btn">
-                <svg class="w-4 h-4 text-amber-200 drop-shadow" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M9 11.24V7.5a2.5 2.5 0 0 1 5 0v3.74c1.21-.81 2-2.18 2-3.74a4.5 4.5 0 0 0-9 0c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.09-.35-.14-.54-.14H13v-6c0-.55-.45-1-1-1s-1 .45-1 1v8.78l-3.43-.72c-.09-.02-.19-.03-.28-.03-.41 0-.79.17-1.06.44l-.7.71 4.78 4.78c.55.55 1.3.86 2.09.86h6.74c1.01 0 1.86-.74 1.98-1.74l.58-4.99c.07-.63-.19-1.25-.66-1.58z"/>
+                <svg class="w-4 h-4 text-amber-200 drop-shadow" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                    <path d="M224 48c-17.7 0-32 14.3-32 32v144l-46.1-38.4c-14.2-11.8-35.3-9.9-47.1 4.3-10.7 12.8-10.2 31.6 1.2 43.8L208 352c24.2 26 58.1 40.8 93.6 40.8H352c53 0 96-43 96-96V160c0-17.7-14.3-32-32-32s-32 14.3-32 32v48h-16V112c0-17.7-14.3-32-32-32s-32 14.3-32 32v96h-16V80c0-17.7-14.3-32-32-32s-32 14.3-32 32v128h-16V80c0-17.7-14.3-32-32-32z"/>
                 </svg>
             </button>
-            <span class="text-[9.5px] font-semibold text-[#fffbeb] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] mt-0.5 whitespace-nowrap">Tương Tác</span>
         </div>
 
-        <!-- Nút Hạ [Phím C hoặc Ctrl] căn thẳng dưới Né -->
-        <div class="absolute right-[11px] bottom-[34px] flex flex-col items-center pointer-events-auto">
-            <button id="btn-fly-descend" title="Hạ Độ Cao [Phím C hoặc Ctrl]" class="xx-rhombus-btn">
-                <span class="text-[8.5px] font-bold text-amber-100 tracking-tighter">Hạ</span>
+        <!-- Nút Hạ Xuống (đồng bộ kiểu dáng với Bay Lên, chỉ hiện khi đang bay) -->
+        <div id="wrap-fly-descend" class="hidden absolute right-[6px] bottom-[34px] w-10 flex flex-col items-center pointer-events-auto">
+            <button id="btn-fly-descend" title="Hạ Độ Cao [Phím C hoặc Ctrl]" class="xx-action-btn shadow-[0_0_16px_rgba(56,189,248,0.75)]">
+                <svg class="w-5 h-5 text-sky-300 drop-shadow" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                    <path d="M256 448l112-128h-76V128h-72v192h-76l112 128z"/>
+                </svg>
             </button>
         </div>
     </div>
@@ -418,20 +460,26 @@
         <!-- Nút Mở Menu Hành Động -->
         <div class="flex flex-col items-center pointer-events-auto">
             <button id="btn-action-menu-toggle" type="button" title="Mở Menu Hành Động Nhân Vật" class="xx-action-btn">
-                <svg class="w-5 h-5 text-amber-200 drop-shadow" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-2 6h4a2 2 0 0 1 2 2v5h-2v6h-4v-6H8v-5a2 2 0 0 1 2-2z"/>
+                <svg class="w-5 h-5 text-amber-200 drop-shadow" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                    <path d="M256 48a48 48 0 1 1 0 96 48 48 0 0 1 0-96zm-64 128h128c26.5 0 48 21.5 48 48v112h-48v128h-48V336h-32v128h-48V336h-48V224c0-26.5 21.5-48 48-48z"/>
                 </svg>
             </button>
-            <span class="text-[9.5px] font-semibold text-[#fffbeb] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] mt-0.5 whitespace-nowrap">Hành Động</span>
         </div>
     </div>
 
     <!-- =================================================================== -->
-    <!-- 4B. CỤM ĐIỀU KHIỂN MOBILE (CẦN GẠT ẢO & NGỰ KIẾM NHANH)             -->
+    <!-- 4B. CỤM ĐIỀU KHIỂN MOBILE (CẦN GẠT ẢO, VUỐT CHẠY NHANH & TIỆN ÍCH)  -->
     <!-- =================================================================== -->
     <div id="mobile-controls-root" class="hidden fixed bottom-3 left-3 z-25 flex items-end gap-2 select-none pointer-events-none">
-        <!-- Cần gạt ảo (Virtual Joystick) có 4 mũi tên định hướng -->
-        <div id="mobile-joystick-zone" class="xx-joystick-base pointer-events-auto" aria-label="Cần điều khiển di chuyển">
+        <div class="relative flex flex-col items-center">
+            <!-- Nút khóa Chạy Nhanh Tự Động kiểu Free Fire khi vuốt lên (Icon) -->
+            <button id="mobile-autosprint-lock" type="button" title="Chạy Nhanh Tự Động" class="xx-autosprint-lock xx-icon-btn hidden pointer-events-auto">
+                <svg class="w-4 h-4" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                    <path d="M320 48a48 48 0 1 1 0 96 48 48 0 0 1 0-96zM212 164l-76 44 24 38 56-30 32 48-74 96-82-22-14 44 108 32c14 4 29-2 37-14l50-66 44 38-20 94 46 10 26-114c3-14-2-28-13-37l-44-38 26-44 48 28 24-38-68-42c-16-10-37-6-49 9l-24 32-38-46c-12-14-31-19-48-11l-75 34z"/>
+                </svg>
+            </button>
+            <!-- Cần gạt ảo (Virtual Joystick) có 4 mũi tên định hướng -->
+            <div id="mobile-joystick-zone" class="xx-joystick-base pointer-events-auto" aria-label="Cần điều khiển di chuyển">
             <div class="xx-joystick-ring"></div>
             <span class="xx-joystick-arrow xx-joystick-arrow-up">▲</span>
             <span class="xx-joystick-arrow xx-joystick-arrow-down">▼</span>
@@ -440,15 +488,20 @@
             <div id="mobile-joystick-thumb" class="xx-joystick-thumb">
                 <span class="w-2.5 h-2.5 rounded-full bg-amber-100/90 shadow-[0_0_8px_rgba(254,240,138,0.9)]"></span>
             </div>
+            </div>
         </div>
 
-        <!-- Nút phụ cạnh cần gạt: Ngự Kiếm nhanh & Mở Chat mobile -->
+        <!-- Nút phụ cạnh cần gạt: Ngự Kiếm nhanh & Mở Chat mobile (Icon) -->
         <div id="mobile-quick-actions" class="flex flex-col items-center gap-2 pb-1 pointer-events-auto">
-            <button id="btn-mobile-flight" title="Bật / Tắt Ngự Kiếm Phi Hành" class="xx-btn-small xx-mobile-quick-btn">
-                <span data-mobile-flight-label class="text-[9.5px] font-bold leading-none whitespace-nowrap">Ngự Kiếm</span>
+            <button id="btn-mobile-flight" title="Bật / Tắt Ngự Kiếm Phi Hành [Phím F]" class="xx-btn-small xx-icon-btn xx-mobile-quick-btn">
+                <svg class="w-4 h-4 text-sky-200" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                    <path d="M464 48L336 80l-144 144-48-16-48 48 64 48-96 96 32 32 96-96 48 64 48-48-16-48 144-144 48-128z"/>
+                </svg>
             </button>
-            <button id="btn-mobile-chat-toggle" title="Mở / Thu gọn Khung Chat" class="xx-btn-small xx-mobile-quick-btn xx-mobile-chat-only">
-                <span class="text-[9.5px] font-bold leading-none whitespace-nowrap">Chat</span>
+            <button id="btn-mobile-chat-toggle" title="Mở / Thu gọn Khung Chat" class="xx-btn-small xx-icon-btn xx-mobile-quick-btn xx-mobile-chat-only">
+                <svg class="w-4 h-4 text-amber-200" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
+                    <path d="M256 64C141.1 64 48 139.2 48 232c0 48.2 25.1 91.6 65.3 122.4L96 432l88.6-35.4c22.9 6.2 46.9 9.4 71.4 9.4 114.9 0 208-75.2 208-168S370.9 64 256 64z"/>
+                </svg>
             </button>
         </div>
     </div>
@@ -466,12 +519,6 @@
                 <button class="xx-chat-tab" data-tab="team">Đội</button>
                 <button class="xx-chat-tab" data-tab="system">Hệ Thống</button>
             </div>
-            <button id="btn-toggle-chat" title="Thu gọn / Mở rộng khung chat"
-                class="xx-btn-square w-6 h-6 text-amber-200 hover:brightness-125 shrink-0">
-                <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24">
-                    <path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z"/>
-                </svg>
-            </button>
         </div>
 
         <div id="chat-body-wrap" class="xx-panel rounded-lg overflow-hidden">
@@ -687,7 +734,7 @@
 
                     <!-- Lời thoại dạng máy đánh chữ / chạy chữ -->
                     <div id="npc-dialog-content-area" class="relative min-h-[44px] sm:min-h-[50px] mt-1 pr-2 cursor-pointer" title="Nhấp để hiện nhanh toàn bộ văn bản">
-                        <p id="npc-dialog-text" class="text-xs sm:text-[13px] text-amber-100/95 font-serif leading-relaxed inline"></p>
+                        <p id="npc-dialog-text" class="text-xs sm:text-[13px] text-amber-100/95 font-sans leading-relaxed inline"></p>
                         <span id="npc-dialog-cursor" class="inline-block w-1.5 h-3.5 bg-amber-400 ml-0.5 align-middle animate-pulse"></span>
                         <div id="npc-dialog-skip-hint" class="text-[10px] text-amber-400/50 italic mt-0.5 select-none">
                             ✦ Nhấp chuột hoặc nhấn [Space] / [E] để hiện nhanh...
@@ -954,13 +1001,27 @@
                     <div>
                         <div class="flex flex-wrap justify-between items-start gap-1 text-[11px] mb-2">
                             <span class="text-slate-300">Chất lượng Đồ Họa Tổng Thể:</span>
-                            <span id="lbl-gfx-tier" class="text-cyan-300 font-bold break-words text-right">Ultra PBR + Bloom</span>
+                            <span id="lbl-gfx-tier" class="text-cyan-300 font-bold break-words text-right">Thấp Nhất (Siêu Nhẹ)</span>
                         </div>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-0.5">
-                            <button data-gfx="ultra" class="gfx-preset-btn min-w-0 min-h-9 px-1 py-1.5 rounded-lg bg-cyan-600/50 border border-cyan-300 font-bold text-[11px] sm:text-xs cursor-pointer whitespace-nowrap">Ultra PBR</button>
+                            <button data-gfx="ultra" class="gfx-preset-btn min-w-0 min-h-9 px-1 py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:border-cyan-300 text-[11px] sm:text-xs cursor-pointer whitespace-nowrap">Ultra PBR</button>
                             <button data-gfx="high" class="gfx-preset-btn min-w-0 min-h-9 px-1 py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:border-cyan-300 text-[11px] sm:text-xs cursor-pointer whitespace-nowrap">High</button>
                             <button data-gfx="perf" class="gfx-preset-btn min-w-0 min-h-9 px-1 py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:border-cyan-300 text-[11px] sm:text-xs cursor-pointer whitespace-nowrap">60FPS</button>
-                            <button data-gfx="low" class="gfx-preset-btn min-w-0 min-h-9 px-1 py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:border-cyan-300 text-[11px] sm:text-xs cursor-pointer whitespace-nowrap">Thấp Nhất</button>
+                            <button data-gfx="low" class="gfx-preset-btn min-w-0 min-h-9 px-1 py-1.5 rounded-lg bg-cyan-600/50 border border-cyan-300 font-bold text-[11px] sm:text-xs cursor-pointer whitespace-nowrap">Thấp Nhất</button>
+                        </div>
+                    </div>
+
+                    <!-- Góc Nhìn Camera (chuyển từ HUD vào Đồ Họa) -->
+                    <div class="rounded-xl border border-amber-400/20 bg-slate-900/55 p-3 space-y-2">
+                        <div class="flex justify-between items-center text-[11px]">
+                            <span class="text-slate-300">Góc Nhìn Camera [Phím V]:</span>
+                            <span id="lbl-camera-mode" class="text-amber-300 font-bold">Tiêu chuẩn</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button type="button" data-cam-mode="classic_rpg" class="cam-mode-btn min-w-0 min-h-8 px-2 py-1 rounded-lg bg-amber-600/50 border border-amber-300 font-bold text-[11px] cursor-pointer whitespace-nowrap">Tiêu chuẩn</button>
+                            <button type="button" data-cam-mode="action_shoulder" class="cam-mode-btn min-w-0 min-h-8 px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 hover:border-amber-300 text-[11px] cursor-pointer whitespace-nowrap">Hành động</button>
+                            <button type="button" data-cam-mode="first_person" class="cam-mode-btn min-w-0 min-h-8 px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 hover:border-amber-300 text-[11px] cursor-pointer whitespace-nowrap">Góc nhìn 1</button>
+                            <button type="button" data-cam-mode="panoramic" class="cam-mode-btn min-w-0 min-h-8 px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 hover:border-amber-300 text-[11px] cursor-pointer whitespace-nowrap">Toàn cảnh</button>
                         </div>
                     </div>
 
@@ -1044,6 +1105,50 @@
                     </div>
                 </div>
 
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- CỬA HÀNG TRUNG TÂM: BÁN THÚ RỪNG & MUA KIẾM / ĐAN DƯỢC              -->
+    <!-- =================================================================== -->
+    <div id="shop-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 select-none">
+        <div class="mmorpg-dark-box w-full max-w-md max-h-[85dvh] flex flex-col p-4 space-y-3 text-xs text-slate-100">
+            <div class="flex items-center justify-between border-b border-amber-400/30 pb-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🏪</span>
+                    <div>
+                        <h3 class="font-xianxia font-bold text-amber-200 text-sm">Thương Điếm Tụ Linh</h3>
+                        <p class="text-[10px] text-amber-300/80">Thu mua thú rừng &amp; bán Linh Kiếm, Đan Dược</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-amber-950/80 border border-amber-400/40 text-amber-300 font-mono font-bold text-[11px]">
+                        💎 <span id="shop-spirit-stones">0</span>
+                    </span>
+                    <button id="btn-close-shop-modal" type="button" class="w-6 h-6 rounded-full bg-slate-800 hover:bg-slate-700 text-amber-200 font-bold cursor-pointer">✕</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button id="tab-shop-buy" type="button" class="py-1.5 rounded-lg bg-amber-600/50 border border-amber-300 font-bold text-amber-100 cursor-pointer">🛒 Mua Sắm</button>
+                <button id="tab-shop-sell" type="button" class="py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-300 font-semibold cursor-pointer">🐺 Bán Thú Rừng</button>
+            </div>
+
+            <div id="shop-category-bar" class="flex flex-wrap gap-1.5">
+                <button data-shop-cat="all" type="button" class="px-2.5 py-1 rounded-md bg-amber-500/30 border border-amber-300 text-amber-100 font-bold text-[11px] cursor-pointer">Tất Cả</button>
+                <button data-shop-cat="weapon" type="button" class="px-2.5 py-1 rounded-md bg-slate-800 border border-slate-600 text-slate-300 font-semibold text-[11px] cursor-pointer">⚔️ Vũ Khí</button>
+                <button data-shop-cat="pill" type="button" class="px-2.5 py-1 rounded-md bg-slate-800 border border-slate-600 text-slate-300 font-semibold text-[11px] cursor-pointer">💊 Đan Dược</button>
+                <button data-shop-cat="herb" type="button" class="px-2.5 py-1 rounded-md bg-slate-800 border border-slate-600 text-slate-300 font-semibold text-[11px] cursor-pointer">🌿 Dược Liệu</button>
+                <button data-shop-cat="artifact" type="button" class="px-2.5 py-1 rounded-md bg-slate-800 border border-slate-600 text-slate-300 font-semibold text-[11px] cursor-pointer">🧿 Pháp Bảo</button>
+            </div>
+
+            <div id="shop-list-container" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+
+            <div id="shop-sell-footer" class="hidden pt-2 border-t border-white/10">
+                <button id="btn-sell-all-loot" type="button" class="w-full py-2 rounded-lg bg-emerald-700/80 hover:bg-emerald-600 border border-emerald-400/60 text-emerald-100 font-bold cursor-pointer">
+                    💰 Bán Tất Cả Chiến Lợi Phẩm Thú Rừng
+                </button>
             </div>
         </div>
     </div>

@@ -133,10 +133,10 @@ export class HUDComponent {
       const label = active
         ? (isFlying ? 'Đang Tự Bay' : 'Đang Tự Chạy')
         : (isFlying ? 'Tự Bay' : 'Tự Chạy');
-      autoMoveBtn.innerHTML = `<span>${label}</span><span class="hud-kbd-hint">[Z]</span>`;
+      autoMoveBtn.title = `${label} [Phím Z]`;
       autoMoveBtn.className = active
-        ? 'xx-menu-pill xx-menu-pill-active animate-pulse'
-        : 'xx-menu-pill text-amber-100';
+        ? 'xx-menu-pill xx-icon-pill xx-menu-pill-active animate-pulse'
+        : 'xx-menu-pill xx-icon-pill text-amber-100';
     });
   }
 

@@ -13,7 +13,7 @@ export class RendererManager {
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
-      logarithmicDepthBuffer: true,
+      logarithmicDepthBuffer: false,
     });
     const preset = GRAPHICS_PRESETS[this.currentTier];
     this.renderer.setSize(window.innerWidth, window.innerHeight);

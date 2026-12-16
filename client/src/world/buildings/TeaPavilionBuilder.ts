@@ -1062,22 +1062,6 @@ export class TeaPavilionBuilder {
       }
     });
 
-    const tableColH = tableH + 0.55;
-    const tableColliderMat = new THREE.MeshBasicMaterial({
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      colorWrite: false,
-    });
-    const tableCollider = new THREE.Mesh(
-      new THREE.BoxGeometry(tableW * 0.95, tableColH, tableD * 0.95),
-      tableColliderMat
-    );
-    tableCollider.position.y = tableColH * 0.5;
-    tableCollider.userData.isPlayerObstacle = true;
-    tableCollider.userData.isCameraCollider = false;
-    tableGroup.add(tableCollider);
-
     interior.add(tableGroup);
 
     const createChair = (

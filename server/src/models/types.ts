@@ -139,6 +139,7 @@ export interface PlayerNetState {
 
 export interface ChatMessagePacket {
   id: string;
+  senderId?: string;
   sender: string;
   text: string;
   timestamp: number;

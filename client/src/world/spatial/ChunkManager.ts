@@ -22,6 +22,8 @@ export class ChunkManager {
 
   private chunkColliders = new Map<string, THREE.Object3D[]>();
   private chunkPlayerObstacles = new Map<string, THREE.Object3D[]>();
+  private chunkMeshes = new Map<string, THREE.Mesh[]>();
+  private chunkSprites = new Map<string, THREE.Sprite[]>();
   private extraColliderProviders: Array<(playerPos: THREE.Vector3, maxDist: number) => THREE.Object3D[]> = [];
   private extraPlayerObstacleProviders: Array<(playerPos: THREE.Vector3, maxDist: number) => THREE.Object3D[]> = [];
   private spatialProps: SpatialTreeGroup[] = [];
@@ -60,36 +62,47 @@ export class ChunkManager {
     this.chunks = chunks;
     this.chunkColliders.clear();
     this.chunkPlayerObstacles.clear();
+    this.chunkMeshes.clear();
+    this.chunkSprites.clear();
     this.lodUpdateDirty = true;
 
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i];
-      if (chunk.colliders) {
-        this.chunkColliders.set(chunk.id, chunk.colliders);
-        this.chunkPlayerObstacles.set(
-          chunk.id,
-          chunk.colliders.filter(
+      const meshes: THREE.Mesh[] = [];
+      const sprites: THREE.Sprite[] = [];
+      const hasPresetColliders = Boolean(chunk.colliders);
+      const cols: THREE.Object3D[] = hasPresetColliders ? chunk.colliders! : [];
+      const playerObs: THREE.Object3D[] = hasPresetColliders
+        ? chunk.colliders!.filter(
             (obj) => obj.userData.isPlayerObstacle === true || obj.userData.isWalkableGround !== true
           )
-        );
-        continue;
-      }
-      const cols: THREE.Object3D[] = [];
-      const playerObs: THREE.Object3D[] = [];
+        : [];
+
       chunk.group.traverse((obj) => {
-        if (!(obj instanceof THREE.Mesh)) return;
-        if (obj.userData.isCameraCollider !== false) {
-          cols.push(obj);
+        if (obj instanceof THREE.Sprite) {
+          sprites.push(obj);
+          return;
         }
-        if (
-          obj.userData.isPlayerObstacle === true ||
-          (obj.userData.isPlayerObstacle !== false &&
-            obj.userData.isCameraCollider !== false &&
-            obj.userData.isWalkableGround !== true)
-        ) {
-          playerObs.push(obj);
+        if (!(obj instanceof THREE.Mesh)) return;
+        meshes.push(obj);
+
+        if (!hasPresetColliders) {
+          if (obj.userData.isCameraCollider !== false) {
+            cols.push(obj);
+          }
+          if (
+            obj.userData.isPlayerObstacle === true ||
+            (obj.userData.isPlayerObstacle !== false &&
+              obj.userData.isCameraCollider !== false &&
+              obj.userData.isWalkableGround !== true)
+          ) {
+            playerObs.push(obj);
+          }
         }
       });
+
+      this.chunkMeshes.set(chunk.id, meshes);
+      this.chunkSprites.set(chunk.id, sprites);
       this.chunkColliders.set(chunk.id, cols);
       this.chunkPlayerObstacles.set(chunk.id, playerObs);
     }
@@ -123,6 +136,8 @@ export class ChunkManager {
     this.chunks = [];
     this.chunkColliders.clear();
     this.chunkPlayerObstacles.clear();
+    this.chunkMeshes.clear();
+    this.chunkSprites.clear();
     this.extraColliderProviders = [];
     this.extraPlayerObstacleProviders = [];
     this.spatialProps = [];
@@ -192,21 +207,23 @@ export class ChunkManager {
     chunk.group.userData.lodState = lod;
 
     const enableShadow = lod === 'near';
-
-    chunk.group.traverse((obj) => {
-      if (obj instanceof THREE.Sprite) {
-        obj.visible = true;
-        return;
+    const sprites = this.chunkSprites.get(chunk.id);
+    if (sprites) {
+      for (let i = 0; i < sprites.length; i++) {
+        sprites[i].visible = true;
       }
-      if (!(obj instanceof THREE.Mesh)) return;
+    }
 
-      const mesh = obj as THREE.Mesh;
+    const meshes = this.chunkMeshes.get(chunk.id);
+    if (!meshes) return;
+    for (let i = 0; i < meshes.length; i++) {
+      const mesh = meshes[i];
       if (mesh.userData.origMaterial && mesh.material !== mesh.userData.origMaterial) {
         mesh.material = mesh.userData.origMaterial;
       }
+      // Only toggle castShadow; keeping receiveShadow constant avoids WebGL shader recompilation hitches
       mesh.castShadow = enableShadow && mesh.userData.allowCastShadow !== false;
-      mesh.receiveShadow = enableShadow && mesh.userData.allowReceiveShadow !== false;
-    });
+    }
   }
 
   public update(camera: THREE.Camera, targetPos: THREE.Vector3, dt = 1 / 60): void {
@@ -226,6 +243,7 @@ export class ChunkManager {
 
     const maxDist = this.maxViewDistance;
     const nearDist = maxDist * this.nearFactor;
+    const nearDistSq = nearDist * nearDist;
     const px = targetPos.x;
     const pz = targetPos.z;
 
@@ -234,23 +252,22 @@ export class ChunkManager {
       const dx = px - chunk.center.x;
       const dz = pz - chunk.center.z;
       const dSq = dx * dx + dz * dz;
-      const dist = Math.sqrt(dSq);
 
       // Frustum check (always keep immediate near chunks visible)
       this.tmpSphere.set(chunk.center, chunk.radius + 8);
-      const inFrustum = dSq <= nearDist * nearDist || this.frustum.intersectsSphere(this.tmpSphere);
+      const inFrustum = dSq <= nearDistSq || this.frustum.intersectsSphere(this.tmpSphere);
       if (!inFrustum) {
         chunk.group.visible = false;
         continue;
       }
 
       chunk.group.visible = true;
-      const nextLod: ChunkLOD = dist <= nearDist ? 'near' : 'mid';
+      const nextLod: ChunkLOD = dSq <= nearDistSq ? 'near' : 'mid';
       this.applyChunkLOD(chunk, nextLod);
     }
 
     // Show all foliage/trees in camera frustum (no pop-in distance cutoff)
-    const propShadowDistSq = nearDist * nearDist;
+    const propShadowDistSq = nearDistSq;
     for (let i = 0; i < this.spatialProps.length; i++) {
       const prop = this.spatialProps[i];
       const dx = px - prop.x;

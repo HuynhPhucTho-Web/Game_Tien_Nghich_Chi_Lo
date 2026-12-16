@@ -5,7 +5,7 @@ export interface QuestDef {
   desc: string;
   targetNpcId: string;
   targetPos: { x: number; y: number; z: number };
-  type: 'talk' | 'kill' | 'explore';
+  type: 'talk' | 'kill' | 'explore' | 'chest' | 'hunt' | 'sell_loot' | 'buy_sword';
   goal: number;
   rewardExp: number;
   rewardComp: number;
@@ -25,8 +25,8 @@ export const STORY_QUESTS: QuestDef[] = [
     targetPos: { x: 2.8, y: -3.22, z: 70.0 },
     type: 'talk',
     goal: 1,
-    rewardExp: 100,
-    rewardComp: 10,
+    rewardExp: 0,
+    rewardComp: 0,
     rewardStones: 50,
     dialogText: '“Vị đạo hữu này, nơi đây là Nghênh Tiên Sơn Môn của Thiên Hà Tông. Muốn bước chân vào tiên môn, trước tiên phải trải qua khảo nghiệm. Người phàm không thể chỉ dựa vào một lòng thành kính mà bước lên tiên lộ. Cầm lấy Lệnh Bài Khảo Nghiệm này, hãy sang Trắc Linh Đài gặp Chấp sự Trần Mặc để kiểm tra tư chất linh căn!”',
     rewardText: 'Nhận được Lệnh Bài Khảo Nghiệm • Mở khóa Tiên Đồ'
@@ -40,34 +40,121 @@ export const STORY_QUESTS: QuestDef[] = [
     targetPos: { x: -3.8, y: -3.22, z: 65.0 },
     type: 'talk',
     goal: 1,
-    rewardExp: 200,
-    rewardComp: 15,
+    rewardExp: 0,
+    rewardComp: 0,
     rewardStones: 80,
-    dialogText: '“Tu tiên trước hết phải có linh căn. Có người khổ tu mười năm không bằng người khác ngồi thiền một ngày. Đặt tay lên Trắc Linh Thạch đi... Ồ?! Trắc Linh Thạch phát sáng kỳ dị, luồng khí tức viễn cổ này là... Kỳ lạ! Linh căn của ngươi có chút bất thường. Chuyện hôm nay không được tùy tiện nói với ai. Mau về gặp Lâm Thanh Vũ để nhận đệ tử phục!”',
-    rewardText: 'Trắc Linh Thạch xuất hiện dị tượng • Khai thông kinh mạch'
+    dialogText: '“Tu tiên trước hết phải có linh căn... Ồ?! Chỉ là Ngụy Linh Căn tạp nham, nhưng lại ẩn chứa luồng khí tức cổ quái! Muốn được nhận vào Thiên Hà Tông tu luyện, ngươi bắt buộc phải vượt qua 2 ải khảo nghiệm thực tế. Trước hết hãy đi bộ qua cầu lên bãi cỏ bên trái Thiên Hà Đại Điện, đánh bại 3 Khôi Lỗi Khảo Nghiệm!”',
+    rewardText: 'Mở Ải 2: Võ Đạo Thí Luyện'
   },
   {
     id: 2,
     chapter: 'Chương 1',
+    title: 'Ải 2: Võ Đạo Thí Luyện',
+    desc: 'Ra bãi đất trống bên hông trái <b class="text-amber-300">Thiên Hà Đại Điện</b> (ngoài tường thành), né cầu lửa và hạ gục <b class="text-rose-300">3 Khôi Lỗi Khảo Nghiệm</b>.',
+    targetNpcId: 'lam_thanh_vu',
+    targetPos: { x: -25.5, y: 7.78, z: -80.0 },
+    type: 'kill',
+    goal: 3,
+    rewardExp: 0,
+    rewardComp: 0,
+    rewardStones: 120,
+    rewardText: 'Hoàn tất Ải 2 • Mở Ải 3: Bí Cảnh Vườn Địa Đàng'
+  },
+  {
+    id: 3,
+    chapter: 'Chương 1',
+    title: 'Ải 3: Vườn Địa Đàng Thí Luyện',
+    desc: 'Qua cầu tới đảo <b class="text-emerald-300">Vườn Địa Đàng</b> (Đông Nam), bước vào Cổng Dịch Chuyển sang bí cảnh riêng, vượt qua Quái Thú canh giữ và mở <b class="text-amber-300">3 Rương Tín Vật</b>.',
+    targetNpcId: 'lam_thanh_vu',
+    targetPos: { x: 58.0, y: 2.08, z: 34.0 },
+    type: 'chest',
+    goal: 3,
+    rewardExp: 0,
+    rewardComp: 0,
+    rewardStones: 180,
+    rewardText: 'Thu thập đủ 3 Tín Vật Vườn Địa Đàng!'
+  },
+  {
+    id: 4,
+    chapter: 'Chương 1',
     title: 'Khảo Hạch Nhập Môn',
-    desc: 'Quay lại báo cáo cho <b class="text-amber-300">Lâm Thanh Vũ</b> để chính thức nhận Ngoại Môn Đệ Tử Phục & Lệnh Bài Ngoại Môn.',
+    desc: 'Quay lại báo cáo cho <b class="text-amber-300">Lâm Thanh Vũ</b> tại Nghênh Tiên Sơn Môn để nhận Ngoại Môn Đệ Tử Phục (chưa có kiếm & chưa học bay).',
     targetNpcId: 'lam_thanh_vu',
     targetPos: { x: 2.8, y: -3.22, z: 70.0 },
     type: 'talk',
     goal: 1,
-    rewardExp: 350,
-    rewardComp: 20,
-    rewardStones: 120,
-    dialogText: '“Tốt lắm! Tu tiên không chỉ dựa vào thiên phú mà còn cần tâm đạo kiên định. Từ hôm nay, ngươi chính thức là đệ tử ngoại môn của Thiên Hà Tông ta. Hãy bước qua cầu kiều Nam môn tiến vào Quảng Trường Tụ Linh, gặp Sư tỷ Tô Uyển Nhi để học cách vận chuyển chu thiên!”',
-    rewardText: 'Nhận Ngoại Môn Đệ Tử Phục • Lệnh Bài Ngoại Môn'
+    rewardExp: 300,
+    rewardComp: 15,
+    rewardStones: 80,
+    dialogText: '“Không ngờ ngươi lại vượt qua cả Khôi Lỗi lẫn đàn Quái Thú trong Vườn Địa Đàng! Từ hôm nay ngươi là đệ tử ngoại môn, nhưng tông môn không phát sẵn Linh Kiếm. Hãy vào Vườn Địa Đàng săn bắt thú rừng, mang về Cửa Hàng Trung Tâm bán lấy Linh Thạch tự mua kiếm rồi qua Tàng Kinh Các học Ngự Kiếm Quyết!”',
+    rewardText: 'Trở thành Đệ Tử Ngoại Môn • Mở Cày Cuốc & Thương Điếm'
   },
 
-  // --- CHƯƠNG 2: BƯỚC CHÂN NGOẠI MÔN (Quảng Trường Tụ Linh) ---
+  // --- CHƯƠNG 2: CÀY CUỐC SẮM KIẾM & HỌC NGỰ KIẾM ---
   {
-    id: 3,
+    id: 5,
     chapter: 'Chương 2',
+    title: 'Săn Thú Vườn Địa Đàng',
+    desc: 'Vào bí cảnh <b class="text-emerald-300">Vườn Địa Đàng</b> săn bắt <b class="text-rose-300">4 Quái Thú Rừng</b> để thu thập Da Yêu Lang, Thịt Linh Thú & Yêu Đan.',
+    targetNpcId: 'shop_keeper',
+    targetPos: { x: 58.0, y: 2.08, z: 34.0 },
+    type: 'hunt',
+    goal: 4,
+    rewardExp: 250,
+    rewardComp: 15,
+    rewardStones: 60,
+    rewardText: 'Thu thập đủ chiến lợi phẩm thú rừng!'
+  },
+  {
+    id: 6,
+    chapter: 'Chương 2',
+    title: 'Bán Thú Rừng Lấy Linh Thạch',
+    desc: 'Về <b class="text-amber-300">Cửa Hàng Trung Tâm</b> (Quảng Trường Tụ Linh), gặp <b class="text-amber-300">Lão Bản Thương Điếm</b> sau quầy để bán chiến lợi phẩm thú rừng.',
+    targetNpcId: 'shop_keeper',
+    targetPos: { x: 14.8, y: 0.45, z: -7.8 },
+    type: 'sell_loot',
+    goal: 1,
+    rewardExp: 250,
+    rewardComp: 15,
+    rewardStones: 50,
+    rewardText: 'Tích lũy Linh Thạch mua Linh Kiếm'
+  },
+  {
+    id: 7,
+    chapter: 'Chương 2',
+    title: 'Sắm Linh Kiếm Nhập Đạo',
+    desc: 'Mở <b class="text-amber-300">Thương Điếm</b> tại Cửa Hàng Trung Tâm, dùng Linh Thạch mua <b class="text-cyan-300">Thanh Phong Kiếm</b> (280 Linh Thạch).',
+    targetNpcId: 'shop_keeper',
+    targetPos: { x: 14.8, y: 0.45, z: -7.8 },
+    type: 'buy_sword',
+    goal: 1,
+    rewardExp: 300,
+    rewardComp: 20,
+    rewardStones: 0,
+    rewardText: 'Đã sở hữu Thanh Phong Kiếm!'
+  },
+  {
+    id: 8,
+    chapter: 'Chương 2',
+    title: 'Tầm Sư Học Ngự Kiếm',
+    desc: 'Mang kiếm qua cầu lên <b class="text-indigo-300">Tàng Kinh Các</b> (Đông Bắc) gặp <b class="text-indigo-300">Huyền Đạo Tử</b> để truyền thụ Ngự Kiếm Quyết.',
+    targetNpcId: 'huyen_dao_tu',
+    targetPos: { x: 54.0, y: 4.82, z: -31.0 },
+    type: 'talk',
+    goal: 1,
+    rewardExp: 500,
+    rewardComp: 30,
+    rewardStones: 100,
+    dialogText: '“Ngươi đã tự lực săn thú kiếm Linh Thạch sắm được Thanh Phong Kiếm, tâm tính rất khá! Nay ta truyền cho ngươi khẩu quyết Ngự Kiếm Phi Hành. Từ giờ trở đi, ngươi có thể đạp kiếm bay qua các đảo xa gặp Lý Mộ Uyển tại Đan Đỉnh Điện!”',
+    rewardText: 'Mở khóa Ngự Kiếm Phi Hành [F]!'
+  },
+
+  // --- CHƯƠNG 3: BƯỚC CHÂN NGOẠI MÔN (Quảng Trường Tụ Linh) ---
+  {
+    id: 9,
+    chapter: 'Chương 3',
     title: 'Đến Tụ Linh Quảng Trường',
-    desc: 'Bước qua vòm kiều Hướng Nam tiến vào Quảng Trường Tụ Linh trung tâm, gặp Sư tỷ ngoại môn <b class="text-pink-300">Tô Uyển Nhi</b>.',
+    desc: 'Quay về Quảng Trường Tụ Linh trung tâm, gặp Sư tỷ ngoại môn <b class="text-pink-300">Tô Uyển Nhi</b>.',
     targetNpcId: 'to_uyen_nhi',
     targetPos: { x: 4.8, y: 0.0, z: -3.0 },
     type: 'talk',
@@ -79,8 +166,8 @@ export const STORY_QUESTS: QuestDef[] = [
     rewardText: 'Mở khóa Tụ Linh Trận • Tiếp cận Bồ Đoàn'
   },
   {
-    id: 4,
-    chapter: 'Chương 2',
+    id: 10,
+    chapter: 'Chương 3',
     title: 'Sơ Nhập Tu Đạo',
     desc: 'Thỉnh giáo <b class="text-pink-300">Tô Uyển Nhi</b> về khẩu quyết Dẫn Khí Quyết, hấp thu linh khí thiên địa vào đan điền.',
     targetNpcId: 'to_uyen_nhi',
@@ -94,8 +181,8 @@ export const STORY_QUESTS: QuestDef[] = [
     rewardText: 'Lĩnh ngộ Dẫn Khí Quyết • Thiên Nghịch Châu thức tỉnh'
   },
   {
-    id: 5,
-    chapter: 'Chương 2',
+    id: 11,
+    chapter: 'Chương 3',
     title: 'Khai Mở Thiên Nghịch Châu',
     desc: 'Thiên Nghịch Châu phát sáng rung chuyển! Đến Đại Lư Hương Bát Quái gặp tàn hồn <b class="text-amber-300">Tư Đồ Nam</b> để thức tỉnh phong ấn.',
     targetNpcId: 'situ_nan',
@@ -109,10 +196,10 @@ export const STORY_QUESTS: QuestDef[] = [
     rewardText: 'Thức tỉnh Thiên Nghịch Châu • Mở khóa Tinh Thần Nghịch Thiên'
   },
 
-  // --- CHƯƠNG 3: THIÊN CƠ SƠ HIỆN (Thiên Hà Đại Điện) ---
+  // --- CHƯƠNG 4: THIÊN CƠ SƠ HIỆN (Thiên Hà Đại Điện) ---
   {
-    id: 6,
-    chapter: 'Chương 3',
+    id: 12,
+    chapter: 'Chương 4',
     title: 'Triệu Kiến Đại Điện',
     desc: 'Lên thềm cẩm thạch bái kiến Chấp pháp trưởng lão <b class="text-amber-300">Mạc Thiên Hành</b> tại Thiên Hà Đại Điện.',
     targetNpcId: 'sect_master',
@@ -122,90 +209,24 @@ export const STORY_QUESTS: QuestDef[] = [
     rewardExp: 1200,
     rewardComp: 45,
     rewardStones: 300,
-    dialogText: '“Khí tức trên người ngươi quả nhiên bất đồng phàm tục. Trần Mặc đã bẩm báo dị tượng tại Trắc Linh Đài. Thiên Hà Tông trọng thực lực, muốn chứng minh bản thân xứng đáng làm đệ tử chân truyền, hãy đánh bại 2 Hộ Điện Kiếm Khôi trước sân điện!”',
-    rewardText: 'Nhận Thí Luyện Trưởng Lão'
-  },
-  {
-    id: 7,
-    chapter: 'Chương 3',
-    title: 'Trấn Áp Kiếm Khôi',
-    desc: 'Thi triển sở học quyền cước và kiếm thuật đánh bại <b class="text-rose-300">2 Hộ Điện Kiếm Khôi</b> tại sân Thiên Hà Đại Điện.',
-    targetNpcId: 'sect_master',
-    targetPos: { x: 0, y: 7.78, z: -62.0 },
-    type: 'kill',
-    goal: 2,
-    rewardExp: 1800,
-    rewardComp: 55,
-    rewardStones: 350,
-    dialogText: '“Xuất sắc! Kiếm pháp quyết đoán, sát phạt dứt khoát. Đây là phần thưởng xứng đáng của ngươi. Hãy qua Đan Đỉnh Điện gặp Diệp Vân để cầu linh đan chuẩn bị Trúc Cơ!”',
-    rewardText: 'Đánh bại Kiếm Khôi • Nhận Chân Truyền Đệ Tử Lệnh'
+    dialogText: '“Khí tức trên người ngươi quả nhiên bất đồng phàm tục. Trần Mặc đã bẩm báo dị tượng tại Trắc Linh Đài. Nay ngươi đã có kiếm và biết ngự kiếm, hãy ngự kiếm qua Đan Đỉnh Điện gặp Lý Mộ Uyển cầu đan Trúc Cơ!”',
+    rewardText: 'Nhận Lệnh Tiến Cử Đan Đỉnh Điện'
   },
 
-  // --- CHƯƠNG 4: DƯỢC HƯƠNG ĐAN PHÒNG (Đan Đỉnh Điện) ---
+  // --- CHƯƠNG 5: DƯỢC HƯƠNG ĐAN PHÒNG (Đan Đỉnh Điện - đã có Ngự Kiếm) ---
   {
-    id: 8,
-    chapter: 'Chương 4',
+    id: 13,
+    chapter: 'Chương 5',
     title: 'Tầm Đan Trúc Cơ',
-    desc: 'Qua cầu Tây Bắc đến Đan Đỉnh Điện gặp Đan sư <b class="text-amber-300">Diệp Vân</b> cầu Tụ Khí Đan & Trúc Cơ Linh Đan.',
-    targetNpcId: 'alchemist',
-    targetPos: { x: -62.5, y: 3.6, z: -32.5 },
+    desc: 'Ngự kiếm bay qua Đan Đỉnh Điện gặp Đan sư <b class="text-amber-300">Lý Mộ Uyển</b> cầu Tụ Khí Đan & Trúc Cơ Linh Đan.',
+    targetNpcId: 'ly_mo_uyen',
+    targetPos: { x: -62.5, y: 4.0, z: -28.0 },
     type: 'talk',
     goal: 1,
     rewardExp: 2200,
     rewardComp: 65,
     rewardStones: 400,
-    dialogText: '“Linh thảo vạn năm luyện thành một lò kim đan! Cầm lấy viên Trúc Cơ Linh Đan này. Có đan này trợ lực, kinh mạch sẽ vững chắc như bàn thạch. Sau đó hãy qua Đào Hoa Thủy Tạ tìm hiểu bí cảnh hồ ngọc!”',
+    dialogText: '“Linh thảo vạn năm luyện thành một lò kim đan! Cầm lấy viên Trúc Cơ Linh Đan này. Có đan này trợ lực, kinh mạch sẽ vững chắc như bàn thạch.”',
     rewardText: 'Nhận Trúc Cơ Linh Đan • Đầy Thọ Nguyên'
   },
-
-  // --- CHƯƠNG 5: DỊ BIẾN ĐÀO HOA THỦY TẠ ---
-  {
-    id: 9,
-    chapter: 'Chương 5',
-    title: 'Đào Hoa Ngộ Sinh Tử',
-    desc: 'Đến Đào Hoa Thủy Tạ (Tây Nam) gặp <b class="text-pink-300">Bạch Y Tiên Tử</b> để lĩnh ngộ Sinh Tử Ý Cảnh bên hồ Vọng Nguyệt.',
-    targetNpcId: 'li_muwan',
-    targetPos: { x: -61.8, y: -0.01, z: 38.9 },
-    type: 'talk',
-    goal: 1,
-    rewardExp: 3000,
-    rewardComp: 80,
-    rewardStones: 450,
-    dialogText: '“Hoa đào nở rồi lại tàn... Sinh tử chỉ trong một ý niệm. Ngươi mang theo khí tức của Thiên Nghịch Châu, ắt có liên quan đến vị tiền bối ngàn năm trước. Hãy đến Chú Kiếm Phong tìm Lý Kiếm Tâm, ma kiếm nơi đó đang rục rịch động đậy!”',
-    rewardText: 'Lĩnh ngộ Sinh Tử Ý Cảnh • Mở khóa Nhánh Ngộ Đạo'
-  },
-
-  // --- CHƯƠNG 6: CHÚ KIẾM PHONG (Ma Kiếm Xuất Thế) ---
-  {
-    id: 10,
-    chapter: 'Chương 6',
-    title: 'Kiếm Ý Sơ Thành',
-    desc: 'Đến Chú Kiếm Phong (Đông Nam) gặp Kiếm tu <b class="text-cyan-300">Lý Kiếm Tâm</b> bái nhập kiếm đạo và tôi luyện kiếm ý.',
-    targetNpcId: 'sword_lord',
-    targetPos: { x: 58.0, y: 2.95, z: 34.0 },
-    type: 'talk',
-    goal: 1,
-    rewardExp: 3800,
-    rewardComp: 100,
-    rewardStones: 500,
-    dialogText: '“Kiếm tu lấy sát lục ngưng tụ kiếm khí, nhưng lấy bản tâm bất động làm vỏ kiếm! Rất tốt, kiếm tâm của ngươi đã thành. Ngự kiếm bay lên Trích Tinh Đài bái kiến Thiên Cơ Tử để vén mở bí mật tối thượng!”',
-    rewardText: 'Lĩnh ngộ Sát Lục Kiếm Ý • Tặng Cổ Kiếm Khí'
-  },
-
-  // --- CHƯƠNG 7: TRÍCH TINH ĐÀI (Thiên Cơ Hiện Thế) ---
-  {
-    id: 11,
-    chapter: 'Chương 7',
-    title: 'Giải Mã Thiên Nghịch',
-    desc: 'Ngự kiếm bay lên Trích Tinh Đài bái kiến Đại trưởng lão <b class="text-purple-300">Thiên Cơ Tử</b> giải mã nguồn gốc Thiên Nghịch Châu & Cổ Thần.',
-    targetNpcId: 'ancient_god',
-    targetPos: { x: -112.0, y: 14.90, z: -90.0 },
-    type: 'talk',
-    goal: 1,
-    rewardExp: 5000,
-    rewardComp: 150,
-    rewardStones: 1000,
-    dialogText: '“Thiên Nghịch Châu hợp nhất cùng Cổ Thần Nhất Mạch! Trận đại chiến vạn năm trước rốt cuộc đã có người kế thừa. Từ nay tiên đồ rộng mở, nghịch thiên cải mệnh, danh chấn cửu thiên!”',
-    rewardText: 'Đại Viên Mãn Cốt Truyện • Mở khóa Tự Do Tu Tiên & Cổ Thần 7 Tinh'
-  }
 ];

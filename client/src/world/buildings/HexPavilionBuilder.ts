@@ -850,18 +850,8 @@ export class HexPavilionBuilder {
       tTop.position.y = tableH - 0.034;
       tTop.castShadow = true;
       tTop.receiveShadow = true;
+      tTop.userData.isPlayerObstacle = true;
       table.add(tTop);
-
-      // Solid collider cylinder covering all player probe heights (0.38..1.25m) regardless of pavilion scale
-      const tableColH = tableH + 0.55;
-      const tableCollider = new THREE.Mesh(
-        new THREE.CylinderGeometry(tableR * 0.96, tableR * 0.96, tableColH, 16),
-        mat.invisibleCollider
-      );
-      tableCollider.position.y = tableColH * 0.5;
-      tableCollider.userData.isPlayerObstacle = true;
-      tableCollider.userData.isCameraCollider = false;
-      table.add(tableCollider);
 
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;

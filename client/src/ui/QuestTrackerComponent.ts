@@ -21,22 +21,32 @@ export class QuestTrackerComponent {
   }
 
   private bindEvents(): void {
+    const panel = document.getElementById('quest-tracker-panel');
+    const sideTab = document.getElementById('btn-quest-side-tab');
     const toggleBtn = document.getElementById('btn-toggle-quest-body');
     const content = document.getElementById('quest-body-content');
-    toggleBtn?.addEventListener('click', () => {
-      if (content) {
-        content.classList.toggle('hidden');
-        toggleBtn.textContent = content.classList.contains('hidden') ? '▲' : '▼';
+
+    const setCollapsed = (collapsed: boolean) => {
+      if (panel && sideTab) {
+        panel.classList.toggle('hidden', collapsed);
+        sideTab.classList.toggle('hidden', !collapsed);
+      } else if (content && toggleBtn) {
+        content.classList.toggle('hidden', collapsed);
+        toggleBtn.textContent = collapsed ? '▲' : '▼';
       }
+    };
+
+    toggleBtn?.addEventListener('click', () => {
+      const isCurrentlyCollapsed = panel?.classList.contains('hidden') ?? content?.classList.contains('hidden') ?? false;
+      setCollapsed(!isCurrentlyCollapsed);
+    });
+
+    sideTab?.addEventListener('click', () => {
+      setCollapsed(false);
     });
 
     document.getElementById('btn-quest-expand')?.addEventListener('click', () => {
-      if (content) {
-        content.classList.toggle('hidden');
-        if (toggleBtn) {
-          toggleBtn.textContent = content.classList.contains('hidden') ? '▲' : '▼';
-        }
-      }
+      setCollapsed(false);
     });
 
     const tabMain = document.getElementById('tab-quest-main');

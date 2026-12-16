@@ -238,6 +238,7 @@ export class Environment {
   private readonly tmpCloudTint = new THREE.Color();
   private lastPhaseLabel = '';
   private cycleElapsed = 0;
+  private mapFogOverride: { color?: THREE.Color; near?: number; far?: number } | null = null;
 
   public settings: EnvironmentSettings = {
     cloudDensity: 0.68,
@@ -280,6 +281,7 @@ export class Environment {
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
     this.scene.add(this.sunLight);
+    this.scene.add(this.sunLight.target);
 
     // Atmospheric Sky Dome Shader (smooth zenith -> mid -> horizon + sun Mie glow + procedural stars)
     this.skyUniforms = {
@@ -487,6 +489,19 @@ export class Environment {
     this.scene.add(this.horizonCloudsInstanced);
   }
 
+  public setMapFogOverride(config?: { fogColor?: number; fogNear?: number; fogFar?: number } | null): void {
+    if (!config || (config.fogColor === undefined && config.fogNear === undefined && config.fogFar === undefined)) {
+      this.mapFogOverride = null;
+    } else {
+      this.mapFogOverride = {
+        color: config.fogColor !== undefined ? new THREE.Color(config.fogColor) : undefined,
+        near: config.fogNear,
+        far: config.fogFar,
+      };
+    }
+    this.updateCelestialAndLighting(0);
+  }
+
   public applyEnvironmentSettings(): void {
     if (NatureBuilder.cloudsInstanced && NatureBuilder.cloudsInstanced.material) {
       (NatureBuilder.cloudsInstanced.material as THREE.Material).opacity = this.settings.cloudOpacity;
@@ -545,7 +560,7 @@ export class Environment {
     };
   }
 
-  private updateCelestialAndLighting(dt: number): void {
+  private updateCelestialAndLighting(dt: number, focusPos?: THREE.Vector3): void {
     this.cycleElapsed += dt;
     this.timeOfDay = (this.timeOfDay + dt / DAY_CYCLE_DURATION_SEC) % 1.0;
 
@@ -611,6 +626,9 @@ export class Environment {
     this.horizonBandMat.uniforms.uNightFactor.value = sampled.nightFactor;
 
     // Update Lights & Fog
+    if (this.mapFogOverride?.color) {
+      this.tmpFogColor.lerp(this.mapFogOverride.color, 0.78);
+    }
     if (this.scene.background instanceof THREE.Color) {
       this.scene.background.copy(this.tmpFogColor);
     }
@@ -623,12 +641,16 @@ export class Environment {
     this.hemiLight.groundColor.copy(this.tmpHemiGround);
     this.hemiLight.intensity = sampled.hemiInt;
 
-    // Directional shadow light follows Sun during day, Moon during night
+    // Directional shadow light follows Sun during day, Moon during night (centered near player)
     const lightDir = sunElev >= -0.05 ? this.sunDir : this.sunDir.clone().negate();
+    const tx = focusPos ? Math.round(focusPos.x * 2) * 0.5 : 0;
+    const ty = focusPos ? Math.round(focusPos.y * 2) * 0.5 : 0;
+    const tz = focusPos ? Math.round(focusPos.z * 2) * 0.5 : 0;
+    this.sunLight.target.position.set(tx, ty, tz);
     this.sunLight.position.set(
-      lightDir.x * 135,
-      Math.max(38, Math.abs(lightDir.y) * 145),
-      lightDir.z * 135
+      tx + lightDir.x * 135,
+      ty + Math.max(38, Math.abs(lightDir.y) * 145),
+      tz + lightDir.z * 135
     );
     this.sunLight.color.copy(this.tmpSunLightCol);
     this.sunLight.intensity = sampled.sunLightInt;
@@ -638,31 +660,38 @@ export class Environment {
       this.lanternMatRef.emissiveIntensity = nightGlow * 3.5;
     }
 
-    // Update drifting horizon clouds tint & positions
+    // Update drifting horizon clouds tint & positions (throttled to ~20Hz to reduce GPU matrix uploads)
     if (this.horizonCloudsInstanced && this.horizonCloudMat) {
       this.horizonCloudMat.color.copy(this.tmpCloudTint);
       const count = this.driftingClouds.length;
-      const visibleCount = Math.max(4, Math.floor(count * this.settings.cloudDensity));
+      const speedMul = 0.6 + this.settings.cloudSpeed;
       for (let i = 0; i < count; i++) {
-        const c = this.driftingClouds[i];
-        c.angle += c.speed * dt * (0.6 + this.settings.cloudSpeed);
-        const cx = Math.cos(c.angle) * c.radius;
-        const cz = Math.sin(c.angle) * c.radius;
-        const cy = c.height + Math.sin(this.cycleElapsed * 0.25 + c.bobPhase) * c.bobAmp;
-
-        this.cloudPos.set(cx, cy, cz);
-        // Face center of world so cloud billboards are always broadside to the horizon
-        this.cloudEuler.set(0, -c.angle + Math.PI / 2, c.tilt);
-        this.cloudQuat.setFromEuler(this.cloudEuler);
-        if (i < visibleCount) {
-          this.cloudScale.set(c.width * this.settings.cloudScale, c.heightScale * this.settings.cloudScale, 1);
-        } else {
-          this.cloudScale.setScalar(0.0001);
-        }
-        this.cloudMat4.compose(this.cloudPos, this.cloudQuat, this.cloudScale);
-        this.horizonCloudsInstanced.setMatrixAt(i, this.cloudMat4);
+        this.driftingClouds[i].angle += this.driftingClouds[i].speed * dt * speedMul;
       }
-      this.horizonCloudsInstanced.instanceMatrix.needsUpdate = true;
+      const nowMs = performance.now();
+      if (nowMs - (this.horizonCloudsInstanced.userData.lastUpdateMs || 0) >= 50) {
+        this.horizonCloudsInstanced.userData.lastUpdateMs = nowMs;
+        const visibleCount = Math.max(4, Math.floor(count * this.settings.cloudDensity));
+        for (let i = 0; i < count; i++) {
+          const c = this.driftingClouds[i];
+          const cx = Math.cos(c.angle) * c.radius;
+          const cz = Math.sin(c.angle) * c.radius;
+          const cy = c.height + Math.sin(this.cycleElapsed * 0.25 + c.bobPhase) * c.bobAmp;
+
+          this.cloudPos.set(cx, cy, cz);
+          // Face center of world so cloud billboards are always broadside to the horizon
+          this.cloudEuler.set(0, -c.angle + Math.PI / 2, c.tilt);
+          this.cloudQuat.setFromEuler(this.cloudEuler);
+          if (i < visibleCount) {
+            this.cloudScale.set(c.width * this.settings.cloudScale, c.heightScale * this.settings.cloudScale, 1);
+          } else {
+            this.cloudScale.setScalar(0.0001);
+          }
+          this.cloudMat4.compose(this.cloudPos, this.cloudQuat, this.cloudScale);
+          this.horizonCloudsInstanced.setMatrixAt(i, this.cloudMat4);
+        }
+        this.horizonCloudsInstanced.instanceMatrix.needsUpdate = true;
+      }
     }
   }
 
@@ -670,8 +699,8 @@ export class Environment {
     return this.tmpFogColor;
   }
 
-  public update(cameraPosition: THREE.Vector3, dt = 0.016, viewDistance = 40): void {
-    this.updateCelestialAndLighting(dt);
+  public update(cameraPosition: THREE.Vector3, dt = 0.016, viewDistance = 40, targetPos?: THREE.Vector3): void {
+    this.updateCelestialAndLighting(dt, targetPos);
 
     if (this.skyDomeMesh) {
       this.skyDomeMesh.position.set(cameraPosition.x, 0, cameraPosition.z);
@@ -690,11 +719,17 @@ export class Environment {
       this.sunLight.target.updateMatrixWorld();
     }
 
-    // Đồng bộ sương mù trực tiếp theo thanh tầm nhìn maxViewDistance để vật gần-trung luôn rõ nét, phần xa hòa tan êm vào mây sương
+    // Đồng bộ sương mù: ưu tiên cấu hình riêng của bản đồ (ví dụ Vườn Địa Đàng âm u) và giữ sương mờ đầy đủ ở cả đồ họa Cao/Ultra
     if (this.scene.fog && this.scene.fog instanceof THREE.Fog) {
       const heightFactor = Math.max(0, Math.min(1, (cameraPosition.y - 5) / 75));
-      this.scene.fog.near = Math.max(18, viewDistance * 0.65);
-      this.scene.fog.far = Math.max(40, viewDistance * 1.48) + heightFactor * 18;
+      if (this.mapFogOverride?.near !== undefined && this.mapFogOverride?.far !== undefined) {
+        const scale = Math.min(1, Math.max(0.7, viewDistance / 48));
+        this.scene.fog.near = this.mapFogOverride.near * scale;
+        this.scene.fog.far = this.mapFogOverride.far * Math.max(0.85, scale) + heightFactor * 10;
+      } else {
+        this.scene.fog.near = Math.min(34, Math.max(16, viewDistance * 0.55));
+        this.scene.fog.far = Math.min(115, Math.max(40, viewDistance * 1.48)) + heightFactor * 18;
+      }
     }
   }
 }

@@ -31,6 +31,34 @@ export class QuestSystem {
     }
   }
 
+  public checkChestOpenQuest(): void {
+    const q = this.getCurrentQuest();
+    if (q && q.type === 'chest') {
+      this.advanceQuest();
+    }
+  }
+
+  public checkHuntQuest(): void {
+    const q = this.getCurrentQuest();
+    if (q && q.type === 'hunt') {
+      this.advanceQuest();
+    }
+  }
+
+  public checkSellLootQuest(): void {
+    const q = this.getCurrentQuest();
+    if (q && q.type === 'sell_loot') {
+      this.advanceQuest();
+    }
+  }
+
+  public checkBuySwordQuest(): void {
+    const q = this.getCurrentQuest();
+    if (q && q.type === 'buy_sword') {
+      this.advanceQuest();
+    }
+  }
+
   public checkNpcTalkQuest(npcId: string): boolean {
     const q = this.getCurrentQuest();
     if (q && q.type === 'talk' && q.targetNpcId === npcId) {

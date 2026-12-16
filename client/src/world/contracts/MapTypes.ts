@@ -70,6 +70,7 @@ export interface MonsterDef {
   z: number;
   hp: number;
   maxHp: number;
+  modelType?: 'golem' | 'nine_tailed_fox';
 }
 
 export interface TeaSeatDef {

@@ -15,28 +15,9 @@ import {
 } from '../data/danDinhMountain.js';
 import { AssetTextureLibrary } from '../gfx/AssetTextureLibrary.js';
 import { eventBus } from '../core/EventBus.js';
+import { PLAYER_SKIN_TEXTURES, SkinTextureOption } from '../data/characterCatalog.js';
 
-export interface SkinTextureOption {
-  id: string;
-  label: string;
-  path: string;
-  desc: string;
-}
-
-export const PLAYER_SKIN_TEXTURES: Record<string, SkinTextureOption> = {
-  texture1: {
-    id: 'texture1',
-    label: 'Thanh Y Đạo Bào',
-    path: '/models/figure/nam_pham_nhan/texture_skin/texture1.webp',
-    desc: 'Trang phục Thanh Y truyền thống'
-  },
-  texture2: {
-    id: 'texture2',
-    label: 'Huyền Y Cổ Tông',
-    path: '/models/figure/nam_pham_nhan/texture_skin/texture2.webp',
-    desc: 'Trang phục Huyền Y tu chân'
-  }
-};
+export { PLAYER_SKIN_TEXTURES, type SkinTextureOption };
 
 export class PlayerEntity {
   public root = new THREE.Group();
@@ -51,6 +32,8 @@ export class PlayerEntity {
   private headBone: THREE.Bone | null = null;
   private headBoneBaseScale = new THREE.Vector3(1, 1, 1);
   private loadModelPromise: Promise<void> | null = null;
+  private prevStepPhase = -1;
+  private lastStepAction = '';
 
   // Thanh phi kiếm ngự hành xuất hiện dưới chân khi cưỡi kiếm bay
   public flyingSwordMesh = new THREE.Group();
@@ -58,6 +41,8 @@ export class PlayerEntity {
   // Vòng sáng linh trận bát quái khi tọa đàm / ngồi thiền [Phím X]
   public meditationRing: THREE.Mesh | null = null;
   private meditationRingMat: THREE.MeshBasicMaterial | null = null;
+  private groundShadowMesh: THREE.Mesh | null = null;
+  private groundShadowMat: THREE.MeshBasicMaterial | null = null;
 
   // Giữ lại node trail tối thiểu tương thích GameEngine
   public trailNodes: THREE.Vector3[] = [];
@@ -91,6 +76,7 @@ export class PlayerEntity {
   public isGrounded = true;
   public isFirstPerson = false;
   public moveTarget: { x: number; z: number; threshold?: number } | null = null;
+  public moveQueue: Array<{ x: number; z: number; threshold?: number }> = [];
 
   private readonly PLAYER_RADIUS = 0.34;
   private readonly MAX_STEP_HEIGHT = 0.62;
@@ -98,6 +84,7 @@ export class PlayerEntity {
   private readonly JUMP_VEL_Y = 8.2;
   private obstacleProvider: (() => CircleObstacle[]) | null = null;
   private worldObstacleProvider: (() => THREE.Object3D[]) | null = null;
+  public canFlyProvider: (() => boolean) | null = null;
   private obstacleRaycaster = new THREE.Raycaster();
   private groundRaycaster = new THREE.Raycaster();
   private groundRayOrigin = new THREE.Vector3();
@@ -109,6 +96,7 @@ export class PlayerEntity {
   private tmpWalkables: THREE.Object3D[] = [];
   private tmpSolidObstacles: THREE.Object3D[] = [];
   private moveBlockedTimer = 0;
+  private lastSteerSign = 1;
 
   public setObstacleProvider(provider: () => CircleObstacle[]): void {
     this.obstacleProvider = provider;
@@ -121,9 +109,50 @@ export class PlayerEntity {
   constructor(private scene: THREE.Scene) {
     this.root.add(this.body);
     this.scene.add(this.root);
+    this.buildGroundShadow();
     this.buildFlyingSword();
     this.buildMeditationAura();
     // Mô hình 3D và 9 Animations sẽ được nạp bất đồng bộ theo tiến trình tại Bước 4 (WorldEntering)
+  }
+
+  /**
+   * Tạo bóng tiếp xúc mềm dưới chân nhân vật (hiển thị ổn định ở mọi mức đồ họa)
+   */
+  private buildGroundShadow(): void {
+    const size = 64;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const half = size * 0.5;
+      const grad = ctx.createRadialGradient(half, half, 2, half, half, half);
+      grad.addColorStop(0, 'rgba(6, 12, 20, 0.85)');
+      grad.addColorStop(0.45, 'rgba(8, 15, 24, 0.48)');
+      grad.addColorStop(0.8, 'rgba(10, 18, 28, 0.14)');
+      grad.addColorStop(1, 'rgba(10, 18, 28, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+
+    this.groundShadowMat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0.48,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    this.groundShadowMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.45), this.groundShadowMat);
+    this.groundShadowMesh.rotation.x = -Math.PI / 2;
+    this.groundShadowMesh.position.y = 0.025;
+    this.groundShadowMesh.renderOrder = 1;
+    this.groundShadowMesh.userData.isCameraCollider = false;
+    this.groundShadowMesh.userData.isPlayerObstacle = false;
+    this.root.add(this.groundShadowMesh);
   }
 
   /**
@@ -831,8 +860,16 @@ export class PlayerEntity {
     solidObstacles.length = 0;
     for (let i = 0; i < obstacles.length; i++) {
       const obj = obstacles[i];
+      const meshMat = (obj as THREE.Mesh).material;
+      const firstMat = Array.isArray(meshMat) ? meshMat[0] : meshMat;
+      const isInvisibleMat =
+        !firstMat ||
+        firstMat.visible === false ||
+        firstMat.colorWrite === false ||
+        (firstMat.transparent && firstMat.opacity <= 0.01);
       if (
         obj.visible &&
+        !isInvisibleMat &&
         obj.userData.isStairRamp !== true &&
         obj.userData.isStairVisual !== true &&
         obj.userData.isWalkable !== true &&
@@ -864,7 +901,7 @@ export class PlayerEntity {
       -this.PLAYER_RADIUS * 0.85,
       this.PLAYER_RADIUS * 0.85,
     ];
-    const probeHeights = isFlying ? [0.75, 1.35] : [0.38, 0.78, 1.25];
+    const probeHeights = isFlying ? [0.75, 1.35] : [0.22, 0.46, 0.82, 1.25];
 
     let closest: THREE.Intersection | null = null;
     let minHitDist = Infinity;
@@ -901,6 +938,11 @@ export class PlayerEntity {
       if (len2D > 0.15) {
         nx = this.hitNormal.x / len2D;
         nz = this.hitNormal.z / len2D;
+        // Đảm bảo pháp tuyến luôn ngược chiều tia di chuyển (tránh kẹt cứng khi va chạm mặt trong/backface)
+        if (nx * dirX + nz * dirZ > 0) {
+          nx = -nx;
+          nz = -nz;
+        }
       }
     }
     return { nx, nz };
@@ -983,6 +1025,57 @@ export class PlayerEntity {
     return { x: curX, z: curZ, blocked: true };
   }
 
+  /**
+   * Tự động né vật cản (cây, đèn đá, cột, NPC, mép vực) khi đang tự dẫn đường nhiệm vụ
+   */
+  private steerAroundObstacles(dirX: number, dirZ: number): { x: number; z: number } {
+    const lookDist = 2.1;
+    const worldObs = this.worldObstacleProvider ? this.worldObstacleProvider() : [];
+    const circles = this.obstacleProvider ? this.obstacleProvider() : [];
+
+    const isDirClear = (ux: number, uz: number): boolean => {
+      const tx = this.pos.x + ux * lookDist;
+      const tz = this.pos.z + uz * lookDist;
+      if (!this.isFlying && !this.canStepTo(this.pos.x, this.pos.z, tx, tz, this.pos.y)) {
+        return false;
+      }
+      if (this.checkSolidMeshHit(this.pos.x, this.pos.z, tx, tz, this.pos.y, worldObs, this.isFlying)) {
+        return false;
+      }
+      // Kiểm tra các vòng tròn NPC / Rương báu trên đường đi (chừa 0.85m quanh đích)
+      for (let i = 0; i < circles.length; i++) {
+        const c = circles[i];
+        if (c.y !== undefined && Math.abs(c.y - this.pos.y) > 2.8) continue;
+        const dxC = c.x - this.pos.x;
+        const dzC = c.z - this.pos.z;
+        const proj = dxC * ux + dzC * uz;
+        if (proj <= 0 || proj >= lookDist + c.r) continue;
+        const perpSq = dxC * dxC + dzC * dzC - proj * proj;
+        const minClear = this.PLAYER_RADIUS + c.r + 0.12;
+        if (perpSq < minClear * minClear) return false;
+      }
+      return true;
+    };
+
+    if (isDirClear(dirX, dirZ)) {
+      return { x: dirX, z: dirZ };
+    }
+
+    const baseAng = Math.atan2(dirZ, dirX);
+    const s = this.lastSteerSign;
+    const offsets = [0.55 * s, -0.55 * s, 1.05 * s, -1.05 * s, 1.55 * s, -1.55 * s];
+    for (let i = 0; i < offsets.length; i++) {
+      const a = baseAng + offsets[i];
+      const cx = Math.cos(a);
+      const cz = Math.sin(a);
+      if (isDirClear(cx, cz)) {
+        this.lastSteerSign = offsets[i] >= 0 ? 1 : -1;
+        return { x: cx, z: cz };
+      }
+    }
+    return { x: dirX, z: dirZ };
+  }
+
   public update(
     dt: number,
     elapsed: number,
@@ -997,6 +1090,7 @@ export class PlayerEntity {
 
     if (ix !== 0 || iz !== 0) {
       this.moveTarget = null;
+      this.moveQueue = [];
     } else if (this.moveTarget) {
       const dx = this.moveTarget.x - this.pos.x;
       const dz = this.moveTarget.z - this.pos.z;
@@ -1004,14 +1098,16 @@ export class PlayerEntity {
       const threshold = this.moveTarget.threshold ?? 0.75;
       if (dist > threshold) {
         const sinC = Math.sin(camYaw), cosC = Math.cos(camYaw);
-        const wx = dx / dist, wz = dz / dist;
+        const rawX = dx / dist, rawZ = dz / dist;
+        const steered = dist > 2.2 ? this.steerAroundObstacles(rawX, rawZ) : { x: rawX, z: rawZ };
+        const wx = steered.x, wz = steered.z;
         ix = wx * cosC - wz * sinC;
         iz = wx * sinC + wz * cosC;
-        if (dist > 14) {
+        if (dist > 14 || this.moveQueue.length > 0) {
           isShift = true;
         }
       } else {
-        this.moveTarget = null;
+        this.moveTarget = this.moveQueue.length > 0 ? this.moveQueue.shift()! : null;
       }
     }
 
@@ -1035,9 +1131,37 @@ export class PlayerEntity {
       this.vel.z += (moveDirZ * maxSpd - this.vel.z) * (1 - Math.exp(-damp * dt));
     }
 
-    // Cập nhật AnimationMixer
+    // Cập nhật AnimationMixer & đồng bộ tiếng bước chân chuẩn 1:1 theo pha chân chạm đất của Walk / Run
     if (this.mixer) {
       this.mixer.update(dt);
+      if (
+        (this.currentActionName === 'Walk' || this.currentActionName === 'Run') &&
+        this.isGrounded &&
+        !this.isFlying &&
+        !this.isSitting
+      ) {
+        const act = this.actions[this.currentActionName];
+        const dur = act?.getClip().duration || 0;
+        if (act && dur > 0.05) {
+          const phase = (((act.time % dur) + dur) % dur) / dur;
+          if (this.lastStepAction !== this.currentActionName) {
+            this.lastStepAction = this.currentActionName;
+            this.prevStepPhase = phase;
+          } else {
+            const p0 = this.prevStepPhase;
+            const crossed = (mark: number) =>
+              (p0 <= phase && p0 < mark && phase >= mark) ||
+              (p0 > phase && (mark > p0 || mark <= phase));
+            if (crossed(0.08) || crossed(0.58)) {
+              eventBus.emit('player:footstep', { x: this.pos.x, z: this.pos.z });
+            }
+            this.prevStepPhase = phase;
+          }
+        }
+      } else {
+        this.lastStepAction = '';
+        this.prevStepPhase = -1;
+      }
     }
 
     // Cập nhật timer cho các chiêu thức & động tác
@@ -1174,9 +1298,15 @@ export class PlayerEntity {
       const fromNorthMtn = sampleNorthPalaceMountainHeight(this.pos.x, this.pos.z);
       const flyBlockedByMtn =
         (getDanDinhMountainWalkableHeight(nextFlyX, nextFlyZ) < -500 &&
-          toDanMtn > this.pos.y + 0.25 && toDanMtn >= fromDanMtn - 0.02) ||
-        (toEastMtn > this.pos.y + 0.25 && toEastMtn >= fromEastMtn - 0.02) ||
-        (toNorthMtn > this.pos.y + 0.25 && toNorthMtn >= fromNorthMtn - 0.02);
+          toDanMtn > DAN_DINH_GRASS_Y + 0.25 &&
+          toDanMtn > this.pos.y + 0.25 &&
+          toDanMtn >= fromDanMtn - 0.02) ||
+        (toEastMtn > EAST_PAGODA_GRASS_Y + 0.25 &&
+          toEastMtn > this.pos.y + 0.25 &&
+          toEastMtn >= fromEastMtn - 0.02) ||
+        (toNorthMtn > NORTH_PALACE_GRASS_Y + 0.25 &&
+          toNorthMtn > this.pos.y + 0.25 &&
+          toNorthMtn >= fromNorthMtn - 0.02);
       if (!flyHit && !flyBlockedByMtn) {
         this.pos.x = nextFlyX;
         this.pos.z = nextFlyZ;
@@ -1203,14 +1333,14 @@ export class PlayerEntity {
         }
       }
       let nextFlyY = this.pos.y + this.vel.y * dt;
-      if (this.vel.y < 0 && flyObs.length > 0) {
+      if (this.vel.y < 0 && this.tmpSolidObstacles.length > 0) {
         const downDist = 0.5 + (this.pos.y - nextFlyY) + 0.12;
         this.rayOrigin.set(this.pos.x, this.pos.y + 0.5, this.pos.z);
         this.rayDir.set(0, -1, 0);
         this.obstacleRaycaster.set(this.rayOrigin, this.rayDir);
         this.obstacleRaycaster.near = 0.02;
         this.obstacleRaycaster.far = downDist;
-        const downHits = this.obstacleRaycaster.intersectObjects(flyObs, false);
+        const downHits = this.obstacleRaycaster.intersectObjects(this.tmpSolidObstacles, false);
         if (downHits.length > 0) {
           const floorY = downHits[0].point.y + 0.12;
           if (nextFlyY < floorY) {
@@ -1300,9 +1430,14 @@ export class PlayerEntity {
           } else {
             this.vel.y = Math.min(0, this.vel.y);
           }
-        } else if (nextSurface < -50 && this.pos.y < -5.5) {
+        } else if (nextSurface < -50 && this.pos.y < -6.5) {
           this.isAirborneJump = false;
-          this.toggleFlight(true);
+          if (this.canFlyProvider && this.canFlyProvider()) {
+            this.toggleFlight(true);
+          } else if (this.pos.y < -12.0) {
+            this.vel.set(0, 0, 0);
+            eventBus.emit('player:fell_into_abyss');
+          }
         }
       }
 
@@ -1364,6 +1499,23 @@ export class PlayerEntity {
     this.root.rotation.y = this.yaw;
     this.body.rotation.z = this.bankRoll;
 
+    // Cập nhật vị trí, kích thước và độ mờ của bóng tiếp xúc dưới chân nhân vật
+    if (this.groundShadowMesh && this.groundShadowMat) {
+      const surfaceY = this.isGrounded
+        ? this.pos.y
+        : this.getCombinedSurfaceHeight(this.pos.x, this.pos.z, this.pos.y);
+      const heightAboveGround = Math.max(0, (this.pos.y + bob) - surfaceY);
+      if (surfaceY <= -50 || heightAboveGround > 9.0) {
+        this.groundShadowMesh.visible = false;
+      } else {
+        this.groundShadowMesh.visible = true;
+        this.groundShadowMesh.position.y = surfaceY - (this.pos.y + bob) + 0.025;
+        const s = THREE.MathUtils.clamp(1.0 - heightAboveGround * 0.075, 0.35, 1.0) * (this.isSitting ? 1.15 : 1.0);
+        this.groundShadowMesh.scale.set(s, s, 1);
+        this.groundShadowMat.opacity = THREE.MathUtils.clamp(0.48 * (1.0 - heightAboveGround * 0.11), 0.0, 0.48);
+      }
+    }
+
     // Ở góc nhìn thứ nhất, thu nhỏ xương đầu để không che camera trong khi vẫn thấy rõ tay chân
     if (this.headBone) {
       if (this.isFirstPerson) {
@@ -1382,8 +1534,8 @@ export class PlayerEntity {
     const targetFly = fly !== undefined ? fly : !this.isFlying;
     if (targetFly) {
       if (!this.isFlying && this.takeOffTimer <= 0) {
-        this.takeOffTimer = 0.85;
-        this.vel.y = 7.2;
+        this.takeOffTimer = 0.65;
+        this.vel.y = 9.5;
         this.isGrounded = false;
         this.isAirborneJump = false;
         this.playDirectAction(this.actions['RidingLeap'] ? 'RidingLeap' : 'Jump', 0.12);
