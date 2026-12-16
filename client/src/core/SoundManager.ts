@@ -136,6 +136,8 @@ export class SoundManager {
     }, 1200);
   }
 
+  private pendingFadeDuration: number | null = null;
+
   private getOrCreateBgmHowl(track: BGMTrack): Howl {
     let howl = this.bgmHowls[track];
     if (!howl) {
@@ -145,6 +147,34 @@ export class SoundManager {
         html5: true, // Stream long BGM tracks cleanly without blocking memory
         loop: true,
         volume: 0,
+        onplay: () => {
+          if (this.currentTrack !== track || this.isBgmPaused) return;
+          this.userInteracted = true;
+          if (this.pendingBGM === track) {
+            this.pendingBGM = null;
+          }
+          const targetVol = this.getEffectiveBgmVolume();
+          const fadeMs = this.pendingFadeDuration ?? 400;
+          this.pendingFadeDuration = null;
+          if (fadeMs <= 0) {
+            howl?.volume(targetVol);
+          } else {
+            howl?.volume(0);
+            howl?.fade(0, targetVol, fadeMs);
+          }
+        },
+        onplayerror: () => {
+          // Trình duyệt chặn autoplay trước khi có tương tác: giữ pendingBGM để phát ngay khi người dùng chạm/click/nhấn phím
+          if (this.currentTrack === track && !this.isBgmPaused) {
+            this.pendingBGM = track;
+            this.userInteracted = false;
+          }
+          howl?.once('unlock', () => {
+            if (this.currentTrack === track && !this.isBgmPaused && !howl?.playing()) {
+              this.playBGM(track, 500);
+            }
+          });
+        },
       });
       this.bgmHowls[track] = howl;
     }
@@ -152,30 +182,51 @@ export class SoundManager {
   }
 
   private initInteractionHandler(): void {
+    const unlockEvents: (keyof WindowEventMap)[] = [
+      'click',
+      'keydown',
+      'mousedown',
+      'pointerup',
+      'touchend',
+    ];
+
+    const cleanup = () => {
+      unlockEvents.forEach((evt) => {
+        window.removeEventListener(evt, unlockAudio, true);
+      });
+    };
+
     const unlockAudio = () => {
-      if (this.userInteracted) return;
-      this.userInteracted = true;
+      if (this.userInteracted) {
+        cleanup();
+        return;
+      }
 
       if (Howler.ctx && Howler.ctx.state === 'suspended') {
         Howler.ctx.resume().catch(() => {});
       }
 
-      window.removeEventListener('pointerdown', unlockAudio);
-      window.removeEventListener('click', unlockAudio);
-      window.removeEventListener('keydown', unlockAudio);
-      window.removeEventListener('touchstart', unlockAudio);
+      const trackToPlay =
+        this.pendingBGM ??
+        (this.currentTrack && !this.isBgmPaused && !this.bgmHowls[this.currentTrack]?.playing()
+          ? this.currentTrack
+          : null);
 
-      if (this.pendingBGM) {
-        const track = this.pendingBGM;
+      if (trackToPlay) {
+        this.playBGM(trackToPlay, 500);
+      }
+
+      const activeHowl = this.currentTrack ? this.bgmHowls[this.currentTrack] : null;
+      if (!trackToPlay || activeHowl?.playing()) {
+        this.userInteracted = true;
         this.pendingBGM = null;
-        this.playBGM(track, 800);
+        cleanup();
       }
     };
 
-    window.addEventListener('pointerdown', unlockAudio, { passive: true });
-    window.addEventListener('click', unlockAudio, { passive: true });
-    window.addEventListener('keydown', unlockAudio, { passive: true });
-    window.addEventListener('touchstart', unlockAudio, { passive: true });
+    unlockEvents.forEach((evt) => {
+      window.addEventListener(evt, unlockAudio, { capture: true, passive: true });
+    });
   }
 
   private bindEvents(): void {
@@ -301,11 +352,15 @@ export class SoundManager {
 
     const nextHowl = this.getOrCreateBgmHowl(track);
     const targetVol = this.getEffectiveBgmVolume();
-    nextHowl.volume(0);
     if (!nextHowl.playing()) {
+      this.pendingFadeDuration = fadeDuration;
+      nextHowl.volume(fadeDuration <= 0 ? targetVol : 0);
       nextHowl.play();
+    } else if (fadeDuration <= 0) {
+      nextHowl.volume(targetVol);
+    } else {
+      nextHowl.fade(nextHowl.volume(), targetVol, fadeDuration);
     }
-    nextHowl.fade(0, targetVol, fadeDuration);
 
     eventBus.emit('sound:track_changed', { track, name: this.getCurrentTrackName() });
   }

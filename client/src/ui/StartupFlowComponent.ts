@@ -73,7 +73,7 @@ export class StartupFlowComponent {
     this.syncStartupAudioIcon();
     eventBus.on('sound:settings_changed', () => this.syncStartupAudioIcon());
     // Bắt đầu phát OST Tiên Nghịch ngay khi vào trang load / đăng nhập
-    soundManager.playBGM('outside');
+    soundManager.playBGM('outside', 400);
   }
 
   private initUI(): void {
