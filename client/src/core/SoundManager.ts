@@ -62,6 +62,8 @@ export class SoundManager {
   public readonly BGM_INGAME = '/models/sound/nhac_nen_game.mp3';
 
   private bgmHowls: Partial<Record<BGMTrack, Howl>> = {};
+  private bgmSoundIds: Partial<Record<BGMTrack, number>> = {};
+  private bgmPlayQueued: Partial<Record<BGMTrack, boolean>> = {};
   private sfxHowls: Partial<Record<SFXType, Howl>> = {};
   private cachedProceduralBuffers: Partial<Record<'footstep_grass' | 'footstep_stone', AudioBuffer>> = {};
   public currentTrack: BGMTrack | null = null;
@@ -82,6 +84,7 @@ export class SoundManager {
   private constructor() {
     this.loadSettings();
     Howler.autoUnlock = true;
+    Howler.html5PoolSize = 20;
     this.initSfxHowls();
     this.initInteractionHandler();
     this.initGlobalClickSounds();
@@ -137,6 +140,7 @@ export class SoundManager {
   }
 
   private pendingFadeDuration: number | null = null;
+  private interactionCleanup: (() => void) | null = null;
 
   private getOrCreateBgmHowl(track: BGMTrack): Howl {
     let howl = this.bgmHowls[track];
@@ -148,32 +152,31 @@ export class SoundManager {
         loop: true,
         volume: 0,
         onplay: () => {
+          this.bgmPlayQueued[track] = false;
           if (this.currentTrack !== track || this.isBgmPaused) return;
           this.userInteracted = true;
           if (this.pendingBGM === track) {
             this.pendingBGM = null;
           }
+          this.interactionCleanup?.();
           const targetVol = this.getEffectiveBgmVolume();
           const fadeMs = this.pendingFadeDuration ?? 400;
           this.pendingFadeDuration = null;
+          const sid = this.bgmSoundIds[track];
           if (fadeMs <= 0) {
-            howl?.volume(targetVol);
+            howl?.volume(targetVol, sid);
           } else {
-            howl?.volume(0);
-            howl?.fade(0, targetVol, fadeMs);
+            howl?.volume(0, sid);
+            howl?.fade(0, targetVol, fadeMs, sid);
           }
         },
         onplayerror: () => {
-          // Trình duyệt chặn autoplay trước khi có tương tác: giữ pendingBGM để phát ngay khi người dùng chạm/click/nhấn phím
+          this.bgmPlayQueued[track] = false;
+          // Trình duyệt chặn autoplay trước khi có tương tác: giữ pendingBGM để phát lại khi người dùng click/nhấn phím
           if (this.currentTrack === track && !this.isBgmPaused) {
             this.pendingBGM = track;
             this.userInteracted = false;
           }
-          howl?.once('unlock', () => {
-            if (this.currentTrack === track && !this.isBgmPaused && !howl?.playing()) {
-              this.playBGM(track, 500);
-            }
-          });
         },
       });
       this.bgmHowls[track] = howl;
@@ -182,19 +185,15 @@ export class SoundManager {
   }
 
   private initInteractionHandler(): void {
-    const unlockEvents: (keyof WindowEventMap)[] = [
-      'click',
-      'keydown',
-      'mousedown',
-      'pointerup',
-      'touchend',
-    ];
+    const unlockEvents: (keyof WindowEventMap)[] = ['click', 'keydown', 'touchend'];
 
     const cleanup = () => {
       unlockEvents.forEach((evt) => {
         window.removeEventListener(evt, unlockAudio, true);
       });
+      this.interactionCleanup = null;
     };
+    this.interactionCleanup = cleanup;
 
     const unlockAudio = () => {
       if (this.userInteracted) {
@@ -213,15 +212,17 @@ export class SoundManager {
           : null);
 
       if (trackToPlay) {
-        this.playBGM(trackToPlay, 500);
+        const howl = this.bgmHowls[trackToPlay];
+        // Nếu nhạc đang loading và đã gọi play() rồi thì không gọi play() chồng thêm nữa
+        if (!(howl && howl.state() === 'loading' && this.bgmPlayQueued[trackToPlay])) {
+          this.playBGM(trackToPlay, 500);
+        }
+        return;
       }
 
-      const activeHowl = this.currentTrack ? this.bgmHowls[this.currentTrack] : null;
-      if (!trackToPlay || activeHowl?.playing()) {
-        this.userInteracted = true;
-        this.pendingBGM = null;
-        cleanup();
-      }
+      this.userInteracted = true;
+      this.pendingBGM = null;
+      cleanup();
     };
 
     unlockEvents.forEach((evt) => {
@@ -316,6 +317,7 @@ export class SoundManager {
   }
 
   public getEffectiveBgmVolume(): number {
+    if (this.currentTrack === 'outside') return 1.0;
     if (this.settings.isMuted || this.settings.isBgmMuted) return 0;
     return Math.max(0, Math.min(1, this.settings.masterVolume * this.settings.bgmVolume));
   }
@@ -352,14 +354,22 @@ export class SoundManager {
 
     const nextHowl = this.getOrCreateBgmHowl(track);
     const targetVol = this.getEffectiveBgmVolume();
+    const existingSid = this.bgmSoundIds[track];
     if (!nextHowl.playing()) {
       this.pendingFadeDuration = fadeDuration;
-      nextHowl.volume(fadeDuration <= 0 ? targetVol : 0);
-      nextHowl.play();
+      if (nextHowl.state() === 'loading' && this.bgmPlayQueued[track]) {
+        // Đã xếp hàng phát khi tải xong, tránh gọi play() thêm làm cạn HTML5 Audio pool
+        return;
+      }
+      this.bgmPlayQueued[track] = true;
+      nextHowl.volume(fadeDuration <= 0 ? targetVol : 0, existingSid);
+      // Tái sử dụng soundId cũ nếu có để tránh tạo thêm node trong HTML5 Audio pool
+      const sid = existingSid !== undefined ? nextHowl.play(existingSid) : nextHowl.play();
+      this.bgmSoundIds[track] = sid;
     } else if (fadeDuration <= 0) {
-      nextHowl.volume(targetVol);
+      nextHowl.volume(targetVol, existingSid);
     } else {
-      nextHowl.fade(nextHowl.volume(), targetVol, fadeDuration);
+      nextHowl.fade(nextHowl.volume() as number, targetVol, fadeDuration, existingSid);
     }
 
     eventBus.emit('sound:track_changed', { track, name: this.getCurrentTrackName() });
@@ -573,11 +583,15 @@ export class SoundManager {
     if (!howl) return;
 
     const targetVol = this.getEffectiveBgmVolume();
-    howl.volume(0);
+    const sid = this.bgmSoundIds[this.currentTrack];
     if (!howl.playing()) {
-      howl.play();
+      this.pendingFadeDuration = fadeDuration;
+      howl.volume(0, sid);
+      const nextSid = sid !== undefined ? howl.play(sid) : howl.play();
+      this.bgmSoundIds[this.currentTrack] = nextSid;
+    } else {
+      howl.fade(howl.volume() as number, targetVol, fadeDuration, sid);
     }
-    howl.fade(0, targetVol, fadeDuration);
   }
 }
 

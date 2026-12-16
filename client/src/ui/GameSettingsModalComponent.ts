@@ -459,10 +459,6 @@ export class GameSettingsModalComponent {
     if (lblMuteAllIcon) {
       lblMuteAllIcon.textContent = s.isMuted ? '🔊' : '🔇';
     }
-    const startupIcon = document.getElementById('startup-audio-icon');
-    if (startupIcon) {
-      startupIcon.textContent = (s.isMuted || (s.isBgmMuted && s.isSfxMuted)) ? '🔇' : (s.masterVolume < 0.3 ? '🔉' : '🔊');
-    }
   }
 
   private updateAudioLabels(): void {

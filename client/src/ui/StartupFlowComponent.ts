@@ -70,8 +70,6 @@ export class StartupFlowComponent {
     this.onCompleteCallback = onComplete;
     this.initUI();
     this.determineInitialStep();
-    this.syncStartupAudioIcon();
-    eventBus.on('sound:settings_changed', () => this.syncStartupAudioIcon());
     // Bắt đầu phát OST Tiên Nghịch ngay khi vào trang load / đăng nhập
     soundManager.playBGM('outside', 400);
   }
@@ -85,14 +83,6 @@ export class StartupFlowComponent {
         <!-- ẢNH NỀN DUY NHẤT XUYÊN SUỐT MỌI BƯỚC (TOÀN MÀN HÌNH KHÔNG HEADER / FOOTER) -->
         <div id="startup-banner-bg" class="absolute inset-0 bg-cover bg-center bg-no-repeat" style="background-image: url('${this.bannerUrl}');"></div>
         <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/30 pointer-events-none"></div>
-
-        <!-- NÚT CÀI ĐẶT ÂM THANH MÀN HÌNH KHỞI ĐỘNG -->
-        <div class="absolute top-4 right-4 z-50 flex items-center gap-2">
-          <button id="btn-startup-audio" class="px-3 py-1.5 rounded-full bg-black/50 hover:bg-black/70 border border-amber-400/40 text-amber-200 text-xs flex items-center gap-1.5 backdrop-blur-md cursor-pointer transition shadow-lg hover:border-amber-300" title="Cài Đặt Âm Thanh [Phím U]">
-            <span id="startup-audio-icon">🔊</span>
-            <span class="text-[11px] font-semibold hidden sm:inline">Âm Thanh</span>
-          </button>
-        </div>
 
         <!-- VIDEO NỀN ĐĂNG NHẬP (CÂM; KHÔNG PHÁT TIẾNG) -->
         <video id="startup-login-video" class="absolute inset-0 hidden h-full w-full object-cover object-center" src="${this.loginVideoUrl}" muted autoplay playsinline preload="auto" aria-hidden="true"></video>
@@ -209,12 +199,6 @@ export class StartupFlowComponent {
     document.getElementById('tab-btn-login')?.addEventListener('click', () => this.switchStep2Tab('login'));
     document.getElementById('tab-btn-register')?.addEventListener('click', () => this.switchStep2Tab('register'));
     document.getElementById('btn-step2-back')?.addEventListener('click', () => this.goToStep(1));
-    document.getElementById('btn-startup-audio')?.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      soundManager.toggleBgmMute();
-      this.syncStartupAudioIcon();
-    });
   }
 
   private switchStep2Tab(tab: 'login' | 'register' | 'forgot'): void {
@@ -452,16 +436,5 @@ export class StartupFlowComponent {
     void logo.offsetWidth;
     logo.classList.remove('scale-95', 'opacity-0');
     logo.classList.add('scale-100', 'opacity-100');
-  }
-
-  private syncStartupAudioIcon(): void {
-    const icon = document.getElementById('startup-audio-icon');
-    if (icon) {
-      icon.textContent = (soundManager.settings.isMuted || soundManager.settings.isBgmMuted) ? '🔇' : '🔊';
-    }
-    const button = document.getElementById('btn-startup-audio');
-    if (button) {
-      button.title = (soundManager.settings.isMuted || soundManager.settings.isBgmMuted) ? 'Bật nhạc nền' : 'Tắt nhạc nền';
-    }
   }
 }
