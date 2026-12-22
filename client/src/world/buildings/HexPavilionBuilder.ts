@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { markNoMergeSubtree, mergeStaticMeshesByMaterial } from '../spatial/StaticMeshBatcher.js';
 import { ResourceScope } from '../../resources/ResourceScope.js';
 import { PavilionChairSeat } from './TeaPavilionBuilder.js';
 import { createRoofTileTexture } from './TavernShopBuilder.js';
@@ -945,6 +946,13 @@ export class HexPavilionBuilder {
       rootAll.add(pavilion);
     }
 
+    for (const c of this.interactiveChairs) {
+      markNoMergeSubtree(c.group);
+    }
+    for (const p of this.lanternPivots) {
+      markNoMergeSubtree(p);
+    }
+    mergeStaticMeshesByMaterial(rootAll);
     scene.add(rootAll);
     scope.trackObject(rootAll, true);
     scope.addDisposer(() => {

@@ -13,9 +13,9 @@ export interface CharacterActionItem {
  */
 export const CHARACTER_ACTIONS: CharacterActionItem[] = [
   {
-    id: 'sit_tea',
-    label: 'Uống Trà / Ngồi',
-    icon: '🍵',
+    id: 'meditate',
+    label: 'Ngồi Thiền',
+    icon: '🧘',
     hint: 'Tĩnh tọa',
     onTrigger: () => {
       eventBus.emit('player:toggle_sit');
@@ -83,7 +83,7 @@ export class ActionMenuComponent {
       btn.innerHTML = `
         <span class="flex items-center gap-2 min-w-0">
           <span class="text-sm shrink-0">${action.icon}</span>
-          <span class="font-medium truncate">${action.label}</span>
+          <span class="action-label font-medium truncate">${action.label}</span>
         </span>
         ${action.hint ? `<span class="text-[9.5px] text-amber-300/70 font-mono shrink-0">${action.hint}</span>` : ''}
       `;
@@ -116,6 +116,15 @@ export class ActionMenuComponent {
 
     eventBus.on('ui:close_all_modals', () => {
       this.close();
+    });
+
+    eventBus.on('player:sit_state_change', (isSitting: boolean) => {
+      const btn = this.listEl?.querySelector('button[data-action-id="meditate"]');
+      if (!btn) return;
+      const labelEl = btn.querySelector('.action-label');
+      if (labelEl) {
+        labelEl.textContent = isSitting ? 'Đứng Dậy' : 'Ngồi Thiền';
+      }
     });
   }
 

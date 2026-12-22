@@ -50,12 +50,13 @@ export class StartupFlowComponent {
     description: 'Máy chủ đề xuất khởi đầu - Phong vân tái khởi'
   };
 
-  // DUY NHẤT 1 ẢNH NỀN XUYÊN SUỐT TOÀN BỘ QUÁ TRÌNH KHỞI ĐỘNG
-  private readonly bannerUrl = '/models/banner/banner_loading_game.png';
-  private readonly loginBannerUrl = '/models/banner/banner_login_register.png';
-  private readonly characterBannerUrl = '/models/banner/banner_character_select.png';
-  private readonly worldBannerUrl = '/models/banner/banner_world_enter.png';
-  private readonly loginVideoUrl = '/models/banner/banner_login_video.mp4';
+  // Video nền xuyên suốt từ màn Login tới các bước thiết lập tài khoản / chọn nhân vật
+  private readonly loginVideoWebUrl = '/models/banner/video_web_banner_login1.mp4';
+  private readonly loginVideoMobileUrl = '/models/banner/video_mobile_banner_login1.mp4';
+  private currentVideoUrl = '';
+  private logoShownForLogin = false;
+  private activeStep = 1;
+  private resizeVideoHandler: (() => void) | null = null;
   private readonly gameNameLogoUrl = '/models/banner/Name_game.webp';
 
   private onCompleteCallback?: (character: CharacterDef, server: GameServerDef) => void;
@@ -80,12 +81,10 @@ export class StartupFlowComponent {
 
     const html = `
       <div id="startup-flow-container" class="fixed inset-0 z-[100] flex flex-col justify-between overflow-hidden select-none bg-slate-950 font-sans transition-opacity duration-700">
-        <!-- ẢNH NỀN DUY NHẤT XUYÊN SUỐT MỌI BƯỚC (TOÀN MÀN HÌNH KHÔNG HEADER / FOOTER) -->
-        <div id="startup-banner-bg" class="absolute inset-0 bg-cover bg-center bg-no-repeat" style="background-image: url('${this.bannerUrl}');"></div>
+        <!-- NỀN VIDEO DUY NHẤT XUYÊN SUỐT LOGIN & CÁC BƯỚC THIẾT LẬP TÀI KHOẢN (KHÔNG DÙNG ẢNH BANNER) -->
+        <div id="startup-banner-bg" class="hidden absolute inset-0 bg-slate-950"></div>
+        <video id="startup-login-video" class="absolute inset-0 h-full w-full object-cover object-center" muted autoplay loop playsinline preload="auto" aria-hidden="true"></video>
         <div class="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/30 pointer-events-none"></div>
-
-        <!-- VIDEO NỀN ĐĂNG NHẬP (CÂM; KHÔNG PHÁT TIẾNG) -->
-        <video id="startup-login-video" class="absolute inset-0 hidden h-full w-full object-cover object-center" src="${this.loginVideoUrl}" muted autoplay playsinline preload="auto" aria-hidden="true"></video>
 
         <!-- MAIN BODY CONTAINER (CHIẾM TRỌN MÀN HÌNH) -->
         <main id="startup-main-body" class="relative z-10 flex-1 w-full h-full p-4 sm:p-6 lg:p-10 flex items-center justify-center overflow-y-auto">
@@ -96,7 +95,7 @@ export class StartupFlowComponent {
               
               <!-- Tab Switcher Viên Thuốc 2 nút: Đăng Nhập & Đăng Ký -->
               <div class="flex items-center justify-center mb-6">
-                <div class="inline-flex p-1 rounded-full bg-[#0c1427]/80 border border-blue-400/30 backdrop-blur-md shadow-lg">
+                <div class="inline-flex p-1 rounded-full bg-white/15 border border-white/35 backdrop-blur-xl shadow-[0_8px_24px_rgba(255,255,255,0.08)]">
                   <button id="tab-btn-login" type="button" class="px-7 py-2 rounded-full text-xs font-bold transition-all duration-300 bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 shadow-[0_0_15px_rgba(251,191,36,0.5)] cursor-pointer">
                     ✦ Đăng Nhập
                   </button>
@@ -243,24 +242,22 @@ export class StartupFlowComponent {
     this.characterSelectComponent.hide();
     this.worldEnteringComponent.hide();
 
-    // 2. Show active step (ẢNH NỀN DUY NHẤT TOÀN MÀN HÌNH KHÔNG HEADER / FOOTER)
+    // 2. Show active step — giữ nguyên nền video xuyên suốt, không chuyển sang ảnh banner
+    this.activeStep = step;
+    this.ensureStartupVideo(step === 2);
     if (step === 1) {
-      this.setStartupBanner(this.bannerUrl);
       this.resourceLoader.show();
     } else if (step === 2) {
-      this.setStartupLoginVideo();
       localStorage.setItem('game_current_screen', 'login');
       if (step2Wrapper) step2Wrapper.classList.remove('hidden');
       this.switchStep2Tab('login');
     } else if (step === 3) {
-      this.setStartupBanner(this.characterBannerUrl);
       localStorage.setItem('game_current_screen', 'character_select');
       this.characterSelectComponent.show();
       if (this.currentUser) {
         this.characterSelectComponent.loadCharacters(this.currentUser);
       }
     } else if (step === 4) {
-      this.setStartupBanner(this.worldBannerUrl);
       this.worldEnteringComponent.show();
       const engine = this.engine || (window as any).gameEngine;
       if (engine && typeof engine.loadWorldAsync === 'function') {
@@ -322,10 +319,17 @@ export class StartupFlowComponent {
     localStorage.setItem('game_current_screen', 'in_game');
     localStorage.setItem('current_active_char', JSON.stringify(character));
 
-    // Hiệu ứng mờ dần (fade out) container startup flow
+    if (this.resizeVideoHandler) {
+      window.removeEventListener('resize', this.resizeVideoHandler);
+      this.resizeVideoHandler = null;
+    }
+
+    // Hiệu ứng mờ dần (fade out) container startup flow & dừng giải mã video khi vào game 3D
     if (this.container) {
       this.container.classList.add('opacity-0', 'pointer-events-none');
       setTimeout(() => {
+        const video = document.getElementById('startup-login-video') as HTMLVideoElement | null;
+        if (video) video.pause();
         this.container?.classList.add('hidden');
       }, 700);
     }
@@ -365,68 +369,82 @@ export class StartupFlowComponent {
     }
   }
 
-  private setStartupBanner(url: string): void {
-    const banner = document.getElementById('startup-banner-bg') as HTMLElement | null;
-    const video = document.getElementById('startup-login-video') as HTMLVideoElement | null;
-    const logo = document.getElementById('startup-game-logo') as HTMLElement | null;
-    if (logo) logo.classList.add('hidden');
-    if (video) {
-      video.pause();
-      video.classList.add('hidden');
-    }
-    if (banner) {
-      banner.classList.remove('hidden');
-      banner.style.backgroundImage = `url('${url}')`;
-    }
+  private pickResponsiveVideoUrl(): string {
+    const isMobile = window.innerWidth <= 768 || window.innerHeight > window.innerWidth;
+    return isMobile ? this.loginVideoMobileUrl : this.loginVideoWebUrl;
   }
 
-  private setStartupLoginVideo(): void {
+  private ensureStartupVideo(showLogo: boolean): void {
     const banner = document.getElementById('startup-banner-bg') as HTMLElement | null;
     const video = document.getElementById('startup-login-video') as HTMLVideoElement | null;
     const logo = document.getElementById('startup-game-logo') as HTMLElement | null;
-
-    if (logo) {
-      logo.classList.add('hidden', 'scale-95', 'opacity-0');
-      logo.classList.remove('scale-100', 'opacity-100');
-    }
 
     if (banner) banner.classList.add('hidden');
     if (!video) return;
 
+    if (!showLogo && logo) {
+      logo.classList.add('hidden', 'scale-95', 'opacity-0');
+      logo.classList.remove('scale-100', 'opacity-100');
+    } else if (showLogo && this.logoShownForLogin) {
+      this.showStartupGameLogo();
+    }
+
+    const desiredUrl = this.pickResponsiveVideoUrl();
     video.classList.remove('hidden');
     video.muted = true;
     video.defaultMuted = true;
     video.volume = 0;
-    video.currentTime = 0;
-    video.loop = false;
+    video.loop = true;
 
-    let logoShown = false;
+    if (this.currentVideoUrl !== desiredUrl) {
+      this.currentVideoUrl = desiredUrl;
+      video.src = desiredUrl;
+      video.load();
+    }
 
     video.ontimeupdate = () => {
-      if (logoShown) return;
+      if (!showLogo || this.logoShownForLogin) return;
       const duration = Number.isFinite(video.duration) ? video.duration : 0;
       const remaining = duration > 0 ? duration - video.currentTime : Infinity;
       if (remaining <= 0.8 && video.currentTime > 0.1) {
-        logoShown = true;
+        this.logoShownForLogin = true;
         this.showStartupGameLogo();
       }
     };
 
-    video.onended = () => {
-      if (!logoShown) this.showStartupGameLogo();
-    };
+    if (showLogo && !this.logoShownForLogin) {
+      // Fallback hiện logo sau 3.5s nếu video chưa trigger near-end
+      window.setTimeout(() => {
+        if (!this.logoShownForLogin && this.container && this.activeStep === 2) {
+          this.logoShownForLogin = true;
+          this.showStartupGameLogo();
+        }
+      }, 3500);
+    }
 
-    video.load();
+    if (video.paused) {
+      void video.play().catch(() => {
+        if (showLogo && !this.logoShownForLogin) {
+          this.logoShownForLogin = true;
+          this.showStartupGameLogo();
+        }
+      });
+    }
 
-    void video.play().catch(() => {
-      // Autoplay bị chặn: dùng ảnh fallback và hiện logo hiệu ứng ngay.
-      if (banner) {
-        banner.classList.remove('hidden');
-        banner.style.backgroundImage = `url('${this.loginBannerUrl}')`;
-      }
-      video.classList.add('hidden');
-      this.showStartupGameLogo();
-    });
+    if (!this.resizeVideoHandler) {
+      this.resizeVideoHandler = () => {
+        const v = document.getElementById('startup-login-video') as HTMLVideoElement | null;
+        if (!v || !this.container) return;
+        const nextUrl = this.pickResponsiveVideoUrl();
+        if (nextUrl !== this.currentVideoUrl) {
+          this.currentVideoUrl = nextUrl;
+          v.src = nextUrl;
+          v.load();
+          void v.play().catch(() => {});
+        }
+      };
+      window.addEventListener('resize', this.resizeVideoHandler);
+    }
   }
 
   private showStartupGameLogo(): void {

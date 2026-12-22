@@ -148,6 +148,146 @@ class HybridGameDatabase {
     }
   }
 
+  /**
+   * Đồng bộ tài khoản từ Firebase Auth / Google Sign-In sang MongoDB (+ local backup)
+   */
+  public async upsertExternalUser(input: {
+    id: string;
+    username: string;
+    email?: string;
+    photoURL?: string;
+    authProvider?: 'firebase' | 'google' | 'local';
+    role?: 'player' | 'admin' | 'gm';
+    createdAt?: number;
+  }): Promise<UserAccount> {
+    const now = Date.now();
+    const cleanUser = (input.username || input.email?.split('@')[0] || 'daohuu').trim().toLowerCase();
+    const cleanEmail = input.email?.trim().toLowerCase();
+
+    const existing =
+      (await this.getUserById(input.id)) ||
+      (cleanEmail ? await this.getUserByEmail(cleanEmail) : undefined);
+
+    const syncedUser: UserAccount = {
+      id: input.id,
+      username: existing?.username || cleanUser,
+      email: cleanEmail || existing?.email,
+      photoURL: input.photoURL || existing?.photoURL,
+      authProvider: input.authProvider || existing?.authProvider || 'firebase',
+      passwordHash: existing?.passwordHash || '',
+      role: input.role || existing?.role || 'player',
+      status: existing?.status || 'active',
+      createdAt: existing?.createdAt || input.createdAt || now,
+      lastLoginAt: now,
+      characterId: existing?.characterId
+    };
+
+    if (isConnectedToMongo && accountsCollection) {
+      try {
+        await accountsCollection.updateOne(
+          { id: input.id },
+          { $set: syncedUser },
+          { upsert: true }
+        );
+        console.log(`🔄 [Sync MongoDB] Đã đồng bộ tài khoản [${syncedUser.username}] (${syncedUser.id})`);
+      } catch (err) {
+        console.error('🔴 [Sync MongoDB] Lỗi đồng bộ tài khoản:', err);
+      }
+    }
+
+    this.localData.users[syncedUser.username.toLowerCase()] = syncedUser;
+    this.saveLocal();
+    return syncedUser;
+  }
+
+  /**
+   * Đồng bộ nhân vật từ Firestore sang MongoDB (+ RAM cache + local backup)
+   */
+  public async upsertExternalCharacter(input: Partial<CharacterProgress> & { id?: string; userId: string }): Promise<CharacterProgress> {
+    const charKey = input.id || input.userId;
+    const now = Date.now();
+
+    // Tìm bản ghi cũ để merge (tránh ghi đè mất field khi Firestore chỉ gửi partial update)
+    let existing: CharacterProgress | undefined;
+    if (isConnectedToMongo && playersCollection) {
+      try {
+        const doc = await playersCollection.findOne(input.id ? { id: input.id } : { userId: input.userId });
+        if (doc) existing = doc;
+      } catch {}
+    }
+    if (!existing) {
+      existing =
+        this.localData.characters[charKey] ||
+        Object.values(this.localData.characters).find(c => input.id && c.id === input.id) ||
+        this.localData.characters[input.userId];
+    }
+
+    const merged: CharacterProgress = {
+      id: input.id || existing?.id || charKey,
+      userId: input.userId,
+      accountId: input.accountId || existing?.accountId || input.userId,
+      name: input.name || existing?.name || 'Đạo Hữu',
+      avatar: input.avatar ?? existing?.avatar,
+      modelId: input.modelId ?? existing?.modelId,
+      skinTexture: input.skinTexture ?? existing?.skinTexture,
+      title: input.title ?? existing?.title ?? 'Tân Thủ Đạo Hữu',
+      faction: input.faction ?? existing?.faction ?? 'Vô Cực Kiếm Tôn',
+      spiritualRoot: input.spiritualRoot ?? existing?.spiritualRoot ?? 'Thiên Linh Căn (Thủy • Lôi)',
+      serverId: input.serverId ?? existing?.serverId ?? 's1',
+      hp: input.hp ?? existing?.hp ?? 1380,
+      maxHp: input.maxHp ?? existing?.maxHp ?? 1380,
+      mp: input.mp ?? existing?.mp ?? 1000,
+      maxMp: input.maxMp ?? existing?.maxMp ?? 1000,
+      shield: input.shield ?? existing?.shield ?? 260,
+      maxShield: input.maxShield ?? existing?.maxShield ?? 600,
+      spiritStones: input.spiritStones ?? existing?.spiritStones ?? 500,
+      celestialStones: input.celestialStones ?? existing?.celestialStones ?? 0,
+      realmIndex: input.realmIndex ?? existing?.realmIndex ?? 1,
+      tuViExp: input.tuViExp ?? existing?.tuViExp ?? 0,
+      comprehension: input.comprehension ?? existing?.comprehension ?? 10,
+      ancientGodStars: input.ancientGodStars ?? existing?.ancientGodStars ?? 0,
+      lifespanRemaining: input.lifespanRemaining ?? existing?.lifespanRemaining ?? 100,
+      lifespanMax: input.lifespanMax ?? existing?.lifespanMax ?? 100,
+      questIndex: input.questIndex ?? existing?.questIndex ?? 0,
+      questProgress: input.questProgress ?? existing?.questProgress ?? 0,
+      cultivation: input.cultivation ?? existing?.cultivation,
+      storyProgress: input.storyProgress ?? existing?.storyProgress ?? this.createDefaultStoryProgress(),
+      inventory: input.inventory ?? existing?.inventory ?? [],
+      position: input.position
+        ? {
+            x: input.position.x ?? existing?.position?.x ?? 0,
+            y: input.position.y ?? existing?.position?.y ?? 0,
+            z: input.position.z ?? existing?.position?.z ?? 9.5,
+            yaw: input.position.yaw ?? existing?.position?.yaw ?? Math.PI,
+            isFlying: input.position.isFlying ?? existing?.position?.isFlying ?? false,
+            currentMap: input.position.currentMap ?? existing?.position?.currentMap ?? 'ThienHaTong'
+          }
+        : existing?.position ?? { x: 0, y: 0, z: 9.5, yaw: Math.PI, isFlying: false, currentMap: 'ThienHaTong' },
+      lastSavedAt: now,
+      lastLogin: existing?.lastLogin || new Date(),
+      lastUpdated: new Date()
+    };
+
+    activePlayersMap.set(merged.userId, merged);
+
+    if (isConnectedToMongo && playersCollection) {
+      try {
+        await playersCollection.updateOne(
+          merged.id ? { id: merged.id } : { userId: merged.userId },
+          { $set: merged },
+          { upsert: true }
+        );
+        console.log(`🔄 [Sync MongoDB] Đã đồng bộ nhân vật [${merged.name}] (${merged.id})`);
+      } catch (err) {
+        console.error('🔴 [Sync MongoDB] Lỗi đồng bộ nhân vật:', err);
+      }
+    }
+
+    this.localData.characters[charKey] = merged;
+    this.saveLocal();
+    return merged;
+  }
+
   // =========================================================================
   // XỬ LÝ DỮ LIỆU NHÂN VẬT & CỐT TRUYỆN (CHARACTERS & STORY PROGRESS)
   // =========================================================================
@@ -253,21 +393,35 @@ class HybridGameDatabase {
   public async deleteCharacter(userId: string, characterId?: string): Promise<boolean> {
     if (isConnectedToMongo && playersCollection) {
       try {
-        const filter: any = { $or: [{ userId }, { accountId: userId }] };
-        if (characterId) filter.id = characterId;
+        const filter: any = characterId
+          ? { id: characterId, $or: [{ userId }, { accountId: userId }] }
+          : { $or: [{ userId }, { accountId: userId }] };
         await playersCollection.deleteOne(filter);
       } catch (err) {
         console.error('🔴 [MongoDB] Lỗi xóa nhân vật:', err);
       }
     }
 
-    if (this.localData.characters[userId]) {
+    let deleted = false;
+    if (characterId && this.localData.characters[characterId]) {
+      delete this.localData.characters[characterId];
+      deleted = true;
+    } else if (characterId) {
+      for (const [k, c] of Object.entries(this.localData.characters)) {
+        if (c.id === characterId && (c.userId === userId || c.accountId === userId)) {
+          delete this.localData.characters[k];
+          deleted = true;
+        }
+      }
+    } else if (this.localData.characters[userId]) {
       delete this.localData.characters[userId];
+      deleted = true;
+    }
+    if (deleted) {
       activePlayersMap.delete(userId);
       this.saveLocal();
-      return true;
     }
-    return false;
+    return deleted;
   }
 
   public async createDefaultCharacter(

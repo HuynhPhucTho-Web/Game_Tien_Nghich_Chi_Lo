@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { REALM_CATALOG, INITIAL_TECHNIQUES, RealmDef, TechniqueDef } from '../data/cultivationData.js';
+import { REALM_CATALOG, ANCIENT_GOD_REALMS, INITIAL_TECHNIQUES, RealmDef, TechniqueDef } from '../data/cultivationData.js';
 import { eventBus } from '../core/EventBus.js';
 
 export class CultivationSystem {
@@ -7,6 +7,8 @@ export class CultivationSystem {
   public tuViExp = 250;
   public comprehension = 10;
   public breakthroughReady = false;
+  public meditateBreakthroughProgress = 0;
+  public meditateBreakthroughCompleted = false;
 
   public baseHp = 690;
   public hp = 1380;
@@ -37,29 +39,64 @@ export class CultivationSystem {
   }
 
   public recalculateStats(healFull = false): void {
+    this.realmIndex = Math.max(0, Math.min(REALM_CATALOG.length - 1, this.realmIndex));
     const r = REALM_CATALOG[this.realmIndex];
-    const totalVit = this.vit + this.ancientGodStars * 12;
+    const godDef = ANCIENT_GOD_REALMS[Math.max(0, Math.min(ANCIENT_GOD_REALMS.length - 1, this.ancientGodStars - 1))];
+    const totalVit = this.vit + (godDef?.vitBonus ?? this.ancientGodStars * 12);
     // GDD Formula: MaxHP = BaseHP * RealmMultiplier * (1 + VIT * 0.05)
     const newMaxHp = Math.round(this.baseHp * r.mult * (1 + totalVit * 0.05));
     const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
     this.maxHp = newMaxHp;
     this.hp = healFull ? newMaxHp : Math.min(newMaxHp, Math.max(1, Math.round(newMaxHp * ratio)));
 
-    this.lifespanMax = r.lifespan + this.ancientGodStars * 50;
+    this.lifespanMax = r.lifespan + (godDef?.lifespanBonus ?? this.ancientGodStars * 50);
     this.atk = Math.round(95 * r.mult + this.ancientGodStars * 35);
     this.matk = Math.round(120 * r.mult);
-    this.def = Math.round(30 * r.mult + this.ancientGodStars * 25);
+    this.def = Math.round(30 * r.mult + (godDef?.defBonus ?? this.ancientGodStars * 25));
     this.res = Math.round(28 * r.mult + this.ancientGodStars * 15);
-    this.divineSenseRange = Math.round(75 + this.realmIndex * 22);
+    this.divineSenseRange = Math.round(75 + this.realmIndex * 6);
 
     if (this.realmIndex < REALM_CATALOG.length - 1 && this.tuViExp >= r.expReq) {
       this.tuViExp = r.expReq;
       this.breakthroughReady = true;
     } else {
       this.breakthroughReady = false;
+      this.meditateBreakthroughProgress = 0;
+      this.meditateBreakthroughCompleted = false;
     }
 
     eventBus.emit('cultivation:stats_changed');
+  }
+
+  public getRequiredMeditationSeconds(): number {
+    return this.getCurrentRealm().meditateBreakthroughSec;
+  }
+
+  public getNextRealm(): RealmDef | null {
+    return this.realmIndex < REALM_CATALOG.length - 1 ? REALM_CATALOG[this.realmIndex + 1] : null;
+  }
+
+  /**
+   * Advances breakthrough meditation progress while the player sits in ground meditation
+   * with full Tu Vi (100%). Progress is preserved if interrupted.
+   */
+  public updateMeditationBreakthrough(dt: number, isSittingOnGround: boolean): void {
+    if (!this.breakthroughReady || this.meditateBreakthroughCompleted) return;
+    if (!isSittingOnGround) return;
+
+    const req = Math.max(1, this.getRequiredMeditationSeconds());
+    this.meditateBreakthroughProgress = Math.min(req, this.meditateBreakthroughProgress + dt);
+    if (this.meditateBreakthroughProgress >= req) {
+      this.meditateBreakthroughCompleted = true;
+      const next = this.getNextRealm();
+      eventBus.emit(
+        'ui:banner',
+        next
+          ? `⚡ Tụ Khí Viên Mãn! Nhấn ĐỘT PHÁ CẢNH GIỚI TIẾP THEO (${next.name} • ${next.stage}) [Phím B]!`
+          : '⚡ Tụ Khí Viên Mãn! Sẵn sàng đột phá!'
+      );
+      eventBus.emit('cultivation:breakthrough_unlocked');
+    }
   }
 
   public takeDamage(rawDamage: number): { actualDmg: number; isDead: boolean } {
@@ -84,7 +121,12 @@ export class CultivationSystem {
     if (this.tuViExp >= r.expReq && this.realmIndex < REALM_CATALOG.length - 1) {
       if (!this.breakthroughReady) {
         this.breakthroughReady = true;
-        eventBus.emit('ui:banner', '⚡ Tu Vi Viên Mãn! Nhấn [B] để Độ Kiếp Đột Phá!');
+        this.meditateBreakthroughProgress = 0;
+        this.meditateBreakthroughCompleted = false;
+        eventBus.emit(
+          'ui:banner',
+          `⚡ ${r.energyType} Viên Mãn! Mở Hành Động → Ngồi Thiền (${r.meditateBreakthroughSec}s) để mở khóa đột phá!`
+        );
       }
     }
 
@@ -107,7 +149,14 @@ export class CultivationSystem {
 
     const curRealm = REALM_CATALOG[this.realmIndex];
     if (this.tuViExp < curRealm.expReq) {
-      return { success: false, message: `Chưa đủ Tu Vi (${Math.floor(this.tuViExp)}/${curRealm.expReq})!` };
+      return { success: false, message: `Chưa đủ ${curRealm.energyType} (${Math.floor(this.tuViExp)}/${curRealm.expReq})!` };
+    }
+    if (!this.meditateBreakthroughCompleted) {
+      const rem = Math.max(0, Math.ceil(curRealm.meditateBreakthroughSec - this.meditateBreakthroughProgress));
+      return {
+        success: false,
+        message: `🧘 Cần mở Hành Động → Ngồi Thiền thêm ${rem}s để ngưng tụ đột phá cảnh giới tiếp theo!`,
+      };
     }
     if (this.comprehension < curRealm.compReq) {
       return { success: false, message: `Bình cảnh! Cần ${curRealm.compReq} Ngộ Đạo (Hiện có ${this.comprehension})!` };
@@ -160,6 +209,8 @@ export class CultivationSystem {
     this.realmIndex++;
     this.tuViExp = 0;
     this.breakthroughReady = false;
+    this.meditateBreakthroughProgress = 0;
+    this.meditateBreakthroughCompleted = false;
     this.lifespanRemaining = nextRealm.lifespan;
     this.shield = Math.min(this.maxShield, this.shield + 280);
     this.recalculateStats(true);
@@ -177,14 +228,15 @@ export class CultivationSystem {
   }
 
   public trainAncientGod(): { success: boolean; message: string } {
-    if (this.ancientGodStars >= 5) {
-      return { success: false, message: 'Cổ Thần Chi Thể đã đạt 5 Tinh cực hạn!' };
+    if (this.ancientGodStars >= ANCIENT_GOD_REALMS.length) {
+      return { success: false, message: 'Cổ Thần Chi Thể đã đạt Cửu Tinh Cổ Thần Vương cực hạn!' };
     }
     this.ancientGodStars++;
+    const g = ANCIENT_GOD_REALMS[this.ancientGodStars - 1];
     this.recalculateStats(true);
     return {
       success: true,
-      message: `🔥 Cổ Thần Luyện Thể Đột Phá: Đồ Ti ${this.ancientGodStars} Tinh (+VIT, +MaxHP, +DEF)!`
+      message: `🔥 Cổ Thần Luyện Thể Đột Phá: ${g.name} (+VIT, +DEF, +Thọ Nguyên)!`
     };
   }
 

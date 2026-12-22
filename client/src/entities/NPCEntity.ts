@@ -31,6 +31,7 @@ export class NPCEntity {
         }
       });
       if (walkableMeshes.length > 0) {
+        scene.updateMatrixWorld(true);
         const rc = new THREE.Raycaster(
           new THREE.Vector3(def.x, Math.max(npcY, def.y) + 8.0, def.z),
           new THREE.Vector3(0, -1, 0),

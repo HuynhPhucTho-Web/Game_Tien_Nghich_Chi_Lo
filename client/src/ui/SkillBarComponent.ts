@@ -36,7 +36,8 @@ export class SkillBarComponent {
       e.preventDefault();
       eventBus.emit('player:jump_start');
     };
-    const endJump = () => {
+    const endJump = (e?: Event) => {
+      if (e?.type === 'touchend') e.preventDefault();
       eventBus.emit('player:jump_end');
     };
     [jumpBtn, flyAscendBtn].forEach((btn) => {
@@ -68,7 +69,6 @@ export class SkillBarComponent {
     const wrapJumpGround = document.getElementById('wrap-jump-ground');
     const wrapFlyAscend = document.getElementById('wrap-fly-ascend');
     const wrapFlyDescend = document.getElementById('wrap-fly-descend');
-    const sitHudBtn = document.getElementById('btn-toggle-sit-hud');
     const actionMenuRoot = document.getElementById('hud-action-menu-root');
     const actionMenuPopup = document.getElementById('action-menu-popup');
 
@@ -76,9 +76,8 @@ export class SkillBarComponent {
       // Nút Bay lên & Hạ xuống chỉ hiện khi đang bay
       wrapFlyAscend?.classList.toggle('hidden', !isFlying);
       wrapFlyDescend?.classList.toggle('hidden', !isFlying);
-      // Các nút hành động mặt đất (Nhảy, Ngồi, Menu Hành Động: nhảy/ngồi/nằm) chỉ hiện khi chưa bay
+      // Các nút hành động mặt đất (Nhảy, Menu Hành Động: ngồi thiền/nhảy/bay) chỉ hiện khi chưa bay
       wrapJumpGround?.classList.toggle('hidden', isFlying);
-      sitHudBtn?.classList.toggle('hidden', isFlying);
       actionMenuRoot?.classList.toggle('hidden', isFlying);
       if (isFlying) {
         actionMenuPopup?.classList.add('hidden');

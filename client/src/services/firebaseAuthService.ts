@@ -20,6 +20,24 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from '../firebase/firebaseConfig.js';
 
+export const USERNAME_REGEX = /^[a-z][a-z0-9]{3,19}$/;
+
+export function normalizeUsername(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+export function validateUsername(raw: string): { valid: boolean; normalized: string; error?: string } {
+  const normalized = normalizeUsername(raw);
+  if (!USERNAME_REGEX.test(normalized)) {
+    return {
+      valid: false,
+      normalized,
+      error: 'Tên đăng nhập phải dài 4–20 ký tự, bắt đầu bằng chữ cái, chỉ gồm chữ thường không dấu (a-z) và số (0-9). Ví dụ: nguyen2637'
+    };
+  }
+  return { valid: true, normalized };
+}
+
 export interface UserProfile {
   id: string;
   username: string;
@@ -83,21 +101,37 @@ export class FirebaseAuthService {
     password: string
   ): Promise<{ success: boolean; user?: UserProfile; error?: string }> {
     try {
-      const email = emailInput.trim() ? emailInput.trim().toLowerCase() : this.resolveEmail(username);
+      const check = validateUsername(username);
+      if (!check.valid) {
+        return { success: false, error: check.error };
+      }
+      const normalizedUsername = check.normalized;
+      const email = emailInput.trim() ? emailInput.trim().toLowerCase() : this.resolveEmail(normalizedUsername);
+
+      // 0. Kiểm tra trùng tên đăng nhập trên Firestore
+      try {
+        const q = query(collection(db, 'users'), where('username', '==', normalizedUsername));
+        const snap = await getDocs(q);
+        if (!snap.empty) {
+          return { success: false, error: `Tên đăng nhập [${normalizedUsername}] đã có người sử dụng!` };
+        }
+      } catch {
+        // Bỏ qua nếu offline hoặc rules chưa cho phép đọc trước khi auth
+      }
       
       // 1. Tạo tài khoản trên Firebase Authentication
       const cred = await createUserWithEmailAndPassword(auth, email, password);
       const user = cred.user;
 
-      // 2. Cập nhật display name
-      await updateProfile(user, { displayName: username });
+      // 2. Cập nhật display name (đồng nhất chữ thường không dấu)
+      await updateProfile(user, { displayName: normalizedUsername });
 
       // 3. Tạo hồ sơ người chơi trong Firestore
       const userProfile: UserProfile = {
         id: user.uid,
-        username: username,
+        username: normalizedUsername,
         email: email,
-        role: username.toLowerCase() === 'admin' ? 'admin' : 'player',
+        role: normalizedUsername === 'admin' ? 'admin' : 'player',
         createdAt: Date.now()
       };
 
@@ -110,6 +144,7 @@ export class FirebaseAuthService {
       this.currentUser = userProfile;
       localStorage.setItem('tien_canh_user', JSON.stringify(userProfile));
       localStorage.setItem('tien_canh_token', await user.getIdToken());
+      void this.syncUserToServer(userProfile, 'firebase');
 
       return { success: true, user: userProfile };
     } catch (err: any) {
@@ -137,8 +172,9 @@ export class FirebaseAuthService {
 
       // Nếu người dùng nhập username, kiểm tra xem có email thật trong Firestore không
       if (!identifier.includes('@')) {
+        const normalizedId = normalizeUsername(identifier);
         try {
-          const q = query(collection(db, 'users'), where('username', '==', identifier.trim()));
+          const q = query(collection(db, 'users'), where('username', '==', normalizedId));
           const snap = await getDocs(q);
           if (!snap.empty) {
             const data = snap.docs[0].data();
@@ -204,6 +240,29 @@ export class FirebaseAuthService {
   }
 
   /**
+   * Đồng bộ tài khoản Firebase sang Backend/MongoDB (không chặn luồng đăng nhập nếu server tạm offline)
+   */
+  private async syncUserToServer(profile: UserProfile, authProvider: 'firebase' | 'google' = 'firebase'): Promise<void> {
+    try {
+      await fetch('/api/sync/user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: profile.id,
+          username: profile.username,
+          email: profile.email,
+          photoURL: profile.photoURL,
+          authProvider,
+          role: profile.role,
+          createdAt: profile.createdAt
+        })
+      });
+    } catch {
+      // Bỏ qua nếu server tạm chưa bật
+    }
+  }
+
+  /**
    * Đồng bộ thông tin người dùng từ Firestore hoặc tạo profile mới
    */
   private async syncUserProfile(user: User, fallbackUsername?: string): Promise<UserProfile> {
@@ -237,6 +296,9 @@ export class FirebaseAuthService {
       const token = await user.getIdToken();
       localStorage.setItem('tien_canh_token', token);
     } catch {}
+
+    const isGoogle = user.providerData?.some(p => p.providerId === 'google.com');
+    void this.syncUserToServer(profile, isGoogle ? 'google' : 'firebase');
 
     return profile;
   }

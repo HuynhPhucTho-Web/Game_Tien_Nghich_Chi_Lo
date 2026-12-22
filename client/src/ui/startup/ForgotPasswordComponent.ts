@@ -21,14 +21,14 @@ export class ForgotPasswordComponent {
           <p class="text-xs text-white/60">Nhập email hoặc tài khoản để gửi hướng dẫn đặt lại mật khẩu:</p>
         </div>
 
-        <!-- Input: Tài Khoản / Email (Style Viên Thuốc Capsule) -->
-        <div class="relative flex items-center h-12 px-4 rounded-full bg-[#0c1427]/90 border border-blue-400/40 shadow-[0_0_15px_rgba(59,130,246,0.22)] backdrop-blur-md transition focus-within:border-amber-400">
-          <svg class="w-5 h-5 text-blue-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <!-- Input: Tài Khoản / Email (White Glass Capsule) -->
+        <div class="relative flex items-center h-12 px-4 rounded-full bg-white/15 border border-white/35 shadow-[0_8px_24px_rgba(255,255,255,0.08)] backdrop-blur-xl transition focus-within:bg-white/25 focus-within:border-white/80">
+          <svg class="w-5 h-5 text-white/85 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
           </svg>
-          <span class="text-white/20 mx-3 select-none">|</span>
+          <span class="text-white/35 mx-3 select-none">|</span>
           <input id="forgot-username" type="text" placeholder="Nhập tài khoản hoặc email..."
-                 class="w-full bg-transparent text-white text-sm focus:outline-none placeholder-white/40" />
+                 class="w-full bg-transparent text-white text-sm focus:outline-none placeholder-white/65" />
         </div>
 
         <!-- Submit Button -->

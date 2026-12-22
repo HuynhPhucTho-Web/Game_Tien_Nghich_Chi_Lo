@@ -477,16 +477,28 @@ export class GameEngine {
     eventBus.on('player:breakthrough', () => this.saveCurrentProgress(true));
   }
 
+  private basicAttackQueued = false;
+
+  private executeBasicAttack(): void {
+    if (!this.player.playAttack()) return;
+    this.player.lastSlashTime = this.elapsedTime;
+    this.combatSystem.castBasicAttack(this.player.pos, this.player.yaw, this.monsters);
+    this.networkClient.sendSkillCast(0, this.player.pos, this.player.yaw);
+  }
+
   private bindEvents(): void {
     eventBus.on('player:cast_attack', () => {
       if (this.player.isSitting || this.player.isTransitioningSit) {
         this.uiManager.showBanner('🍵 Đang tọa đàm thưởng trà! Hãy nhấn [X] hoặc di chuyển để đứng dậy.');
         return;
       }
-      this.player.playAttack();
-      this.player.lastSlashTime = this.elapsedTime;
-      this.combatSystem.castBasicAttack(this.player.pos, this.player.yaw, this.monsters);
-      this.networkClient.sendSkillCast(0, this.player.pos, this.player.yaw);
+      if (this.player.isActionBusy()) {
+        // Vẫn cho bấm nút liên tục nhưng chỉ xếp hàng 1 đòn chờ chiêu hiện tại kết thúc
+        this.basicAttackQueued = true;
+        return;
+      }
+      this.basicAttackQueued = false;
+      this.executeBasicAttack();
     });
 
     eventBus.on('player:cast_skill', (slot: number) => {
@@ -577,9 +589,8 @@ export class GameEngine {
 
     eventBus.on('player:jump_start', () => {
       this.isJumping = true;
-      if (!this.player.isFlying && this.player.isGrounded) {
-        this.player.vel.y = 8.2;
-        this.player.isGrounded = false;
+      if (!this.player.isFlying && this.player.isGrounded && !this.player.isSitting && !this.player.isTransitioningSit) {
+        this.player.triggerGroundJump();
         eventBus.emit('sound:play_sfx', 'jump_light');
       }
     });
@@ -1461,7 +1472,19 @@ export class GameEngine {
       });
     }
 
+    // Thực thi đòn đánh thường đã xếp hàng ngay khi chiêu thức / đòn trước kết thúc
+    if (this.basicAttackQueued && !this.player.isActionBusy()) {
+      this.basicAttackQueued = false;
+      if (!this.player.isSitting && !this.player.isFlying && this.player.takeOffTimer <= 0) {
+        this.executeBasicAttack();
+      }
+    }
+
     // Hiệu quả Tọa Đàm Uống Trà / Tĩnh Tọa: Tốc độ hồi phục Linh Lực & Khí Huyết tăng gấp bội + ngộ đạo
+    const isSittingOnGround = this.player.isSitting && !this.player.currentSeat;
+    this.cultivationSystem.updateMeditationBreakthrough(dt, isSittingOnGround);
+    this.uiManager.hud.updateMeditationBreakthroughBar(isSittingOnGround);
+
     if (this.player.isSitting) {
       this.cultivationSystem.mp = Math.min(this.cultivationSystem.maxMp, this.cultivationSystem.mp + 32 * dt);
       this.cultivationSystem.hp = Math.min(this.cultivationSystem.maxHp, this.cultivationSystem.hp + 22 * dt);

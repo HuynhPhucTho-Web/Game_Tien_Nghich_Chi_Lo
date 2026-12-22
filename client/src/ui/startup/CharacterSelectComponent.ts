@@ -109,7 +109,7 @@ export class CharacterSelectComponent {
         <div id="mode-create-view" class="hidden flex-1 min-h-0 flex flex-col gap-3 overflow-y-auto pr-0.5">
           <!-- Tab Switcher + Back to List -->
           <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div class="inline-flex p-1 rounded-xl bg-slate-900/90 border border-amber-400/30">
+            <div class="inline-flex p-1 rounded-xl bg-white/15 border border-white/35 backdrop-blur-xl">
               <button id="btn-create-tab-appearance" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition cursor-pointer">
                 1. Ngoại Hình 3D &amp; Đạo Bào
               </button>
@@ -160,16 +160,16 @@ export class CharacterSelectComponent {
           </div>
 
           <!-- TAB 2: ĐẠO HIỆU, HỆ PHÁI, LINH CĂN & AVATAR -->
-          <div id="create-pane-profile" class="hidden bg-black/60 border border-amber-400/30 rounded-xl p-4 space-y-3">
+          <div id="create-pane-profile" class="hidden bg-white/12 border border-white/30 backdrop-blur-xl rounded-xl p-4 space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-semibold text-amber-300 mb-1">Đạo Hiệu Nhân Vật (Tôn Danh)</label>
+                <label class="block text-xs font-semibold text-amber-200 mb-1">Đạo Hiệu Nhân Vật (Tôn Danh)</label>
                 <input id="input-new-char-name" type="text" maxlength="16" placeholder="Nhập tên đạo hiệu..." value="Vương Lâm"
-                       class="w-full px-3 py-2 bg-slate-900 border border-amber-400/50 rounded-lg text-white text-sm focus:outline-none focus:border-amber-300 shadow-inner" />
+                       class="w-full px-3 py-2 bg-white/15 border border-white/40 backdrop-blur-xl rounded-lg text-white placeholder-white/65 text-sm focus:outline-none focus:bg-white/25 focus:border-white/80" />
               </div>
               <div>
-                <label class="block text-xs font-semibold text-amber-300 mb-1">Thiên Phú Linh Căn</label>
-                <select id="select-char-root" class="w-full px-3 py-2 bg-slate-900 border border-amber-400/40 rounded-lg text-amber-100 text-xs focus:outline-none">
+                <label class="block text-xs font-semibold text-amber-200 mb-1">Thiên Phú Linh Căn</label>
+                <select id="select-char-root" class="w-full px-3 py-2 bg-white/15 border border-white/40 backdrop-blur-xl rounded-lg text-white text-xs focus:outline-none focus:bg-white/25 focus:border-white/80 [&>option]:bg-slate-900 [&>option]:text-white">
                   <option value="Thiên Linh Căn (Thủy • Lôi)">Thiên Linh Căn (Thủy • Lôi) - Tu vi +20%</option>
                   <option value="Cực Phẩm Hỏa Linh Căn">Cực Phẩm Hỏa Căn - Sát thương Hỏa Diễm</option>
                   <option value="Phong Lôi Dị Linh Căn">Phong Lôi Linh Căn - Tốc độ &amp; né tránh</option>
@@ -243,10 +243,10 @@ export class CharacterSelectComponent {
 
       <!-- Custom Popup: Đổi Tên Đạo Hiệu -->
       <div id="char-rename-popup" class="hidden fixed inset-0 z-[120] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-        <div class="w-full max-w-sm rounded-2xl bg-slate-950/95 border border-amber-400/70 p-4 sm:p-5 shadow-2xl">
-          <h3 class="font-xianxia text-base font-bold text-amber-300 mb-2">✏️ Đổi Đạo Hiệu Nhân Vật</h3>
-          <p class="text-xs text-slate-300 mb-3">Nhập tôn danh mới cho đạo thân đang chọn (tối đa 18 ký tự):</p>
-          <input id="input-rename-popup" type="text" maxlength="18" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-amber-400/50 text-white text-sm focus:outline-none focus:border-amber-300 mb-4" />
+        <div class="w-full max-w-sm rounded-2xl bg-white/15 border border-white/40 backdrop-blur-2xl p-4 sm:p-5 shadow-2xl">
+          <h3 class="font-xianxia text-base font-bold text-amber-200 mb-2">✏️ Đổi Đạo Hiệu Nhân Vật</h3>
+          <p class="text-xs text-white/80 mb-3">Nhập tôn danh mới cho đạo thân đang chọn (tối đa 18 ký tự):</p>
+          <input id="input-rename-popup" type="text" maxlength="18" class="w-full px-3 py-2 rounded-lg bg-white/20 border border-white/45 backdrop-blur-xl text-white placeholder-white/65 text-sm focus:outline-none focus:bg-white/30 focus:border-white/85 mb-4" />
           <div class="flex items-center justify-end gap-2">
             <button id="btn-rename-cancel" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 cursor-pointer">Hủy</button>
             <button id="btn-rename-confirm" type="button" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-bold text-xs cursor-pointer">Xác Nhận</button>
@@ -256,7 +256,7 @@ export class CharacterSelectComponent {
 
       <!-- Custom Popup: Xóa Nhân Vật -->
       <div id="char-delete-popup" class="hidden fixed inset-0 z-[120] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-        <div class="w-full max-w-sm rounded-2xl bg-slate-950/95 border border-red-500/70 p-4 sm:p-5 shadow-2xl">
+        <div class="w-full max-w-sm rounded-2xl bg-white/15 border border-red-300/50 backdrop-blur-2xl p-4 sm:p-5 shadow-2xl">
           <h3 class="font-xianxia text-base font-bold text-red-400 mb-2">🗑️ Xác Nhận Xóa Đạo Thân</h3>
           <p id="text-delete-popup" class="text-xs text-slate-200 mb-4 leading-relaxed"></p>
           <div class="flex items-center justify-end gap-2">
@@ -268,8 +268,8 @@ export class CharacterSelectComponent {
 
       <!-- Custom Popup: Thông Báo -->
       <div id="char-notice-popup" class="hidden fixed inset-0 z-[120] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-        <div class="w-full max-w-sm rounded-2xl bg-slate-950/95 border border-amber-400/70 p-4 sm:p-5 shadow-2xl">
-          <h3 class="font-xianxia text-base font-bold text-amber-300 mb-2">✦ Thông Báo</h3>
+        <div class="w-full max-w-sm rounded-2xl bg-white/15 border border-white/40 backdrop-blur-2xl p-4 sm:p-5 shadow-2xl">
+          <h3 class="font-xianxia text-base font-bold text-amber-200 mb-2">✦ Thông Báo</h3>
           <p id="text-notice-popup" class="text-xs text-slate-200 mb-4 leading-relaxed"></p>
           <div class="flex justify-end">
             <button id="btn-notice-ok" type="button" class="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer">Đã Hiểu</button>

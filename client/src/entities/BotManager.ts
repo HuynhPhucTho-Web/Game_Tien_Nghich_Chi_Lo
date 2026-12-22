@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadGltfCached, safeLoadGltfCached } from '../resources/SharedGltfCache.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { ProceduralTextures } from '../gfx/ProceduralTextures.js';
 import { AssetTextureLibrary } from '../gfx/AssetTextureLibrary.js';
@@ -148,9 +148,8 @@ export class BotManager {
     const basePath = '/models/figure/nam_pham_nhan/';
     const actionPath = basePath + 'skeletal_structure_action/';
     const skillPath = basePath + 'skill/';
-    const loader = new GLTFLoader();
     const texLoader = new THREE.TextureLoader();
-    const safeLoad = (url: string) => loader.loadAsync(url).catch(() => null);
+    const safeLoad = (url: string) => safeLoadGltfCached(url);
     const safeTex = async (url: string): Promise<THREE.Texture | null> => {
       try {
         const tex = await texLoader.loadAsync(url);
@@ -201,7 +200,7 @@ export class BotManager {
           tex05,
           tex06,
         ] = await Promise.all([
-          loader.loadAsync(basePath + 't_pose/T-pose1.glb'),
+          loadGltfCached(basePath + 't_pose/T-pose1.glb'),
           safeLoad(actionPath + 'Idel.glb'),
           safeLoad(actionPath + 'Ninja_Idle.glb'),
           safeLoad(actionPath + 'Walking.glb'),
@@ -281,6 +280,10 @@ export class BotManager {
     })();
   }
 
+  private skinMaterialCache = new Map<string, Map<THREE.Material, THREE.Material>>();
+  private sharedSwordGeo: THREE.BoxGeometry | null = null;
+  private sharedSwordMat: THREE.MeshStandardMaterial | null = null;
+
   private applySkinToModel(model: THREE.Object3D, skinKey: string): void {
     if (!this.sharedAssets) return;
     const skinTex =
@@ -289,21 +292,38 @@ export class BotManager {
       this.sharedAssets.skinTextures.texture2;
     if (!skinTex) return;
 
+    const resolvedKey = this.sharedAssets.skinTextures[skinKey]
+      ? skinKey
+      : this.sharedAssets.skinTextures.texture1
+        ? 'texture1'
+        : 'texture2';
+    let matMap = this.skinMaterialCache.get(resolvedKey);
+    if (!matMap) {
+      matMap = new Map();
+      this.skinMaterialCache.set(resolvedKey, matMap);
+    }
+
+    const getSharedMat = (orig: THREE.Material): THREE.Material => {
+      let cached = matMap!.get(orig);
+      if (!cached) {
+        cached = orig.clone();
+        const anyMat = cached as any;
+        anyMat.map = skinTex;
+        anyMat.side = THREE.FrontSide;
+        anyMat.needsUpdate = true;
+        matMap!.set(orig, cached);
+      }
+      return cached;
+    };
+
     model.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
-        const m = (child as THREE.Mesh).material;
+        const mesh = child as THREE.Mesh;
+        const m = mesh.material;
         if (Array.isArray(m)) {
-          m.forEach((mat: any) => {
-            if (mat) {
-              mat.map = skinTex;
-              mat.side = THREE.FrontSide;
-              mat.needsUpdate = true;
-            }
-          });
+          mesh.material = m.map((mat) => (mat ? getSharedMat(mat) : mat));
         } else if (m) {
-          (m as any).map = skinTex;
-          (m as any).side = THREE.FrontSide;
-          (m as any).needsUpdate = true;
+          mesh.material = getSharedMat(m);
         }
       }
     });
@@ -325,27 +345,24 @@ export class BotManager {
       if ((child as THREE.Mesh).isMesh) {
         child.castShadow = false;
         child.receiveShadow = false;
-        const m = (child as THREE.Mesh).material;
-        if (Array.isArray(m)) {
-          (child as THREE.Mesh).material = m.map((mat: any) => mat.clone());
-        } else if (m) {
-          (child as THREE.Mesh).material = (m as any).clone();
-        }
       }
     });
     this.applySkinToModel(model, skinKey);
     group.add(model);
 
-    const sword = new THREE.Mesh(
-      new THREE.BoxGeometry(0.32, 0.05, 2.3),
-      new THREE.MeshStandardMaterial({
+    if (!this.sharedSwordGeo) {
+      this.sharedSwordGeo = new THREE.BoxGeometry(0.32, 0.05, 2.3);
+    }
+    if (!this.sharedSwordMat) {
+      this.sharedSwordMat = new THREE.MeshStandardMaterial({
         color: 0x7dd3fc,
         emissive: 0x0c5980,
         emissiveIntensity: 0.55,
         metalness: 0.8,
         roughness: 0.3,
-      })
-    );
+      });
+    }
+    const sword = new THREE.Mesh(this.sharedSwordGeo, this.sharedSwordMat);
     sword.position.set(0, -0.05, 0);
     sword.visible = false;
     group.add(sword);

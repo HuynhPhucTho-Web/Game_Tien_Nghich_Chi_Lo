@@ -15,7 +15,11 @@ export class HUDComponent {
   private tuViFillEl: HTMLElement;
   private tuViTextEl: HTMLElement;
   private realmBadgeEl: HTMLElement;
-  private breakthroughBtn: HTMLElement;
+  private medBtPanelEl: HTMLElement | null;
+  private medBtLabelEl: HTMLElement | null;
+  private medBtFillEl: HTMLElement | null;
+  private medBtTextEl: HTMLElement | null;
+  private medBtGoBtn: HTMLElement | null;
 
   constructor(private cultivation: CultivationSystem) {
     this.playerNameEl = document.getElementById('hud-player-name')!;
@@ -29,7 +33,11 @@ export class HUDComponent {
     this.tuViFillEl = document.getElementById('tuvi-bar-fill')!;
     this.tuViTextEl = document.getElementById('tuvi-bar-text')!;
     this.realmBadgeEl = document.getElementById('hud-realm-badge')!;
-    this.breakthroughBtn = document.getElementById('btn-breakthrough-hud')!;
+    this.medBtPanelEl = document.getElementById('meditation-breakthrough-panel');
+    this.medBtLabelEl = document.getElementById('meditation-bt-label');
+    this.medBtFillEl = document.getElementById('meditation-bt-bar-fill');
+    this.medBtTextEl = document.getElementById('meditation-bt-bar-text');
+    this.medBtGoBtn = document.getElementById('btn-meditation-breakthrough-go');
 
     // Khôi phục tên đạo hiệu & avatar đã lưu
     const savedName = localStorage.getItem('player_name');
@@ -70,15 +78,11 @@ export class HUDComponent {
       eventBus.emit('ui:toggle_inventory');
     });
 
-    document.getElementById('btn-toggle-sit-hud')?.addEventListener('click', () => {
-      eventBus.emit('player:toggle_sit');
-    });
-
     document.getElementById('btn-scenic-stream')?.addEventListener('click', () => {
       eventBus.emit('player:toggle_scenic_stream');
     });
 
-    this.breakthroughBtn?.addEventListener('click', () => {
+    this.medBtGoBtn?.addEventListener('click', () => {
       eventBus.emit('player:breakthrough');
     });
 
@@ -189,13 +193,9 @@ export class HUDComponent {
     const tuViStr = `${Math.floor(this.cultivation.tuViExp)}/${curRealm.expReq}`;
     const realmStr = `${curRealm.name} • ${curRealm.stage}`;
 
-    // Cập nhật Cấp độ hiển thị theo Cảnh giới (không hardcode Lv.99)
+    // Cập nhật Cấp độ hiển thị theo Cảnh giới (1..87 -> Lv.1..Lv.100)
     if (this.levelEl) {
-      const rIdx = this.cultivation.realmIndex;
-      let level = 1;
-      if (rIdx === 0) level = 3;
-      else if (rIdx === 1) level = 15;
-      else level = Math.min(100, 15 + (rIdx - 1) * 12);
+      const level = Math.min(100, Math.max(1, Math.round(1 + this.cultivation.realmIndex * (99 / 86))));
       const levelStr = `Lv.${level}`;
       if (this.levelEl.textContent !== levelStr) this.levelEl.textContent = levelStr;
     }
@@ -207,17 +207,45 @@ export class HUDComponent {
     if (this.mpTextEl && this.mpTextEl.textContent !== mpStr) this.mpTextEl.textContent = mpStr;
 
     if (this.tuViFillEl && this.tuViFillEl.style.width !== tuViPct) this.tuViFillEl.style.width = tuViPct;
-    if (this.tuViTextEl && this.tuViTextEl.textContent !== tuViStr) this.tuViTextEl.textContent = tuViStr;
+    if (this.tuViTextEl && this.tuViTextEl.textContent !== tuViStr) {
+      this.tuViTextEl.textContent = tuViStr;
+      this.tuViTextEl.title = `${curRealm.energyType} (${curRealm.step})`;
+    }
 
     if (this.realmBadgeEl && this.realmBadgeEl.textContent !== realmStr) this.realmBadgeEl.textContent = realmStr;
+  }
 
-    if (this.breakthroughBtn) {
-      const isReady = this.cultivation.breakthroughReady;
-      const isHidden = this.breakthroughBtn.classList.contains('hidden');
-      if (isReady && isHidden) {
-        this.breakthroughBtn.classList.remove('hidden');
-      } else if (!isReady && !isHidden) {
-        this.breakthroughBtn.classList.add('hidden');
+  public updateMeditationBreakthroughBar(isSittingOnGround: boolean): void {
+    if (!this.medBtPanelEl) return;
+    const ready = this.cultivation.breakthroughReady;
+    const unlocked = this.cultivation.meditateBreakthroughCompleted;
+    const show = ready && (isSittingOnGround || unlocked);
+    this.medBtPanelEl.classList.toggle('hidden', !show);
+    if (!show) return;
+
+    const cur = this.cultivation.getCurrentRealm();
+    const next = this.cultivation.getNextRealm();
+    const req = Math.max(1, cur.meditateBreakthroughSec);
+    const prog = Math.min(req, this.cultivation.meditateBreakthroughProgress);
+    const pct = Math.min(100, Math.round((prog / req) * 100));
+
+    if (this.medBtLabelEl) {
+      this.medBtLabelEl.textContent = unlocked
+        ? `⚡ Đã sẵn sàng đột phá → ${next ? `${next.name} (${next.stage})` : 'Cảnh giới mới'}`
+        : `🧘 Ngồi Thiền Đột Phá (${cur.energyType}) → ${next ? `${next.name}` : 'Kế tiếp'}`;
+    }
+    if (this.medBtFillEl) {
+      const w = `${pct}%`;
+      if (this.medBtFillEl.style.width !== w) this.medBtFillEl.style.width = w;
+    }
+    if (this.medBtTextEl) {
+      const t = unlocked ? '100% — Hoàn tất tĩnh tọa' : `${prog.toFixed(1)}s / ${req.toFixed(0)}s (${pct}%)`;
+      if (this.medBtTextEl.textContent !== t) this.medBtTextEl.textContent = t;
+    }
+    if (this.medBtGoBtn) {
+      this.medBtGoBtn.classList.toggle('hidden', !unlocked);
+      if (unlocked && next) {
+        this.medBtGoBtn.textContent = `⚡ ĐỘT PHÁ CẢNH GIỚI TIẾP THEO: ${next.name.toUpperCase()} [B]`;
       }
     }
   }

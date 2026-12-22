@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadGltfCached } from '../../resources/SharedGltfCache.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { getCharacterModel, PLAYER_SKIN_TEXTURES } from '../../data/characterCatalog.js';
 
 /**
@@ -11,7 +12,6 @@ export class CharacterPreview3D {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly scene = new THREE.Scene();
   private readonly camera: THREE.PerspectiveCamera;
-  private readonly loader = new GLTFLoader();
   private readonly textureLoader = new THREE.TextureLoader();
 
   private currentModelGroup: THREE.Object3D | null = null;
@@ -174,11 +174,21 @@ export class CharacterPreview3D {
 
     try {
       const [tPoseGltf, idleGltf] = await Promise.all([
-        this.loader.loadAsync(`${basePath}t_pose/T-pose1.glb`),
-        this.loader.loadAsync(`${basePath}skeletal_structure_action/Idel.glb`),
+        loadGltfCached(`${basePath}t_pose/T-pose1.glb`),
+        loadGltfCached(`${basePath}skeletal_structure_action/Idel.glb`),
       ]);
 
-      const model = tPoseGltf.scene;
+      const model = cloneSkinned(tPoseGltf.scene);
+      model.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const mesh = child as THREE.Mesh;
+          if (Array.isArray(mesh.material)) {
+            mesh.material = mesh.material.map((m) => m.clone());
+          } else if (mesh.material) {
+            mesh.material = mesh.material.clone();
+          }
+        }
+      });
       // Scale to a clean ~1.65m height and keep feet grounded at y = 0
       model.scale.setScalar(1.36);
       model.position.set(0, 0.02, 0);

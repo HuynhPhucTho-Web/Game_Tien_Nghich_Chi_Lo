@@ -68,7 +68,23 @@ export class FirebaseCharacterService {
   }
 
   /**
-   * Lấy danh sách nhân vật của người chơi từ Firestore
+   * Đồng bộ nhân vật & tiến trình sang Backend/MongoDB (không chặn UI nếu server tạm offline)
+   */
+  private async syncCharacterToServer(payload: Partial<CharacterDef> & { id?: string; userId?: string }): Promise<void> {
+    if (!payload.userId) return;
+    try {
+      await fetch('/api/sync/character', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ character: payload })
+      });
+    } catch {
+      // Bỏ qua nếu server tạm offline
+    }
+  }
+
+  /**
+   * Lấy danh sách nhân vật của người chơi từ Firestore (fallback MongoDB/Server -> LocalStorage)
    */
   public async getCharacters(userId: string): Promise<CharacterDef[]> {
     if (!userId) return [];
@@ -80,29 +96,36 @@ export class FirebaseCharacterService {
         list.push({ id: docSnap.id, ...(docSnap.data() as CharacterDef) });
       });
 
-      // Nếu chưa có nhân vật nào trên Firestore, kiểm tra LocalStorage cache
-      if (list.length === 0) {
-        const localCached = localStorage.getItem(`chars_${userId}`);
-        if (localCached) {
-          try {
-            return JSON.parse(localCached);
-          } catch {}
-        }
-      } else {
+      if (list.length > 0) {
         localStorage.setItem(`chars_${userId}`, JSON.stringify(list));
+        // Đảm bảo dữ liệu nhân vật trên Firestore cũng được mirror sang MongoDB
+        list.forEach(c => void this.syncCharacterToServer(c));
+        return list;
       }
-
-      return list;
     } catch (err) {
-      console.warn('⚠️ [Firestore] Không thể tải nhân vật từ Cloud, dùng bộ nhớ máy khách:', err);
-      const localCached = localStorage.getItem(`chars_${userId}`);
-      if (localCached) {
-        try {
-          return JSON.parse(localCached);
-        } catch {}
-      }
-      return [];
+      console.warn('⚠️ [Firestore] Không thể tải nhân vật từ Cloud, thử tải từ MongoDB/Server:', err);
     }
+
+    // Fallback 1: Tải từ MongoDB / Server DB nếu Firestore trống hoặc offline
+    try {
+      const res = await fetch(`/api/character/list/${encodeURIComponent(userId)}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.success && Array.isArray(data.characters) && data.characters.length > 0) {
+          localStorage.setItem(`chars_${userId}`, JSON.stringify(data.characters));
+          return data.characters;
+        }
+      }
+    } catch {}
+
+    // Fallback 2: LocalStorage cache
+    const localCached = localStorage.getItem(`chars_${userId}`);
+    if (localCached) {
+      try {
+        return JSON.parse(localCached);
+      } catch {}
+    }
+    return [];
   }
 
   /**
@@ -157,6 +180,9 @@ export class FirebaseCharacterService {
       const chars = await this.getCharacters(data.userId);
       chars.push(newChar);
       localStorage.setItem(`chars_${data.userId}`, JSON.stringify(chars));
+
+      // Đồng bộ sang MongoDB / Server DB
+      void this.syncCharacterToServer(newChar);
 
       return { success: true, character: newChar };
     } catch (err: any) {
@@ -229,14 +255,29 @@ export class FirebaseCharacterService {
         console.warn('⚠️ [Firebase] Lưu tiến trình nhân vật (đã lưu cache nội bộ):', e?.message || e);
       }
     }
+
+    // Đồng bộ tức thời sang Backend / MongoDB
+    const resolvedUserId = updates.userId || auth.currentUser?.uid;
+    if (resolvedUserId) {
+      void this.syncCharacterToServer({ id: characterId, userId: resolvedUserId, ...updates });
+    }
   }
 
   /**
-   * Xóa nhân vật
+   * Xóa nhân vật (đồng bộ cả Firestore và MongoDB)
    */
   public async deleteCharacter(characterId: string, userId: string): Promise<boolean> {
     try {
       await deleteDoc(doc(db, 'characters', characterId));
+    } catch {}
+    try {
+      await fetch('/api/character/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, characterId })
+      });
+    } catch {}
+    try {
       const chars = await this.getCharacters(userId);
       const filtered = chars.filter(c => c.id !== characterId);
       localStorage.setItem(`chars_${userId}`, JSON.stringify(filtered));

@@ -17,6 +17,12 @@ export class ChatComponent {
   private chatBodyWrap: HTMLElement;
   private currentChannel = 'all';
   private messages: ChatMessage[] = [];
+  private sentTimestamps: number[] = [];
+  private readonly MAX_MESSAGES = 60;
+  private readonly MAX_MSG_LENGTH = 160;
+  private readonly SPAM_MAX_BURST = 3;
+  private readonly SPAM_WINDOW_MS = 10_000;
+  private lastSpamNoticeAt = 0;
   public activeBubbleText = '';
   public activeBubbleUntil = 0;
 
@@ -25,6 +31,13 @@ export class ChatComponent {
     this.chatForm = document.getElementById('chat-form') as HTMLFormElement;
     this.chatInput = document.getElementById('chat-input') as HTMLInputElement;
     this.chatBodyWrap = document.getElementById('chat-body-wrap')!;
+
+    if (this.chatInput) {
+      this.chatInput.maxLength = this.MAX_MSG_LENGTH;
+    }
+    if (this.messagesBox) {
+      this.messagesBox.classList.add('overflow-x-hidden', 'overflow-y-auto');
+    }
 
     this.initDefaultMessages();
     this.bindEvents();
@@ -91,6 +104,21 @@ export class ChatComponent {
       e.preventDefault();
       let val = this.chatInput.value.trim();
       if (!val) return;
+      if (val.length > this.MAX_MSG_LENGTH) {
+        val = val.slice(0, this.MAX_MSG_LENGTH);
+      }
+
+      // Chống spam: tối đa 3 tin liên tiếp trong 10 giây
+      const now = Date.now();
+      this.sentTimestamps = this.sentTimestamps.filter((t) => now - t < this.SPAM_WINDOW_MS);
+      if (this.sentTimestamps.length >= this.SPAM_MAX_BURST) {
+        const waitSec = Math.max(1, Math.ceil((this.SPAM_WINDOW_MS - (now - this.sentTimestamps[0])) / 1000));
+        if (now - this.lastSpamNoticeAt > 1500) {
+          this.lastSpamNoticeAt = now;
+          this.appendMessage('Hệ Thống', `Gửi quá nhanh! Vui lòng chờ ${waitSec}s trước khi gửi tin tiếp theo.`, true);
+        }
+        return;
+      }
 
       // Tự động thêm tiền tố nếu đang ở tab Bang hội hoặc Đội
       if (this.currentChannel === 'guild' && !val.startsWith('[Bang Hội]')) {
@@ -99,6 +127,7 @@ export class ChatComponent {
         val = `[Đội] ${val}`;
       }
 
+      this.sentTimestamps.push(now);
       eventBus.emit('chat:send', val);
       this.activeBubbleText = val;
       this.activeBubbleUntil = performance.now() + 5500;
@@ -132,19 +161,22 @@ export class ChatComponent {
       return;
     }
 
+    // Cắt độ dài tối đa để tránh tràn dữ liệu / vỡ giao diện
+    const safeText = text.length > this.MAX_MSG_LENGTH + 20 ? `${text.slice(0, this.MAX_MSG_LENGTH + 20)}...` : text;
+
     // 3. Thêm tin nhắn mới vào danh sách
     this.messages.push({
       id: `msg_${now}_${Math.random().toString(36).slice(2, 6)}`,
       sender,
-      text,
+      text: safeText,
       channel,
       isHighlight,
       timestamp: now,
       count: 1
     });
 
-    // Giữ tối đa 60 tin nhắn
-    if (this.messages.length > 60) {
+    // Giữ tối đa MAX_MESSAGES tin nhắn để tránh tràn DOM / bộ nhớ
+    while (this.messages.length > this.MAX_MESSAGES) {
       this.messages.shift();
     }
 
@@ -176,11 +208,11 @@ export class ChatComponent {
 
     filtered.forEach(m => {
       const row = document.createElement('div');
-      row.className = 'leading-snug flex items-start gap-1';
+      row.className = 'block w-full min-w-0 leading-snug break-words whitespace-normal';
 
       // Màu sắc tiền tố theo kênh
       const senderSpan = document.createElement('span');
-      senderSpan.className = 'font-semibold shrink-0';
+      senderSpan.className = 'font-semibold mr-1';
       if (m.channel === 'system') {
         senderSpan.className += ' text-[#facc15]';
       } else if (m.channel === 'guild') {
@@ -193,10 +225,12 @@ export class ChatComponent {
 
       // Kênh hiển thị
       const channelLabel = m.channel === 'system' ? '[Hệ Thống]' : m.channel === 'guild' ? '[Bang Hội]' : m.channel === 'team' ? '[Đội]' : '[Thế Giới]';
-      senderSpan.textContent = `${channelLabel} ${m.sender}: `;
+      senderSpan.textContent = m.sender === channelLabel.slice(1, -1)
+        ? `${channelLabel}:`
+        : `${channelLabel} ${m.sender}:`;
 
       const textSpan = document.createElement('span');
-      textSpan.className = m.channel === 'system' ? 'text-[#fef08a]' : 'text-[#fffbeb] break-all';
+      textSpan.className = (m.channel === 'system' ? 'text-[#fef08a]' : 'text-[#fffbeb]') + ' break-words whitespace-normal';
       textSpan.textContent = m.text;
 
       // Huy hiệu đếm tin lặp nếu có

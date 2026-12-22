@@ -6,6 +6,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.AuthService = void 0;
 const crypto_1 = __importDefault(require("crypto"));
 const db_js_1 = require("../database/db.js");
+const MailService_js_1 = require("./MailService.js");
+const USERNAME_REGEX = /^[a-z][a-z0-9]{3,19}$/;
 class AuthService {
     static otpMap = new Map();
     static hashPassword(password) {
@@ -13,33 +15,44 @@ class AuthService {
         return crypto_1.default.createHmac('sha256', secret).update(password).digest('hex');
     }
     /**
-     * Phát sinh và gửi mã OTP xác thực về hòm thư điện tử
+     * Phát sinh và gửi mã OTP xác thực về hòm thư điện tử qua Gmail OAuth2
      */
     static async sendOtp(email) {
         if (!email || !email.trim()) {
-            return { success: false, error: 'Vui lòng nhập địa chỉ email của đạo hữu' };
+            return { success: false, mailSent: false, error: 'Vui lòng nhập địa chỉ email của đạo hữu' };
         }
         const cleanEmail = email.trim().toLowerCase();
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         if (!emailRegex.test(cleanEmail)) {
-            return { success: false, error: 'Địa chỉ email không đúng định dạng (vd: daohuu@tiencanh.vn)' };
+            return { success: false, mailSent: false, error: 'Địa chỉ email không đúng định dạng (vd: daohuu@gmail.com)' };
         }
         // Kiểm tra giới hạn gửi lại (ít nhất 20 giây giữa các lần yêu cầu)
         const existing = this.otpMap.get(cleanEmail);
         if (existing && Date.now() < existing.expiresAt - (5 * 60 * 1000 - 20 * 1000)) {
-            return { success: false, error: 'Đạo hữu vui lòng chờ 20 giây trước khi yêu cầu mã OTP mới!' };
+            return { success: false, mailSent: false, error: 'Đạo hữu vui lòng chờ 20 giây trước khi yêu cầu mã OTP mới!' };
         }
-        // Tạo mã OTP ngẫu nhiên 6 chữ số
-        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        // Tạo mã OTP ngẫu nhiên 6 chữ số (dùng crypto.randomInt cho an toàn)
+        const code = crypto_1.default.randomInt(100000, 1000000).toString();
         this.otpMap.set(cleanEmail, {
             code,
             expiresAt: Date.now() + 5 * 60 * 1000 // Có hiệu lực trong 5 phút
         });
-        console.log(`📨 [Hòm Thư Tiên Môn] Đã gửi mã OTP [${code}] về địa chỉ email [${cleanEmail}] (Hiệu lực 5 phút)`);
+        // Gửi email thật qua MailService (Gmail OAuth2 / App Password)
+        const mailResult = await MailService_js_1.MailService.sendOtpEmail(cleanEmail, code);
+        if (!mailResult.sent) {
+            // Xóa OTP chưa gửi được để người dùng có thể thử lại ngay khi cấu hình xong
+            this.otpMap.delete(cleanEmail);
+            return {
+                success: false,
+                mailSent: false,
+                error: mailResult.error || 'Không thể gửi email xác thực lúc này!'
+            };
+        }
+        console.log(`📨 [Hòm Thư Tiên Môn] Đã gửi mã OTP về địa chỉ email [${cleanEmail}] (Hiệu lực 5 phút)`);
         return {
             success: true,
-            message: `Mã OTP đã được gửi về email [${cleanEmail}]. Vui lòng kiểm tra hòm thư!`,
-            otpDemo: code
+            mailSent: true,
+            message: `Mã OTP 6 số đã được gửi về email [${cleanEmail}]. Vui lòng kiểm tra hòm thư (kể cả mục Spam)!`
         };
     }
     /**
@@ -63,8 +76,9 @@ class AuthService {
         return true;
     }
     static async register(username, password, email, otp) {
-        if (!username || username.trim().length < 3) {
-            return { error: 'Tên tài khoản phải có ít nhất 3 ký tự' };
+        const cleanUser = (username || '').trim().toLowerCase();
+        if (!USERNAME_REGEX.test(cleanUser)) {
+            return { error: 'Tên đăng nhập phải dài 4–20 ký tự, bắt đầu bằng chữ cái, chỉ gồm chữ thường không dấu (a-z) và số (0-9). Ví dụ: nguyen2637' };
         }
         if (!password || password.length < 4) {
             return { error: 'Mật khẩu phải có ít nhất 4 ký tự' };
@@ -80,7 +94,6 @@ class AuthService {
         if (!isOtpValid) {
             return { error: 'Mã OTP không chính xác hoặc đã hết hạn (5 phút). Vui lòng bấm gửi lại mã mới!' };
         }
-        const cleanUser = username.trim();
         const existing = await db_js_1.db.getUserByUsername(cleanUser);
         if (existing) {
             return { error: 'Tên tài khoản đã tồn tại trên Thiên Hà Tiên Cảnh' };
@@ -99,7 +112,7 @@ class AuthService {
         if (!username || !password) {
             return { error: 'Vui lòng nhập tên tài khoản và mật khẩu' };
         }
-        const cleanUser = username.trim();
+        const cleanUser = username.trim().toLowerCase();
         const user = await db_js_1.db.getUserByUsername(cleanUser);
         if (!user) {
             return { error: 'Tài khoản không tồn tại trên Tiên Môn' };
@@ -125,7 +138,7 @@ class AuthService {
         if (newPassword.length < 4) {
             return { success: false, error: 'Mật khẩu mới phải có ít nhất 4 ký tự' };
         }
-        const cleanUser = username.trim();
+        const cleanUser = username.trim().toLowerCase();
         const user = await db_js_1.db.getUserByUsername(cleanUser);
         if (!user) {
             return { success: false, error: 'Không tìm thấy tài khoản đạo hữu' };

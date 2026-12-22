@@ -3,7 +3,22 @@ import http from 'http';
 import cors from 'cors';
 import path from 'path';
 import fs from 'fs';
+import dotenv from 'dotenv';
 import { Server } from 'socket.io';
+
+// Load server/.env sớm nhất có thể
+const envCandidates = [
+  path.resolve(__dirname, '../.env'),
+  path.resolve(process.cwd(), 'server/.env'),
+  path.resolve(process.cwd(), '.env')
+];
+const envPath = envCandidates.find(p => fs.existsSync(p));
+if (envPath) {
+  dotenv.config({ path: envPath });
+} else {
+  dotenv.config();
+}
+
 import { apiRouter } from './routes/api.js';
 import { setupSocketHandlers } from './socket/socketHandler.js';
 import { connectGameDatabase, flushAndClose } from './database/mongoClient.js';

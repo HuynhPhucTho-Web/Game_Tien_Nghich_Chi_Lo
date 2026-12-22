@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeStaticMeshesByMaterial } from '../spatial/StaticMeshBatcher.js';
 import { ResourceScope } from '../../resources/ResourceScope.js';
 import {
   createLanternGlowMaterials,
@@ -598,6 +599,7 @@ export class TangKinhPagodaBuilder {
       obj.userData.isPlayerObstacle = true;
     });
 
+    mergeStaticMeshesByMaterial(pagoda);
     scene.add(pagoda);
     scope.trackObject(pagoda, true);
     scope.addDisposer(() => {

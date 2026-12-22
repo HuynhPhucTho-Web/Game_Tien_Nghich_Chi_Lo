@@ -8,7 +8,21 @@ const http_1 = __importDefault(require("http"));
 const cors_1 = __importDefault(require("cors"));
 const path_1 = __importDefault(require("path"));
 const fs_1 = __importDefault(require("fs"));
+const dotenv_1 = __importDefault(require("dotenv"));
 const socket_io_1 = require("socket.io");
+// Load server/.env sớm nhất có thể
+const envCandidates = [
+    path_1.default.resolve(__dirname, '../.env'),
+    path_1.default.resolve(process.cwd(), 'server/.env'),
+    path_1.default.resolve(process.cwd(), '.env')
+];
+const envPath = envCandidates.find(p => fs_1.default.existsSync(p));
+if (envPath) {
+    dotenv_1.default.config({ path: envPath });
+}
+else {
+    dotenv_1.default.config();
+}
 const api_js_1 = require("./routes/api.js");
 const socketHandler_js_1 = require("./socket/socketHandler.js");
 const mongoClient_js_1 = require("./database/mongoClient.js");

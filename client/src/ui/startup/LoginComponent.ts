@@ -19,26 +19,26 @@ export class LoginComponent {
   public render(): void {
     const html = `
       <div id="form-login-pane" class="space-y-3.5">
-        <!-- Input 1: Tài khoản hoặc Email (Style Viên Thuốc Capsule chuẩn ảnh) -->
-        <div class="relative flex items-center h-12 px-4 rounded-full bg-[#0c1427]/90 border border-blue-400/40 shadow-[0_0_15px_rgba(59,130,246,0.22)] backdrop-blur-md transition focus-within:border-amber-400 focus-within:shadow-[0_0_20px_rgba(251,191,36,0.35)]">
+        <!-- Input 1: Tài khoản hoặc Email (White Glass Capsule) -->
+        <div class="relative flex items-center h-12 px-4 rounded-full bg-white/15 border border-white/35 shadow-[0_8px_24px_rgba(255,255,255,0.08)] backdrop-blur-xl transition focus-within:bg-white/25 focus-within:border-white/80 focus-within:shadow-[0_0_22px_rgba(255,255,255,0.28)]">
           <!-- Icon Envelope -->
-          <svg class="w-5 h-5 text-blue-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="w-5 h-5 text-white/85 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
           </svg>
-          <span class="text-white/20 mx-3 select-none">|</span>
+          <span class="text-white/35 mx-3 select-none">|</span>
           <input id="login-username" type="text" placeholder="Nhập tài khoản hoặc email..."
-                 class="w-full bg-transparent text-white text-sm focus:outline-none placeholder-white/40" />
+                 class="w-full bg-transparent text-white text-sm focus:outline-none placeholder-white/65" />
         </div>
 
-        <!-- Input 2: Mật khẩu (Style Viên Thuốc Capsule chuẩn ảnh) -->
-        <div class="relative flex items-center h-12 px-4 rounded-full bg-[#0c1427]/90 border border-blue-400/40 shadow-[0_0_15px_rgba(59,130,246,0.22)] backdrop-blur-md transition focus-within:border-amber-400 focus-within:shadow-[0_0_20px_rgba(251,191,36,0.35)]">
+        <!-- Input 2: Mật khẩu (White Glass Capsule) -->
+        <div class="relative flex items-center h-12 px-4 rounded-full bg-white/15 border border-white/35 shadow-[0_8px_24px_rgba(255,255,255,0.08)] backdrop-blur-xl transition focus-within:bg-white/25 focus-within:border-white/80 focus-within:shadow-[0_0_22px_rgba(255,255,255,0.28)]">
           <!-- Icon Lock -->
-          <svg class="w-5 h-5 text-blue-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="w-5 h-5 text-white/85 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
           </svg>
-          <span class="text-white/20 mx-3 select-none">|</span>
+          <span class="text-white/35 mx-3 select-none">|</span>
           <input id="login-password" type="password" placeholder="Nhập mật khẩu..."
-                 class="w-full bg-transparent text-white text-sm focus:outline-none placeholder-white/40" />
+                 class="w-full bg-transparent text-white text-sm focus:outline-none placeholder-white/65" />
         </div>
 
         <!-- Hàng Ghi nhớ & Quên mật khẩu nhỏ nằm dưới login -->
@@ -67,8 +67,8 @@ export class LoginComponent {
           <div class="flex-grow border-t border-white/15"></div>
         </div>
 
-        <!-- Nút Tiếp tục với Google -->
-        <button id="btn-login-google" type="button" class="w-full h-12 px-4 rounded-full bg-[#0c1427]/90 hover:bg-[#131f3b]/95 border border-blue-400/40 hover:border-blue-300/60 shadow-[0_0_15px_rgba(59,130,246,0.22)] backdrop-blur-md flex items-center justify-center gap-3 transition active:scale-[0.99] cursor-pointer group">
+        <!-- Nút Tiếp tục với Google (White Glass) -->
+        <button id="btn-login-google" type="button" class="w-full h-12 px-4 rounded-full bg-white/15 hover:bg-white/25 border border-white/35 hover:border-white/70 shadow-[0_8px_24px_rgba(255,255,255,0.08)] backdrop-blur-xl flex items-center justify-center gap-3 transition active:scale-[0.99] cursor-pointer group">
           <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
             <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>

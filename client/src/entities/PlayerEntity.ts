@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadGltfCached, safeLoadGltfCached } from '../resources/SharedGltfCache.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { TerrainService } from '../world/contracts/TerrainSampler.js';
 import { TeaSeatDef } from '../data/archipelagoData.js';
@@ -55,6 +55,8 @@ export class PlayerEntity {
   public landTimer = 0;
   private wasJumping = false;
   private isAirborneJump = false;
+  private isPlayingJumpAnim = false;
+  private lastJumpAtMs = 0;
 
   // Trạng thái hành động quyền cước & tọa đàm thưởng trà
   public isAttacking = false;
@@ -81,7 +83,7 @@ export class PlayerEntity {
   private readonly PLAYER_RADIUS = 0.34;
   private readonly MAX_STEP_HEIGHT = 0.62;
   private readonly MAX_CLIMB_SLOPE = 1.45;
-  private readonly JUMP_VEL_Y = 8.2;
+  private readonly JUMP_VEL_Y = 7.8;
   private obstacleProvider: (() => CircleObstacle[]) | null = null;
   private worldObstacleProvider: (() => THREE.Object3D[]) | null = null;
   public canFlyProvider: (() => boolean) | null = null;
@@ -318,11 +320,9 @@ export class PlayerEntity {
     const basePath = '/models/figure/nam_pham_nhan/';
     const actionPath = basePath + 'skeletal_structure_action/';
     const skillPath = basePath + 'skill/';
-    const loader = new GLTFLoader();
     const safeLoad = (url: string) =>
-      loader.loadAsync(url).catch((err) => {
+      safeLoadGltfCached(url, (err) => {
         console.warn(`[PlayerEntity] Bỏ qua file animation lỗi/rỗng: ${url}`, err);
-        return null;
       });
 
     try {
@@ -334,9 +334,15 @@ export class PlayerEntity {
         walkGltf,
         runGltf,
         jumpGltf,
+        jumpIdleGltf,
+        jumpWalkGltf,
+        jumpRunGltf,
         rideLeapGltf,
         rideIdleGltf,
         standToSitGltf,
+        standToSitGroundGltf,
+        sitOnGroundGltf,
+        sitGroundToStandGltf,
         sitToStandGltf,
         situpToIdleGltf,
         skill1Gltf,
@@ -345,15 +351,21 @@ export class PlayerEntity {
         skill4Gltf,
         skill5Gltf
       ] = await Promise.all([
-        loader.loadAsync(basePath + 't_pose/T-pose1.glb'),
+        loadGltfCached(basePath + 't_pose/T-pose1.glb'),
         safeLoad(actionPath + 'Idel.glb'),
         safeLoad(actionPath + 'Ninja_Idle.glb'),
         safeLoad(actionPath + 'Walking.glb'),
         safeLoad(actionPath + 'Fast_Run.glb'),
         safeLoad(actionPath + 'Jump_Runing.glb'),
+        safeLoad(actionPath + 'Jump_Idle.glb'),
+        safeLoad(actionPath + 'Jump_Walk.glb'),
+        safeLoad(actionPath + 'Jump_Run.glb'),
         safeLoad(actionPath + 'Sword-riding_leap.glb'),
         safeLoad(actionPath + 'Idel_riding_leap.glb'),
         safeLoad(actionPath + 'Stand_To_Sit.glb'),
+        safeLoad(actionPath + 'Stand_To_Sit_Ground.glb'),
+        safeLoad(actionPath + 'Sit_On_Ground.glb'),
+        safeLoad(actionPath + 'Sit_Ground_To_Stand.glb'),
         safeLoad(actionPath + 'Sit_To_Stand.glb'),
         safeLoad(actionPath + 'Situp_To_Idle.glb'),
         safeLoad(skillPath + 'Skill_1.glb'),
@@ -436,9 +448,15 @@ export class PlayerEntity {
       const walkClip = this.extractPrimaryClip(walkGltf);
       const runClip = this.extractPrimaryClip(runGltf);
       const jumpClip = this.extractPrimaryClip(jumpGltf);
+      const jumpIdleClip = this.extractPrimaryClip(jumpIdleGltf);
+      const jumpWalkClip = this.extractPrimaryClip(jumpWalkGltf);
+      const jumpRunClip = this.extractPrimaryClip(jumpRunGltf);
       const rideLeapClip = this.extractPrimaryClip(rideLeapGltf);
       const rideIdleClip = this.extractPrimaryClip(rideIdleGltf);
       const standToSitClip = this.extractPrimaryClip(standToSitGltf);
+      const standToSitGroundClip = this.extractPrimaryClip(standToSitGroundGltf);
+      const sitOnGroundClip = this.extractPrimaryClip(sitOnGroundGltf);
+      const sitGroundToStandClip = this.extractPrimaryClip(sitGroundToStandGltf);
       const situpToIdleClip = this.extractPrimaryClip(situpToIdleGltf);
       const skill1Clip = this.extractPrimaryClip(skill1Gltf);
       const skill2Clip = this.extractPrimaryClip(skill2Gltf);
@@ -452,9 +470,15 @@ export class PlayerEntity {
         { name: 'Walk', clip: walkClip },
         { name: 'Run', clip: runClip },
         { name: 'Jump', clip: jumpClip, loopOnce: true, clamp: true },
+        { name: 'JumpIdle', clip: jumpIdleClip, loopOnce: true, clamp: true, timeScale: 1.0 },
+        { name: 'JumpWalk', clip: jumpWalkClip, loopOnce: true, clamp: true, timeScale: 1.0 },
+        { name: 'JumpRun', clip: jumpRunClip, loopOnce: true, clamp: true, timeScale: 1.0 },
         { name: 'RidingLeap', clip: rideLeapClip, loopOnce: true, clamp: true, timeScale: 2.0 },
         { name: 'Riding', clip: rideIdleClip || rideLeapClip },
         { name: 'StandToSit', clip: standToSitClip, loopOnce: true, clamp: true, timeScale: 1.25 },
+        { name: 'StandToSitGround', clip: standToSitGroundClip, loopOnce: true, clamp: true, timeScale: 1.0 },
+        { name: 'SitOnGround', clip: sitOnGroundClip, timeScale: 1.0 },
+        { name: 'SitGroundToStand', clip: sitGroundToStandClip, loopOnce: true, clamp: true, timeScale: 1.0 },
         { name: 'SitToStand', clip: sitToStandClip, loopOnce: true, clamp: true, timeScale: 1.35 },
         { name: 'SitupToIdle', clip: situpToIdleClip, loopOnce: true, clamp: true, timeScale: 1.2 },
         // Đánh thường [J] dùng Skill_1.glb; 3 skill trên thanh kỹ năng [1, 2, 3] lần lượt là Skill_2, Skill_3, Skill_5
@@ -500,7 +524,22 @@ export class PlayerEntity {
           this.isSitting = true;
           this.isTransitioningSit = false;
           this.sitTransitionTimer = 0;
-        } else if (action === this.actions['SitToStand'] || action === this.actions['SitupToIdle']) {
+        } else if (action === this.actions['StandToSitGround']) {
+          this.isSitting = true;
+          this.isTransitioningSit = false;
+          this.sitTransitionTimer = 0;
+          if (this.actions['SitOnGround']) {
+            this.playDirectAction('SitOnGround', 0.25);
+          }
+        } else if (
+          action === this.actions['JumpIdle'] ||
+          action === this.actions['JumpWalk'] ||
+          action === this.actions['JumpRun']
+        ) {
+          this.isPlayingJumpAnim = false;
+          this.isAirborneJump = false;
+          this.restoreMovementAnimation();
+        } else if (action === this.actions['SitToStand'] || action === this.actions['SitGroundToStand'] || action === this.actions['SitupToIdle']) {
           this.isSitting = false;
           this.isTransitioningSit = false;
           this.sitTransitionTimer = 0;
@@ -531,39 +570,75 @@ export class PlayerEntity {
   /**
    * Khôi phục animation di chuyển sau khi tung đòn quyền/cước
    */
+  public triggerGroundJump(): void {
+    if (this.isFlying || !this.isGrounded || this.isSitting || this.isTransitioningSit) return;
+    if (this.isPlayingJumpAnim) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastJumpAtMs < 250) return;
+    this.lastJumpAtMs = nowMs;
+    // Giữ nguyên hoàn toàn tọa độ & độ cao xương từ animation Blender, không cộng thêm vel.y vật lý
+    const jumpName = this.pickJumpActionName();
+    // Crossfade dài hơn khi đang chạy/đi để nối mượt từ mọi nhịp chân Run/Walk mà không khựng
+    const fadeIn = jumpName === 'JumpRun' ? 0.18 : jumpName === 'JumpWalk' ? 0.15 : 0.1;
+    this.isPlayingJumpAnim = true;
+    this.isAirborneJump = false;
+    this.playDirectAction(jumpName, fadeIn);
+  }
+
+  private pickJumpActionName(): 'JumpIdle' | 'JumpWalk' | 'JumpRun' | 'Jump' {
+    const hSpd = Math.hypot(this.vel.x, this.vel.z);
+    if (hSpd > 3.2 && this.actions['JumpRun']) return 'JumpRun';
+    if (hSpd >= 0.25 && this.actions['JumpWalk']) return 'JumpWalk';
+    if (this.actions['JumpIdle']) return 'JumpIdle';
+    return 'Jump';
+  }
+
   public restoreMovementAnimation(): void {
     if (this.isSitting || this.isTransitioningSit || this.isFlying || this.takeOffTimer > 0) return;
     const hSpd = Math.hypot(this.vel.x, this.vel.z);
     if (!this.isGrounded) {
-      this.playAnimation('Jump', 0.15);
+      this.playAnimation(this.pickJumpActionName(), 0.12);
     } else if (hSpd < 0.25) {
       this.playAnimation('Idle1', 0.25);
     } else if (hSpd > 3.2) {
-      this.playAnimation('Run', 0.2);
+      this.playAnimation('Run', 0.22);
     } else {
-      this.playAnimation('Walk', 0.2);
+      this.playAnimation('Walk', 0.22);
     }
   }
 
   /**
-   * Thi triển Quyền Pháp Đánh Thường (Skill_5 / Basic Attack)
+   * Trả về true nếu nhân vật đang bận thi triển chiêu thức / đánh thường / chuyển tư thế ngồi
    */
-  public playAttack(): void {
+  public isActionBusy(): boolean {
+    return this.isAttacking || this.isKicking || this.attackTimer > 0 || this.kickTimer > 0 || this.isTransitioningSit;
+  }
+
+  /**
+   * Thi triển Quyền Pháp Đánh Thường (Skill_5 / Basic Attack).
+   * Không cho reset đòn khi đang thi triển đòn đánh / chiêu thức khác.
+   */
+  public playAttack(): boolean {
     if (this.isSitting || this.isTransitioningSit) {
       eventBus.emit('ui:show_banner', '🍵 Đang tọa đàm thưởng trà! Hãy đứng dậy [X] trước khi xuất chiêu.');
-      return;
+      return false;
     }
     if (this.isFlying || this.takeOffTimer > 0) {
       eventBus.emit('ui:show_banner', '✦ Hãy hạ phi kiếm tiếp đất để thi triển võ học!');
-      return;
+      return false;
+    }
+    // Chống spam reset animation khi chiêu thức / đòn đánh thường trước chưa kết thúc
+    if (this.isActionBusy()) {
+      return false;
     }
     const action = this.actions['Attack'] || this.actions['Skill1'];
-    const dur = action ? (action.getClip().duration / (action.timeScale || 1)) + 0.1 : 1.5;
+    const dur = action ? (action.getClip().duration / (action.timeScale || 1)) + 0.05 : 1.5;
     this.isAttacking = true;
     this.attackTimer = dur;
     this.moveTarget = null;
     this.vel.set(0, 0, 0);
     this.playDirectAction(this.actions['Attack'] ? 'Attack' : 'Skill1', 0.12);
+    return true;
   }
 
   /**
@@ -619,8 +694,13 @@ export class PlayerEntity {
     this.moveTarget = null;
     this.isSitting = true;
     this.isTransitioningSit = true;
-    this.sitTransitionTimer = 1.9;
-    this.playDirectAction('StandToSit', 0.2);
+    if (!seat && this.actions['StandToSitGround']) {
+      this.sitTransitionTimer = 2.05;
+      this.playDirectAction('StandToSitGround', 0.2);
+    } else {
+      this.sitTransitionTimer = 1.9;
+      this.playDirectAction('StandToSit', 0.2);
+    }
     eventBus.emit('ui:show_banner', seat ? `🍵 Đang Tọa Đàm Uống Trà tại [${seat.tableName}]` : '🧘 Đang Tĩnh Tọa Tụ Khí • Linh Lực Quy Nguyên');
     eventBus.emit('player:sit_state_change', true);
   }
@@ -629,10 +709,15 @@ export class PlayerEntity {
    * Đứng lên từ bàn trà / ghế / tọa thiền (Sit To Stand)
    */
   public standUp(): void {
-    if (!this.isSitting || this.currentActionName === 'SitToStand') return;
+    if (!this.isSitting || this.currentActionName === 'SitToStand' || this.currentActionName === 'SitGroundToStand') return;
     this.isTransitioningSit = true;
-    this.sitTransitionTimer = 1.75;
-    this.playDirectAction('SitToStand', 0.2);
+    if (!this.currentSeat && this.actions['SitGroundToStand']) {
+      this.sitTransitionTimer = 2.05;
+      this.playDirectAction('SitGroundToStand', 0.2);
+    } else {
+      this.sitTransitionTimer = 1.75;
+      this.playDirectAction('SitToStand', 0.2);
+    }
     eventBus.emit('ui:show_banner', '✦ Đã đứng dậy, chuẩn bị hành đạo.');
     eventBus.emit('player:sit_state_change', false);
   }
@@ -674,7 +759,7 @@ export class PlayerEntity {
    * Chuyển đổi animation mượt mà (smooth crossfade), bảo toàn tổng trọng số weight = 1.0
    * Tuyệt đối không gọi stop() để tránh Three.js reset xương về T-Pose gốc
    */
-  public playAnimation(name: 'Idle1' | 'NinjaIdle' | 'Walk' | 'Run' | 'Jump' | 'RidingLeap' | 'Riding' | 'Attack' | 'SkillKick' | 'Skill1' | 'Skill2' | 'Skill3' | 'Skill4' | 'Skill5' | 'StandToSit' | 'SitToStand' | 'SitupToIdle', duration = 0.2): void {
+  public playAnimation(name: 'Idle1' | 'NinjaIdle' | 'Walk' | 'Run' | 'Jump' | 'JumpIdle' | 'JumpWalk' | 'JumpRun' | 'RidingLeap' | 'Riding' | 'Attack' | 'SkillKick' | 'Skill1' | 'Skill2' | 'Skill3' | 'Skill4' | 'Skill5' | 'StandToSit' | 'StandToSitGround' | 'SitOnGround' | 'SitGroundToStand' | 'SitToStand' | 'SitupToIdle', duration = 0.2): void {
     if (!this.mixer) return;
     if (this.currentActionName === name && this.actions[name]?.isRunning()) return;
 
@@ -1378,10 +1463,7 @@ export class PlayerEntity {
       const jumpPressed = isJumping && !this.wasJumping;
       this.wasJumping = isJumping;
       if (jumpPressed && this.isGrounded) {
-        this.vel.y = this.JUMP_VEL_Y;
-        this.isGrounded = false;
-        this.isAirborneJump = true;
-        this.playDirectAction('Jump', 0.12);
+        this.triggerGroundJump();
       }
 
       const rawNextX = this.pos.x + this.vel.x * dt;
@@ -1418,7 +1500,7 @@ export class PlayerEntity {
         }
       } else {
         const prevY = this.pos.y;
-        this.vel.y -= 25.0 * dt;
+        this.vel.y -= 15.5 * dt;
         this.pos.y += this.vel.y * dt;
 
         if (nextSurface > -50 && this.pos.y <= nextSurface) {
@@ -1443,10 +1525,15 @@ export class PlayerEntity {
 
       // Quản lý animation đi bộ dưới đất (chỉ chuyển đổi khi không trong chiêu Quyền/Cước/Ngồi)
       const hSpd = Math.hypot(this.vel.x, this.vel.z);
-      if (!this.isAttacking && !this.isKicking && !this.isTransitioningSit) {
+      if (!this.isAttacking && !this.isKicking && !this.isTransitioningSit && !this.isPlayingJumpAnim) {
         if (!this.isGrounded && this.isAirborneJump) {
-          if (this.currentActionName !== 'Jump') {
-            this.playAnimation('Jump', 0.15);
+          if (
+            this.currentActionName !== 'Jump' &&
+            this.currentActionName !== 'JumpIdle' &&
+            this.currentActionName !== 'JumpWalk' &&
+            this.currentActionName !== 'JumpRun'
+          ) {
+            this.playAnimation(this.pickJumpActionName(), 0.12);
           }
         } else {
           if (hSpd < 0.25) {

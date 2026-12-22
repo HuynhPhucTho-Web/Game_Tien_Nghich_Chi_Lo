@@ -48,8 +48,10 @@ async function connectGameDatabase() {
         await exports.accountsCollection.createIndex({ id: 1 }, { unique: true });
         await exports.accountsCollection.createIndex({ username: 1 }, { unique: true });
         // 2. TẠO INDEXES TỐI ƯU TRUY VẤN CHO PLAYERS (Sub-millisecond)
-        await exports.playersCollection.createIndex({ userId: 1 }, { unique: true });
-        await exports.playersCollection.createIndex({ accountId: 1 }, { unique: true, sparse: true });
+        // Hỗ trợ 1 tài khoản nhiều nhân vật (không unique trên userId/accountId)
+        await exports.playersCollection.createIndex({ id: 1 }, { unique: true, sparse: true });
+        await exports.playersCollection.createIndex({ userId: 1 });
+        await exports.playersCollection.createIndex({ accountId: 1 }, { sparse: true });
         await exports.playersCollection.createIndex({ realmIndex: 1 });
         await exports.playersCollection.createIndex({ tuViExp: -1 });
         await exports.playersCollection.createIndex({ "cultivation.realmId": 1 });
@@ -78,15 +80,27 @@ async function batchSavePlayerStates(playersMap = exports.activePlayersMap) {
     const bulkOps = [];
     const now = new Date();
     playersMap.forEach((playerData, key) => {
-        const filter = playerData.accountId
-            ? { $or: [{ accountId: playerData.accountId }, { userId: playerData.userId }] }
-            : { userId: playerData.userId || key };
+        const filter = playerData.id
+            ? { id: playerData.id }
+            : playerData.accountId
+                ? { $or: [{ accountId: playerData.accountId }, { userId: playerData.userId }] }
+                : { userId: playerData.userId || key };
         bulkOps.push({
             updateOne: {
                 filter,
                 update: {
                     $set: {
+                        id: playerData.id,
+                        userId: playerData.userId,
+                        accountId: playerData.accountId || playerData.userId,
                         name: playerData.name,
+                        avatar: playerData.avatar,
+                        modelId: playerData.modelId,
+                        skinTexture: playerData.skinTexture,
+                        title: playerData.title,
+                        faction: playerData.faction,
+                        spiritualRoot: playerData.spiritualRoot,
+                        serverId: playerData.serverId,
                         hp: playerData.hp,
                         maxHp: playerData.maxHp,
                         mp: playerData.mp,
@@ -138,9 +152,11 @@ async function saveCriticalCharacterData(accountIdOrUserId, characterData, reaso
     if (!exports.isConnectedToMongo)
         return false;
     try {
-        const filter = characterData.accountId
-            ? { $or: [{ accountId: characterData.accountId }, { userId: accountIdOrUserId }] }
-            : { userId: accountIdOrUserId };
+        const filter = characterData.id
+            ? { id: characterData.id }
+            : characterData.accountId
+                ? { $or: [{ accountId: characterData.accountId }, { userId: accountIdOrUserId }] }
+                : { userId: accountIdOrUserId };
         characterData.lastSavedAt = Date.now();
         characterData.lastUpdated = new Date();
         await exports.playersCollection.updateOne(filter, {

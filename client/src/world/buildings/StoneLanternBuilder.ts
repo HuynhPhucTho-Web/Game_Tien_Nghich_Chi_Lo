@@ -1531,8 +1531,8 @@ export class StoneLanternSystem {
     this.groundGlowInst.frustumCulled = false;
     group.add(this.groundGlowInst);
 
-    // 6 pooled warm PointLights for dynamic 3D illumination on nearby characters, plazas & pillars
-    for (let i = 0; i < 6; i++) {
+    // 3 pooled warm PointLights (reduced from 6 to cut per-pixel PBR lighting cost at night)
+    for (let i = 0; i < 3; i++) {
       const light = new THREE.PointLight(0xff9438, 2.0, 22.0, 1.25);
       light.castShadow = false;
       group.add(light);

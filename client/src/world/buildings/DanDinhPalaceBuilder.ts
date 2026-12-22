@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { markNoMergeSubtree, mergeStaticMeshesByMaterial } from '../spatial/StaticMeshBatcher.js';
 import { ResourceScope } from '../../resources/ResourceScope.js';
 import {
   createLanternGlowMaterials,
@@ -1137,6 +1138,12 @@ export class DanDinhPalaceBuilder {
     emblemGroup.add(frameDiamond, jadeDiamond);
     palace.add(emblemGroup);
 
+    for (const b of this.animatedBanners) {
+      markNoMergeSubtree(b.group);
+    }
+    markNoMergeSubtree(this.leftDoorPivot);
+    markNoMergeSubtree(this.rightDoorPivot);
+    mergeStaticMeshesByMaterial(palace);
     scene.add(palace);
     scope.trackObject(palace, true);
     scope.addDisposer(() => {

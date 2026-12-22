@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeStaticMeshesByMaterial } from '../world/spatial/StaticMeshBatcher.js';
 import {
   createLanternGlowMaterials,
   createLanternGroundGlowGeometry,
@@ -1465,6 +1466,7 @@ export class ThienHaPalaceBuilder {
       this.palaceNightLights.push(pl);
     });
 
+    mergeStaticMeshesByMaterial(complexRoot);
     scene.add(complexRoot);
     return complexRoot;
   }

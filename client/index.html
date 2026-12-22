@@ -123,7 +123,7 @@
 
             <!-- Hàng nút chính đều nhau dưới Avatar (Icon Game-Icons.net style) -->
             <div id="hud-character-actions" class="flex flex-col gap-1 pt-0.5 text-[10px]">
-                <div class="grid grid-cols-3 gap-1">
+                <div class="grid grid-cols-2 gap-1">
                     <button id="btn-open-bag-hud" title="Túi Đồ Càn Khôn [Phím I]" class="xx-btn-small xx-icon-btn text-[#fffbeb]">
                         <svg class="w-4 h-4" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
                             <path d="M214 48c-15 0-27 12-27 27v21h138V75c0-15-12-27-27-27h-84zm-64 78c-36 16-66 56-74 108l-22 146c-7 44 26 84 71 84h262c45 0 78-40 71-84l-22-146c-8-52-38-92-74-108H150zm66 64h80v42h42v36h-42v42h-80v-42h-42v-36h42v-42z"/>
@@ -134,15 +134,7 @@
                             <path d="M256 32C132.3 32 32 132.3 32 256s100.3 224 224 224 224-100.3 224-224S379.7 32 256 32zm0 32c53 0 96 43 96 96s-43 96-96 96-96 43-96 96 43 96 96 96c-106 0-192-86-192-192S150 64 256 64zm0 64a32 32 0 1 0 0 64 32 32 0 0 0 0-64zm0 192a32 32 0 1 1 0 64 32 32 0 0 1 0-64z"/>
                         </svg>
                     </button>
-                    <button id="btn-toggle-sit-hud" title="Tọa Thiền Uống Trà [Phím X]" class="xx-btn-small xx-icon-btn text-[#a7f3d0]">
-                        <svg class="w-4 h-4" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
-                            <path d="M256 48c-34 56-56 106-56 154 0 36 22 68 56 84 34-16 56-48 56-84 0-48-22-98-56-154zm-124 88c-46 36-74 86-68 134 5 42 38 74 84 78-18-32-24-72-16-114 4-32 14-66 0-98zm248 0c-14 32-4 66 0 98 8 42 2 82-16 114 46-4 79-36 84-78 6-48-22-98-68-134zM146 356c-48 16-94 46-114 84 58 18 128 24 224 24s166-6 224-24c-20-38-66-68-114-84-34 20-72 30-110 30s-76-10-110-30z"/>
-                        </svg>
-                    </button>
                 </div>
-                <button id="btn-breakthrough-hud" title="Đột Phá Cảnh Giới [Phím B]" class="hidden w-full xx-btn-large text-amber-100 font-extrabold text-[10px] tracking-wide animate-pulse">
-                    <span>⚡ ĐỘT PHÁ</span>
-                </button>
             </div>
         </div>
 
@@ -447,6 +439,17 @@
     <!-- =================================================================== -->
     <!-- 4A. NÚT & MENU POPUP HÀNH ĐỘNG NHÂN VẬT (BÊN PHẢI)                  -->
     <!-- =================================================================== -->
+    <div id="meditation-breakthrough-panel" class="hidden fixed left-1/2 bottom-28 -translate-x-1/2 z-30 w-80 max-w-[90vw] rounded-xl bg-slate-950/88 backdrop-blur-md border border-emerald-400/55 shadow-[0_10px_28px_rgba(0,0,0,0.75)] px-3.5 py-2.5 text-center select-none pointer-events-auto">
+        <div id="meditation-bt-label" class="text-[11px] font-bold text-emerald-200 tracking-wide mb-1.5">🧘 Đang Tụ Khí Đột Phá...</div>
+        <div id="meditation-bt-bar-wrap" class="w-full h-3 rounded-full bg-slate-900/90 border border-emerald-400/35 overflow-hidden relative">
+            <div id="meditation-bt-bar-fill" class="h-full bg-gradient-to-r from-emerald-500 via-cyan-400 to-amber-300 transition-[width] duration-150" style="width:0%"></div>
+            <span id="meditation-bt-bar-text" class="absolute inset-0 flex items-center justify-center text-[9.5px] font-mono font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">0.0s / 0.0s</span>
+        </div>
+        <button id="btn-meditation-breakthrough-go" type="button" class="hidden mt-2 w-full py-1.5 px-3 rounded-lg bg-gradient-to-r from-amber-500 via-yellow-400 to-cyan-400 hover:brightness-110 text-slate-950 font-extrabold text-[11px] tracking-wide shadow-lg animate-pulse cursor-pointer">
+            ⚡ ĐỘT PHÁ CẢNH GIỚI TIẾP THEO [B]
+        </button>
+    </div>
+
     <div id="hud-action-menu-root" class="fixed right-2.5 top-[44%] -translate-y-1/2 z-30 flex items-center gap-2 pointer-events-none select-none">
         <!-- Menu Popup Chọn Hành Động -->
         <div id="action-menu-popup" class="hidden pointer-events-auto w-48 rounded-xl bg-slate-950/90 backdrop-blur-md border border-amber-400/50 shadow-[0_10px_30px_rgba(0,0,0,0.85)] p-2 space-y-1.5">

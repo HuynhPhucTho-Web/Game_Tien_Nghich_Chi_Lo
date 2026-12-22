@@ -257,7 +257,14 @@ export class SceneManager {
     this.chunkManager.setQualityTier(tier);
 
     const shadowSize = GRAPHICS_PRESETS[tier].shadowMapSize;
-    this.environment.sunLight.shadow.mapSize.set(shadowSize, shadowSize);
+    const shadow = this.environment.sunLight.shadow;
+    if (shadow.mapSize.x !== shadowSize || shadow.mapSize.y !== shadowSize) {
+      shadow.mapSize.set(shadowSize, shadowSize);
+      if (shadow.map) {
+        shadow.map.dispose();
+        shadow.map = null;
+      }
+    }
     this.environment.settings.cloudDensity = Math.min(this.environment.settings.cloudDensity, GRAPHICS_PRESETS[tier].cloudDensityMultiplier);
 
     if (this.mapManager.getCurrentMapId() === 'map_01_thien_ha') {

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { markNoMergeSubtree, mergeStaticMeshesByMaterial } from '../spatial/StaticMeshBatcher.js';
 import { ResourceScope } from '../../resources/ResourceScope.js';
 import {
   createLanternGlowMaterials,
@@ -951,6 +952,10 @@ export class TavernShopBuilder {
     createCrate(4.15, deckY, -1.65, 0.65, 0.48, 0.65);
     createWineJar(4.15, deckY + 0.48 + EPS, -1.65, 0.82, true);
 
+    markNoMergeSubtree(this.bannerSwing);
+    markNoMergeSubtree(this.leftDoorPivot);
+    markNoMergeSubtree(this.rightDoorPivot);
+    mergeStaticMeshesByMaterial(tavern);
     scene.add(tavern);
     scope.trackObject(tavern, true);
     scope.addDisposer(() => {

@@ -19,6 +19,7 @@ export class ChunkManager {
   public chunks: MapChunk[] = [];
   public maxViewDistance = GRAPHICS_PRESETS[DEFAULT_QUALITY_TIER].maxViewDistance;
   private nearFactor = GRAPHICS_PRESETS[DEFAULT_QUALITY_TIER].nearChunkDistanceFactor;
+  private treeCullPadding = GRAPHICS_PRESETS[DEFAULT_QUALITY_TIER].treeCullPadding;
 
   private chunkColliders = new Map<string, THREE.Object3D[]>();
   private chunkPlayerObstacles = new Map<string, THREE.Object3D[]>();
@@ -44,12 +45,14 @@ export class ChunkManager {
 
   private lodUpdateAccumulator = 0;
   private lodLastTarget = new THREE.Vector3(Infinity, Infinity, Infinity);
+  private lodLastCamQuat = new THREE.Quaternion();
   private lodUpdateDirty = true;
 
   public setQualityTier(tier: QualityTier): void {
     const preset = GRAPHICS_PRESETS[tier];
     this.maxViewDistance = preset.maxViewDistance;
     this.nearFactor = preset.nearChunkDistanceFactor;
+    this.treeCullPadding = preset.treeCullPadding;
     this.lodUpdateDirty = true;
   }
 
@@ -230,12 +233,18 @@ export class ChunkManager {
     this.lodUpdateAccumulator += dt;
 
     const movedDistanceSq = this.lodLastTarget.distanceToSquared(targetPos);
-    const canSkip = this.lodUpdateAccumulator < 0.1 && movedDistanceSq < 2.25 && !this.lodUpdateDirty;
+    const rotChanged = 1 - Math.abs(this.lodLastCamQuat.dot(camera.quaternion)) > 0.0006;
+    const canSkip =
+      !this.lodUpdateDirty &&
+      !rotChanged &&
+      this.lodUpdateAccumulator < 0.1 &&
+      movedDistanceSq < 2.25;
     if (canSkip) return;
 
     this.lodUpdateAccumulator = 0;
     this.lodUpdateDirty = false;
     this.lodLastTarget.copy(targetPos);
+    this.lodLastCamQuat.copy(camera.quaternion);
 
     camera.updateMatrixWorld();
     this.projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -244,6 +253,10 @@ export class ChunkManager {
     const maxDist = this.maxViewDistance;
     const nearDist = maxDist * this.nearFactor;
     const nearDistSq = nearDist * nearDist;
+    // Match Environment.ts fog.far (+ height margin) so objects fully hidden in fog are culled
+    const fogCullBase = Math.min(135, Math.max(52, maxDist * 1.65)) + Math.max(0, camera.position.y) * 0.6;
+    const propCullDist = fogCullBase + this.treeCullPadding;
+    const propCullDistSq = propCullDist * propCullDist;
     const px = targetPos.x;
     const pz = targetPos.z;
 
@@ -252,6 +265,13 @@ export class ChunkManager {
       const dx = px - chunk.center.x;
       const dz = pz - chunk.center.z;
       const dSq = dx * dx + dz * dz;
+
+      // Distance cull chunks completely obscured by atmospheric fog
+      const chunkCullDist = fogCullBase + chunk.radius + 10;
+      if (dSq > chunkCullDist * chunkCullDist) {
+        chunk.group.visible = false;
+        continue;
+      }
 
       // Frustum check (always keep immediate near chunks visible)
       this.tmpSphere.set(chunk.center, chunk.radius + 8);
@@ -266,13 +286,17 @@ export class ChunkManager {
       this.applyChunkLOD(chunk, nextLod);
     }
 
-    // Show all foliage/trees in camera frustum (no pop-in distance cutoff)
+    // Distance + frustum cull foliage/trees beyond fog range
     const propShadowDistSq = nearDistSq;
     for (let i = 0; i < this.spatialProps.length; i++) {
       const prop = this.spatialProps[i];
       const dx = px - prop.x;
       const dz = pz - prop.z;
       const dSq = dx * dx + dz * dz;
+      if (dSq > propCullDistSq) {
+        prop.object.visible = false;
+        continue;
+      }
       let visible = true;
       if (dSq > 144) {
         this.tmpSphere.center.set(prop.x, prop.object.position.y + 3.0, prop.z);

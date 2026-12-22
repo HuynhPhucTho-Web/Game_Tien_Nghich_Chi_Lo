@@ -3,6 +3,8 @@ export interface UserAccount {
   username: string;
   passwordHash: string;
   email?: string;
+  photoURL?: string;
+  authProvider?: 'firebase' | 'google' | 'local';
   role?: 'player' | 'admin' | 'gm';
   status?: 'active' | 'banned';
   createdAt: number;
@@ -76,6 +78,9 @@ export interface CharacterProgress {
   userId: string;
   accountId?: string;
   name: string;
+  avatar?: string;
+  modelId?: string;
+  skinTexture?: string;
   title?: string;
   faction?: string;
   spiritualRoot?: string;
