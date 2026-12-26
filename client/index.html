@@ -220,7 +220,7 @@
                 class="xx-mobile-tools-toggle xx-menu-pill text-cyan-100">
                 <span aria-hidden="true">⊞</span>
             </button>
-            <div id="hud-perf-badge" class="xx-menu-pill text-amber-200/90 font-mono text-[10px] cursor-default">
+            <div id="hud-perf-badge" class="hidden xx-menu-pill text-amber-200/90 font-mono text-[10px] cursor-default">
                 <span>FPS <b id="hud-fps" class="text-emerald-400">60</b></span>
                 <span class="opacity-40">•</span>
                 <span><b id="hud-ping" class="text-emerald-400">25</b>ms</span>
@@ -337,10 +337,42 @@
             <span class="text-[9.5px] font-semibold text-[#fef08a] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] mt-0.5 whitespace-nowrap">Pháp Bảo</span>
         </div>
 
-        <!-- Kỹ Năng 1: Nguyệt Cước [Phím 1] (180° quanh nút đánh thường) -->
-        <div class="absolute right-[131px] bottom-[31px] flex flex-col items-center pointer-events-auto">
+        <!-- Nút Lộn / Né tránh (hàng trên các nút chiêu — ẩn khi đang bay) -->
+        <div id="wrap-dodge-roll" class="absolute right-[162px] bottom-[85px] flex flex-col items-center pointer-events-auto">
+            <button id="btn-dodge-roll" type="button" title="Lộn Nhào Né Đòn" class="xx-action-btn shadow-[0_0_12px_rgba(56,189,248,0.45)]">
+                <svg class="w-5 h-5 text-cyan-200 drop-shadow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-3-6.7L21 8"/>
+                    <path d="M21 3v5h-5"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Nút Né Phải (hàng trên các nút chiêu — ẩn khi đang bay) -->
+        <div id="wrap-dodge-right" class="absolute right-[206px] bottom-[85px] flex flex-col items-center pointer-events-auto">
+            <button id="btn-dodge-right" type="button" title="Né Phải" class="xx-action-btn shadow-[0_0_12px_rgba(56,189,248,0.45)]">
+                <svg class="w-5 h-5 text-cyan-200 drop-shadow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h12"/>
+                    <path d="M13 6l6 6-6 6"/>
+                    <path d="M4 7v10" opacity="0.5"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Nút Né Trái (hàng trên các nút chiêu — ẩn khi đang bay) -->
+        <div id="wrap-dodge-left" class="absolute right-[250px] bottom-[85px] flex flex-col items-center pointer-events-auto">
+            <button id="btn-dodge-left" type="button" title="Né Trái" class="xx-action-btn shadow-[0_0_12px_rgba(56,189,248,0.45)]">
+                <svg class="w-5 h-5 text-cyan-200 drop-shadow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 12H7"/>
+                    <path d="M11 6l-6 6 6 6"/>
+                    <path d="M20 7v10" opacity="0.5"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Kỹ Năng 1: Nguyệt Cước (nam) / Xích Quang Tiễn (nữ - dùng được cả khi bay!) [Phím 1] -->
+        <div id="wrap-skill-1" class="absolute right-[131px] bottom-[31px] flex flex-col items-center pointer-events-auto">
             <button id="btn-skill-1" title="Huyền Nguyệt Cước [Phím 1]" class="xx-sub-skill-btn">
-                <svg class="w-6 h-6 text-purple-300 drop-shadow-[0_0_6px_rgba(192,132,252,0.8)]" viewBox="0 0 32 32" fill="none">
+                <svg id="icon-skill-1" class="w-6 h-6 text-purple-300 drop-shadow-[0_0_6px_rgba(192,132,252,0.8)]" viewBox="0 0 32 32" fill="none">
                     <circle cx="16" cy="16" r="14" fill="#3b0764" fill-opacity="0.35"/>
                     <path d="M7 18 C9 9, 21 7, 25 15 C22 12, 13 13, 11 21 Z" fill="#c084fc"/>
                     <circle cx="16" cy="16" r="3.2" fill="#f3e8ff"/>
@@ -349,8 +381,8 @@
             </button>
         </div>
 
-        <!-- Kỹ Năng 2: Vạn Kiếm [Phím 2] (135° quanh nút đánh thường) -->
-        <div class="absolute right-[109px] bottom-[85px] flex flex-col items-center pointer-events-auto">
+        <!-- Kỹ Năng 2: Vạn Kiếm [Phím 2] (135° quanh nút đánh thường - ẩn khi đang bay) -->
+        <div id="wrap-skill-2" class="absolute right-[109px] bottom-[85px] flex flex-col items-center pointer-events-auto">
             <button id="btn-skill-2" title="Vạn Kiếm Quy Tông [Phím 2]" class="xx-sub-skill-btn">
                 <svg class="w-6 h-6 text-sky-300 drop-shadow-[0_0_6px_rgba(56,189,248,0.8)]" viewBox="0 0 32 32" fill="none">
                     <circle cx="16" cy="16" r="14" fill="#082f49" fill-opacity="0.35"/>
@@ -361,8 +393,8 @@
             </button>
         </div>
 
-        <!-- Kỹ Năng 3: Tụ Linh [Phím 3] (90° quanh nút đánh thường) -->
-        <div class="absolute right-[55px] bottom-[107px] flex flex-col items-center pointer-events-auto">
+        <!-- Kỹ Năng 3: Tụ Linh [Phím 3] (90° quanh nút đánh thường - ẩn khi đang bay) -->
+        <div id="wrap-skill-3" class="absolute right-[55px] bottom-[107px] flex flex-col items-center pointer-events-auto">
             <button id="btn-skill-3" title="Tụ Linh Hộ Thể [Phím 3]" class="xx-sub-skill-btn">
                 <svg class="w-6 h-6 text-cyan-200 drop-shadow-[0_0_6px_rgba(34,211,238,0.8)]" viewBox="0 0 32 32" fill="none">
                     <circle cx="16" cy="16" r="14" fill="#042f2e" fill-opacity="0.35"/>
@@ -378,8 +410,8 @@
             <button id="btn-skill-4"><div class="skill-cd-overlay" id="cd-skill-4"></div></button>
         </div>
 
-        <!-- Nút Đánh Thường Trung Tâm [Phím J] -->
-        <div class="absolute right-[44px] bottom-[20px] pointer-events-auto">
+        <!-- Nút Đánh Thường Trung Tâm [Phím J] (ẩn khi đang bay) -->
+        <div id="wrap-main-attack" class="absolute right-[44px] bottom-[20px] pointer-events-auto">
             <button id="btn-main-attack" title="Quyền Kiếm Pháp Trực Kích [Phím J]" class="xx-main-attack-btn">
                 <svg class="w-9 h-9 text-amber-200 drop-shadow-[0_0_10px_rgba(251,191,36,0.95)]" viewBox="0 0 48 48" fill="none">
                     <path d="M14 34 L34 14" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>
@@ -395,6 +427,17 @@
                             <stop offset="100%" stop-color="#fef08a" stop-opacity="1"/>
                         </linearGradient>
                     </defs>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Nút Ngừng Bay [Phím F] (chỉ hiện khi đang bay, đặt cạnh Bay Lên/Hạ Xuống) -->
+        <div id="wrap-fly-stop" class="hidden absolute right-[58px] bottom-[34px] w-10 flex flex-col items-center pointer-events-auto">
+            <button id="btn-fly-stop" type="button" title="Ngừng Bay / Thu Kiếm [Phím F]" class="xx-action-btn shadow-[0_0_16px_rgba(244,63,94,0.65)] ring-1 ring-rose-400/70">
+                <svg class="w-5 h-5 text-rose-300 drop-shadow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3v12"/>
+                    <path d="M7 10l5 5 5-5"/>
+                    <path d="M5 20h14"/>
                 </svg>
             </button>
         </div>
@@ -450,14 +493,25 @@
         </button>
     </div>
 
-    <div id="hud-action-menu-root" class="fixed right-2.5 top-[44%] -translate-y-1/2 z-30 flex items-center gap-2 pointer-events-none select-none">
-        <!-- Menu Popup Chọn Hành Động -->
-        <div id="action-menu-popup" class="hidden pointer-events-auto w-48 rounded-xl bg-slate-950/90 backdrop-blur-md border border-amber-400/50 shadow-[0_10px_30px_rgba(0,0,0,0.85)] p-2 space-y-1.5">
-            <div class="flex items-center justify-between px-1 pb-1 border-b border-amber-400/25">
-                <span class="font-xianxia text-xs font-bold text-amber-200 tracking-wide">Hành Động</span>
-                <button id="btn-close-action-menu" type="button" class="w-5 h-5 rounded-full bg-slate-800/80 hover:bg-slate-700 text-amber-200 text-[10px] font-bold flex items-center justify-center cursor-pointer">✕</button>
+    <!-- Tâm ngắm nhỏ gọn tối giản đặt CHÍNH GIỮA màn hình + thanh tụ lực mảnh ngay dưới tâm -->
+    <div id="aim-crosshair-reticle" class="hidden fixed left-1/2 top-1/2 z-30 pointer-events-none select-none transition-opacity duration-100" style="transform: translate(-50%, -50%);">
+        <div class="relative w-6 h-6 flex items-center justify-center">
+            <div id="aim-reticle-ring" class="absolute inset-0 rounded-full border border-white/75 transition-all duration-100"></div>
+            <span class="absolute -top-1 left-1/2 -translate-x-1/2 w-[1px] h-1.5 bg-white/80"></span>
+            <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-[1px] h-1.5 bg-white/80"></span>
+            <span class="absolute top-1/2 -left-1 -translate-y-1/2 h-[1px] w-1.5 bg-white/80"></span>
+            <span class="absolute top-1/2 -right-1 -translate-y-1/2 h-[1px] w-1.5 bg-white/80"></span>
+            <span id="aim-reticle-dot" class="w-1 h-1 rounded-full bg-amber-100 shadow-[0_0_6px_rgba(255,255,255,0.95)]"></span>
+            <div id="aim-charge-bar-wrap" class="hidden absolute top-8 left-1/2 -translate-x-1/2 w-14 h-[3px] rounded-full bg-slate-950/65 border border-white/25 overflow-hidden">
+                <div id="aim-charge-bar-fill" class="h-full rounded-full transition-[background,box-shadow] duration-100" style="width:0%; background:linear-gradient(to right, #fda4af, #fde68a, #ffffff);"></div>
             </div>
-            <div id="action-menu-list" class="space-y-1 max-h-60 overflow-y-auto pr-0.5"></div>
+        </div>
+    </div>
+
+    <div id="hud-action-menu-root" class="fixed right-2.5 top-[44%] -translate-y-1/2 z-30 flex items-center gap-2 pointer-events-none select-none">
+        <!-- Menu Tròn Xòe Hành Động (Radial Wheel - không nền, gọn thoáng) -->
+        <div id="action-menu-popup" class="hidden pointer-events-auto relative w-40 h-40 flex items-center justify-center transition-all duration-150">
+            <div id="action-menu-list" class="relative w-full h-full"></div>
         </div>
 
         <!-- Nút Mở Menu Hành Động -->
@@ -891,6 +945,49 @@
                             <p class="text-[11px] text-slate-400">Xác thực người dùng qua Firebase Auth. Bạn có thể đổi nhân vật hoặc đăng xuất an toàn.</p>
                             <div class="flex items-center gap-2 text-[10px] text-slate-400 pt-1">
                                 <span>Phiên bản Client: v2.5.0 TienCanh</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Change Password Section -->
+                    <div class="p-4 rounded-xl bg-slate-950/70 border border-[#d4a94e]/25 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 id="settings-password-title" class="font-bold text-amber-300 text-xs sm:text-sm flex items-center gap-1.5">
+                                <span>🔐</span><span>Đổi Mật Khẩu Tài Khoản</span>
+                            </h4>
+                            <button id="btn-toggle-password-form" type="button" class="px-3 py-1 rounded-lg bg-amber-600/20 hover:bg-amber-600/40 border border-amber-400/35 text-amber-200 text-[11px] font-semibold transition cursor-pointer">
+                                Mở form
+                            </button>
+                        </div>
+                        <p id="settings-password-hint" class="text-[11px] text-slate-400">
+                            Mật khẩu mới tối thiểu 8 ký tự, bao gồm cả chữ cái và chữ số.
+                        </p>
+
+                        <div id="settings-password-form" class="hidden space-y-2.5 pt-1">
+                            <div id="settings-current-password-wrap">
+                                <label for="settings-current-password" class="block text-[11px] text-slate-300 mb-1">Mật khẩu hiện tại</label>
+                                <input id="settings-current-password" type="password" placeholder="Nhập mật khẩu hiện tại..."
+                                       class="w-full h-10 px-3.5 rounded-lg bg-slate-900/90 border border-white/15 focus:border-amber-400/70 text-white text-xs focus:outline-none placeholder-slate-500" />
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label for="settings-new-password" class="block text-[11px] text-slate-300 mb-1">Mật khẩu mới</label>
+                                    <input id="settings-new-password" type="password" placeholder="Tối thiểu 8 ký tự (chữ & số)"
+                                           class="w-full h-10 px-3.5 rounded-lg bg-slate-900/90 border border-white/15 focus:border-amber-400/70 text-white text-xs focus:outline-none placeholder-slate-500" />
+                                </div>
+                                <div>
+                                    <label for="settings-confirm-password" class="block text-[11px] text-slate-300 mb-1">Xác nhận mật khẩu mới</label>
+                                    <input id="settings-confirm-password" type="password" placeholder="Nhập lại mật khẩu mới"
+                                           class="w-full h-10 px-3.5 rounded-lg bg-slate-900/90 border border-white/15 focus:border-amber-400/70 text-white text-xs focus:outline-none placeholder-slate-500" />
+                                </div>
+                            </div>
+
+                            <div id="settings-password-msg" class="hidden text-xs py-2 px-3 rounded-lg border"></div>
+
+                            <div class="flex justify-end pt-1">
+                                <button id="btn-settings-save-password" type="button" class="px-4 py-2 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-slate-950 text-xs font-black tracking-wide transition cursor-pointer shadow">
+                                    CẬP NHẬT MẬT KHẨU
+                                </button>
                             </div>
                         </div>
                     </div>

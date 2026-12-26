@@ -12,6 +12,7 @@ import { GameSettingsModalComponent } from './GameSettingsModalComponent.js';
 import { MobileControlsComponent } from './MobileControlsComponent.js';
 import { ActionMenuComponent } from './ActionMenuComponent.js';
 import { ShopModalComponent } from './ShopModalComponent.js';
+import { TeaActionBarComponent } from './TeaActionBarComponent.js';
 
 import { CultivationSystem } from '../systems/CultivationSystem.js';
 import { QuestSystem } from '../systems/QuestSystem.js';
@@ -38,6 +39,7 @@ export class UIManager {
   public mobileControls: MobileControlsComponent;
   public actionMenu: ActionMenuComponent;
   public shopModal: ShopModalComponent;
+  public teaActionBar: TeaActionBarComponent;
 
   private bannerEl: HTMLElement;
   private bannerTextEl: HTMLElement;
@@ -85,6 +87,7 @@ export class UIManager {
     this.mobileControls = new MobileControlsComponent();
     this.actionMenu = new ActionMenuComponent();
     this.shopModal = new ShopModalComponent(inventory);
+    this.teaActionBar = new TeaActionBarComponent();
 
     this.bindEvents();
     this.bindRenameModal();

@@ -19,6 +19,53 @@
       "status": "active",
       "createdAt": 1795536598126,
       "lastLoginAt": 1795536598126
+    },
+    "thokey1704": {
+      "id": "pEu6WVK4vNOM2xINizkUTK98Lw03",
+      "username": "thokey1704",
+      "email": "thokey1704@gmail.com",
+      "authProvider": "firebase",
+      "passwordHash": "",
+      "role": "player",
+      "status": "active",
+      "createdAt": 1797913595713,
+      "lastLoginAt": 1797913820789
+    },
+    "huynh phuc tho (k18 ct)": {
+      "id": "TPDPE7rpdLXzd7S30PigpHRD3vp2",
+      "username": "huynh phuc tho (k18 ct)",
+      "email": "thohpce181027@fpt.edu.vn",
+      "photoURL": "https://lh3.googleusercontent.com/a/ACg8ocLCP1gpuVsBa9R4thVWE7_7ExMVS7JpWHEt5TcrOhjZ89PvoOw=s96-c",
+      "authProvider": "google",
+      "passwordHash": "",
+      "role": "player",
+      "status": "active",
+      "createdAt": 1796661482563,
+      "lastLoginAt": 1797919798071
+    },
+    "27.huỳnh phúc thọ 12a1": {
+      "id": "j0U86Q7KZUQPLmz2TfTUP5trkdJ2",
+      "username": "27.huỳnh phúc thọ 12a1",
+      "email": "tho551506@gmail.com",
+      "photoURL": "https://lh3.googleusercontent.com/a/ACg8ocK1N-vZh-SEJi3srNt81IDglJKN4qicr3PE6GLx_rqTfvZi2WJu=s96-c",
+      "authProvider": "google",
+      "passwordHash": "",
+      "role": "player",
+      "status": "active",
+      "createdAt": 1795597539361,
+      "lastLoginAt": 1798303917540
+    },
+    "thọ nguyễn": {
+      "id": "Nq2lhmarOYQ1ScQjtfMsCrIGHw72",
+      "username": "thọ nguyễn",
+      "email": "thokey190704@gmail.com",
+      "photoURL": "https://lh3.googleusercontent.com/a/ACg8ocLmPncqG1eu6_icvlgCo4XqLrTOgC2DyRBtol5WHV1myFfnso8=s96-c",
+      "authProvider": "google",
+      "passwordHash": "",
+      "role": "player",
+      "status": "active",
+      "createdAt": 1795615827461,
+      "lastLoginAt": 1798217012372
     }
   },
   "characters": {
@@ -283,6 +330,641 @@
       "lastSavedAt": 1795537733542,
       "lastLogin": "2026-11-24T16:28:53.542Z",
       "lastUpdated": "2026-11-24T16:28:53.542Z"
+    },
+    "re9RC5rkN9s0ARxWNMUW": {
+      "id": "re9RC5rkN9s0ARxWNMUW",
+      "userId": "TPDPE7rpdLXzd7S30PigpHRD3vp2",
+      "accountId": "TPDPE7rpdLXzd7S30PigpHRD3vp2",
+      "name": "Lý Minh",
+      "avatar": "https://lh3.googleusercontent.com/a/ACg8ocLCP1gpuVsBa9R4thVWE7_7ExMVS7JpWHEt5TcrOhjZ89PvoOw=s96-c",
+      "skinTexture": "texture1",
+      "title": "Tán Tu Nhập Thế",
+      "faction": "Vô Cực Kiếm Tôn",
+      "spiritualRoot": "Thiên Linh Căn (Thủy • Lôi)",
+      "serverId": "s1",
+      "hp": 1380,
+      "maxHp": 1380,
+      "mp": 1000,
+      "maxMp": 1000,
+      "shield": 260,
+      "maxShield": 600,
+      "spiritStones": 500,
+      "celestialStones": 0,
+      "realmIndex": 1,
+      "tuViExp": 740,
+      "comprehension": 54.77225000000312,
+      "ancientGodStars": 0,
+      "lifespanRemaining": 100,
+      "lifespanMax": 154,
+      "questIndex": 0,
+      "questProgress": 0,
+      "storyProgress": {
+        "currentQuestId": 0,
+        "questIndex": 0,
+        "questProgress": 0,
+        "chapter": "Nhất Bộ",
+        "completedQuests": [],
+        "npcDialogFlags": {
+          "situ_nan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "sect_master": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "alchemist": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "li_muwan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "ancient_god": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          }
+        },
+        "storyFlags": {
+          "thien_nghich_chau_awakened": false,
+          "gia_nhap_tien_tong": false
+        },
+        "domainRealm": {
+          "name": "Chưa thức tỉnh",
+          "level": 0,
+          "comprehensionProgress": 0,
+          "intent": "Hỗn Độn Sơ Khai"
+        }
+      },
+      "inventory": [
+        {
+          "itemId": "ngung_khi_dan",
+          "count": 5,
+          "slotIndex": 0
+        },
+        {
+          "itemId": "ho_than_phu",
+          "count": 3,
+          "slotIndex": 1
+        },
+        {
+          "itemId": "thanh_phong_kiem",
+          "count": 1,
+          "slotIndex": 2
+        },
+        {
+          "itemId": "van_nam_linh_thao",
+          "count": 2,
+          "slotIndex": 3
+        }
+      ],
+      "position": {
+        "x": 8.36,
+        "y": 0.65,
+        "z": 14.8,
+        "yaw": 1.34,
+        "isFlying": false,
+        "currentMap": "map_01_thien_ha"
+      },
+      "lastSavedAt": 1797919952708,
+      "lastLogin": "2026-12-22T06:09:58.253Z",
+      "lastUpdated": "2026-12-22T06:12:32.708Z"
+    },
+    "S7CBjShUUIAGB1fi1FHf": {
+      "id": "S7CBjShUUIAGB1fi1FHf",
+      "userId": "j0U86Q7KZUQPLmz2TfTUP5trkdJ2",
+      "accountId": "j0U86Q7KZUQPLmz2TfTUP5trkdJ2",
+      "name": "User 1",
+      "avatar": "/models/icons_avatar/01.webp",
+      "modelId": "nam_pham_nhan",
+      "skinTexture": "robe_06_original_blue",
+      "title": "Tán Tu Nhập Thế",
+      "faction": "Cổ Thần Luyện Thể",
+      "spiritualRoot": "Thiên Linh Căn (Thủy • Lôi)",
+      "serverId": "s1",
+      "hp": 1380,
+      "maxHp": 1380,
+      "mp": 1000,
+      "maxMp": 1000,
+      "shield": 260,
+      "maxShield": 600,
+      "spiritStones": 6205,
+      "celestialStones": 0,
+      "realmIndex": 9,
+      "tuViExp": 1860,
+      "comprehension": 13117.859249981066,
+      "ancientGodStars": 0,
+      "lifespanRemaining": 120,
+      "lifespanMax": 170,
+      "questIndex": 13,
+      "questProgress": 0,
+      "storyProgress": {
+        "currentQuestId": 0,
+        "questIndex": 0,
+        "questProgress": 0,
+        "chapter": "Nhất Bộ",
+        "completedQuests": [],
+        "npcDialogFlags": {
+          "situ_nan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "sect_master": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "alchemist": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "li_muwan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "ancient_god": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          }
+        },
+        "storyFlags": {
+          "thien_nghich_chau_awakened": false,
+          "gia_nhap_tien_tong": false
+        },
+        "domainRealm": {
+          "name": "Chưa thức tỉnh",
+          "level": 0,
+          "comprehensionProgress": 0,
+          "intent": "Hỗn Độn Sơ Khai"
+        }
+      },
+      "inventory": [
+        {
+          "itemId": "ngung_khi_dan",
+          "count": 4,
+          "slotIndex": 0
+        },
+        {
+          "itemId": "ho_than_phu",
+          "count": 3,
+          "slotIndex": 1
+        },
+        {
+          "itemId": "thanh_phong_kiem",
+          "count": 1,
+          "slotIndex": 2
+        },
+        {
+          "itemId": "huyen_thiet_kiem",
+          "count": 2,
+          "slotIndex": 3
+        }
+      ],
+      "position": {
+        "x": 5.49,
+        "y": 0.46,
+        "z": 1.38,
+        "yaw": 2.34,
+        "isFlying": false,
+        "currentMap": "map_01_thien_ha"
+      },
+      "lastSavedAt": 1798303995570,
+      "lastLogin": "2026-12-26T16:52:10.151Z",
+      "lastUpdated": "2026-12-26T16:53:15.570Z"
+    },
+    "char_1796657953385": {
+      "id": "char_1796657953385",
+      "userId": "j0U86Q7KZUQPLmz2TfTUP5trkdJ2",
+      "accountId": "j0U86Q7KZUQPLmz2TfTUP5trkdJ2",
+      "name": "Đạo Hữu 27.Huỳnh Phúc Thọ 12a1",
+      "skinTexture": "texture2",
+      "title": "Tân Thủ Đạo Hữu",
+      "faction": "Vô Cực Kiếm Tôn",
+      "spiritualRoot": "Thiên Linh Căn (Thủy • Lôi)",
+      "serverId": "s1",
+      "hp": 1380,
+      "maxHp": 1380,
+      "mp": 1000,
+      "maxMp": 1000,
+      "shield": 260,
+      "maxShield": 600,
+      "spiritStones": 500,
+      "celestialStones": 0,
+      "realmIndex": 2,
+      "tuViExp": 36,
+      "comprehension": 3121.9534000069107,
+      "ancientGodStars": 0,
+      "lifespanRemaining": 106,
+      "lifespanMax": 156,
+      "questIndex": 0,
+      "questProgress": 0,
+      "storyProgress": {
+        "currentQuestId": 0,
+        "questIndex": 0,
+        "questProgress": 0,
+        "chapter": "Nhất Bộ",
+        "completedQuests": [],
+        "npcDialogFlags": {
+          "situ_nan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "sect_master": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "alchemist": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "li_muwan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "ancient_god": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          }
+        },
+        "storyFlags": {
+          "thien_nghich_chau_awakened": false,
+          "gia_nhap_tien_tong": false
+        },
+        "domainRealm": {
+          "name": "Chưa thức tỉnh",
+          "level": 0,
+          "comprehensionProgress": 0,
+          "intent": "Hỗn Độn Sơ Khai"
+        }
+      },
+      "inventory": [
+        {
+          "itemId": "ngung_khi_dan",
+          "count": 5,
+          "slotIndex": 0
+        },
+        {
+          "itemId": "ho_than_phu",
+          "count": 3,
+          "slotIndex": 1
+        },
+        {
+          "itemId": "thanh_phong_kiem",
+          "count": 1,
+          "slotIndex": 2
+        },
+        {
+          "itemId": "van_nam_linh_thao",
+          "count": 2,
+          "slotIndex": 3
+        }
+      ],
+      "position": {
+        "x": -9.92,
+        "y": 0.5346865046426901,
+        "z": -11.1,
+        "yaw": -4.17,
+        "isFlying": false,
+        "currentMap": "map_01_thien_ha"
+      },
+      "lastSavedAt": 1798090750075,
+      "lastLogin": "2026-12-24T05:39:09.490Z",
+      "lastUpdated": "2026-12-24T05:39:10.075Z"
+    },
+    "nxBKHfgJmVFeaABtDXWw": {
+      "id": "nxBKHfgJmVFeaABtDXWw",
+      "userId": "j0U86Q7KZUQPLmz2TfTUP5trkdJ2",
+      "accountId": "j0U86Q7KZUQPLmz2TfTUP5trkdJ2",
+      "name": "Lý Sư Muội",
+      "avatar": "/models/icons_avatar/05.webp",
+      "modelId": "nu_kiem_khach",
+      "skinTexture": "nu_kiem_khach_original",
+      "title": "Tán Tu Nhập Thế",
+      "faction": "Thái Hư Pháp Sư",
+      "spiritualRoot": "Thiên Linh Căn (Thủy • Lôi)",
+      "serverId": "s1",
+      "hp": 1380,
+      "maxHp": 1380,
+      "mp": 1000,
+      "maxMp": 1000,
+      "shield": 260,
+      "maxShield": 600,
+      "spiritStones": 220,
+      "celestialStones": 0,
+      "realmIndex": 2,
+      "tuViExp": 880,
+      "comprehension": 584.320299999967,
+      "ancientGodStars": 0,
+      "lifespanRemaining": 106,
+      "lifespanMax": 156,
+      "questIndex": 0,
+      "questProgress": 0,
+      "storyProgress": {
+        "currentQuestId": 0,
+        "questIndex": 0,
+        "questProgress": 0,
+        "chapter": "Nhất Bộ",
+        "completedQuests": [],
+        "npcDialogFlags": {
+          "situ_nan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "sect_master": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "alchemist": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "li_muwan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "ancient_god": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          }
+        },
+        "storyFlags": {
+          "thien_nghich_chau_awakened": false,
+          "gia_nhap_tien_tong": false
+        },
+        "domainRealm": {
+          "name": "Chưa thức tỉnh",
+          "level": 0,
+          "comprehensionProgress": 0,
+          "intent": "Hỗn Độn Sơ Khai"
+        }
+      },
+      "inventory": [
+        {
+          "itemId": "ngung_khi_dan",
+          "count": 2,
+          "slotIndex": 0
+        },
+        {
+          "itemId": "ho_than_phu",
+          "count": 2,
+          "slotIndex": 1
+        },
+        {
+          "itemId": "van_nam_linh_thao",
+          "count": 1,
+          "slotIndex": 2
+        },
+        {
+          "itemId": "thanh_phong_kiem",
+          "count": 1,
+          "slotIndex": 3
+        }
+      ],
+      "position": {
+        "x": -22,
+        "y": 0.55,
+        "z": 12.86,
+        "yaw": -10.47,
+        "isFlying": false,
+        "currentMap": "map_01_thien_ha"
+      },
+      "lastSavedAt": 1798291652262,
+      "lastLogin": "2026-12-26T13:22:31.016Z",
+      "lastUpdated": "2026-12-26T13:27:32.262Z"
+    },
+    "LmkxI6PaDNdGVrsJalqq": {
+      "id": "LmkxI6PaDNdGVrsJalqq",
+      "userId": "Nq2lhmarOYQ1ScQjtfMsCrIGHw72",
+      "accountId": "Nq2lhmarOYQ1ScQjtfMsCrIGHw72",
+      "name": "Đạo Hữu Thọ Nguyễn",
+      "skinTexture": "texture1",
+      "title": "Tán Tu Nhập Thế",
+      "faction": "Vô Cực Kiếm Tôn",
+      "spiritualRoot": "Thiên Linh Căn (Thủy • Lôi)",
+      "serverId": "s1",
+      "hp": 1380,
+      "maxHp": 1380,
+      "mp": 1000,
+      "maxMp": 1000,
+      "shield": 260,
+      "maxShield": 600,
+      "spiritStones": 1420,
+      "celestialStones": 0,
+      "realmIndex": 1,
+      "tuViExp": 1600,
+      "comprehension": 829.9660999995244,
+      "ancientGodStars": 0,
+      "lifespanRemaining": 100,
+      "lifespanMax": 120,
+      "questIndex": 3,
+      "questProgress": 0,
+      "storyProgress": {
+        "currentQuestId": 0,
+        "questIndex": 0,
+        "questProgress": 0,
+        "chapter": "Nhất Bộ",
+        "completedQuests": [],
+        "npcDialogFlags": {
+          "situ_nan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "sect_master": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "alchemist": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "li_muwan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "ancient_god": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          }
+        },
+        "storyFlags": {
+          "thien_nghich_chau_awakened": false,
+          "gia_nhap_tien_tong": false
+        },
+        "domainRealm": {
+          "name": "Chưa thức tỉnh",
+          "level": 0,
+          "comprehensionProgress": 0,
+          "intent": "Hỗn Độn Sơ Khai"
+        }
+      },
+      "inventory": [
+        {
+          "itemId": "ngung_khi_dan",
+          "count": 20,
+          "slotIndex": 0
+        },
+        {
+          "itemId": "ho_than_phu",
+          "count": 12,
+          "slotIndex": 1
+        },
+        {
+          "slotIndex": 2,
+          "itemId": "thanh_phong_kiem",
+          "count": 4
+        },
+        {
+          "itemId": "van_nam_linh_thao",
+          "slotIndex": 3,
+          "count": 8
+        }
+      ],
+      "position": {
+        "x": -0.33,
+        "y": 7.9,
+        "z": -63.29,
+        "yaw": -3.12,
+        "isFlying": false,
+        "currentMap": "ThienHaTong"
+      },
+      "lastSavedAt": 1798217012342,
+      "lastLogin": "2026-12-25T16:43:32.344Z",
+      "lastUpdated": "2026-12-25T16:43:32.344Z"
+    },
+    "uNOWSpwryllLxAz065mh": {
+      "id": "uNOWSpwryllLxAz065mh",
+      "userId": "Nq2lhmarOYQ1ScQjtfMsCrIGHw72",
+      "accountId": "Nq2lhmarOYQ1ScQjtfMsCrIGHw72",
+      "name": "Vương Bá",
+      "avatar": "/models/icons_avatar/01.webp",
+      "skinTexture": "robe_06_original_blue",
+      "title": "Tán Tu Nhập Thế",
+      "faction": "Vô Cực Kiếm Tôn",
+      "spiritualRoot": "Thiên Linh Căn (Thủy • Lôi)",
+      "serverId": "s1",
+      "hp": 1380,
+      "maxHp": 1380,
+      "mp": 1000,
+      "maxMp": 1000,
+      "shield": 260,
+      "maxShield": 600,
+      "spiritStones": 5075,
+      "celestialStones": 0,
+      "realmIndex": 5,
+      "tuViExp": 1300,
+      "comprehension": 1199.1796000000156,
+      "ancientGodStars": 0,
+      "lifespanRemaining": 2000,
+      "lifespanMax": 162,
+      "questIndex": 14,
+      "questProgress": 0,
+      "storyProgress": {
+        "currentQuestId": 0,
+        "questIndex": 0,
+        "questProgress": 0,
+        "chapter": "Nhất Bộ",
+        "completedQuests": [],
+        "npcDialogFlags": {
+          "situ_nan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "sect_master": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "alchemist": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "li_muwan": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          },
+          "ancient_god": {
+            "talked": false,
+            "talkCount": 0,
+            "lastInteractionAt": 0
+          }
+        },
+        "storyFlags": {
+          "thien_nghich_chau_awakened": false,
+          "gia_nhap_tien_tong": false
+        },
+        "domainRealm": {
+          "name": "Chưa thức tỉnh",
+          "level": 0,
+          "comprehensionProgress": 0,
+          "intent": "Hỗn Độn Sơ Khai"
+        }
+      },
+      "inventory": [
+        {
+          "itemId": "ngung_khi_dan",
+          "count": 3,
+          "slotIndex": 0
+        },
+        {
+          "itemId": "ho_than_phu",
+          "count": 2,
+          "slotIndex": 1
+        },
+        {
+          "itemId": "nanh_doc_giac",
+          "count": 3,
+          "slotIndex": 2
+        },
+        {
+          "itemId": "huyen_thiet_kiem",
+          "count": 1,
+          "slotIndex": 3
+        },
+        {
+          "itemId": "da_yeu_lang",
+          "count": 1,
+          "slotIndex": 4
+        }
+      ],
+      "position": {
+        "x": 8.92,
+        "y": 0.28,
+        "z": -7.2,
+        "yaw": -6.12,
+        "isFlying": false,
+        "currentMap": "map_01_thien_ha"
+      },
+      "lastSavedAt": 1798217172463,
+      "lastLogin": "2026-12-25T16:43:58.518Z",
+      "lastUpdated": "2026-12-25T16:46:12.463Z"
     }
   }
 }

@@ -59,6 +59,7 @@ export interface CharacterDef {
 
 export class FirebaseCharacterService {
   private static instance: FirebaseCharacterService;
+  private serverSyncCooldownUntil = 0;
 
   public static getInstance(): FirebaseCharacterService {
     if (!FirebaseCharacterService.instance) {
@@ -68,18 +69,24 @@ export class FirebaseCharacterService {
   }
 
   /**
-   * Đồng bộ nhân vật & tiến trình sang Backend/MongoDB (không chặn UI nếu server tạm offline)
+   * Đồng bộ nhân vật & tiến trình sang Backend/MongoDB (không chặn UI hoặc spam lỗi 500 nếu server tạm offline)
    */
   private async syncCharacterToServer(payload: Partial<CharacterDef> & { id?: string; userId?: string }): Promise<void> {
     if (!payload.userId) return;
+    const now = Date.now();
+    if (now < this.serverSyncCooldownUntil) return;
     try {
-      await fetch('/api/sync/character', {
+      const res = await fetch('/api/sync/character', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ character: payload })
       });
+      if (!res.ok) {
+        // Nếu server backend chưa chạy (Vite proxy trả 500/502/503/504), tạm dừng thử lại 60s để tránh spam console
+        this.serverSyncCooldownUntil = now + 60_000;
+      }
     } catch {
-      // Bỏ qua nếu server tạm offline
+      this.serverSyncCooldownUntil = now + 60_000;
     }
   }
 

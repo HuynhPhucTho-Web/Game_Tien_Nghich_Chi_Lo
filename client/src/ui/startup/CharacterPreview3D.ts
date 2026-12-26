@@ -173,9 +173,12 @@ export class CharacterPreview3D {
     }
 
     try {
+      const ownAnimPath = `${basePath}skeletal_structure_action/Idel.glb`;
+      const sharedAnimPath = '/models/figure/nam_pham_nhan/skeletal_structure_action/Idel.glb';
+      const animPath = basePath.includes('/nu_kiem_khach/') ? ownAnimPath : sharedAnimPath;
       const [tPoseGltf, idleGltf] = await Promise.all([
-        loadGltfCached(`${basePath}t_pose/T-pose1.glb`),
-        loadGltfCached(`${basePath}skeletal_structure_action/Idel.glb`),
+        loadGltfCached(`${basePath}t_pose/T-pose1.glb?v=${Date.now()}`),
+        loadGltfCached(`${animPath}?v=${Date.now()}`),
       ]);
 
       const model = cloneSkinned(tPoseGltf.scene);
@@ -219,7 +222,10 @@ export class CharacterPreview3D {
   private async applySkin(skinId: string): Promise<void> {
     if (!this.currentModelGroup) return;
     const opt = PLAYER_SKIN_TEXTURES[skinId] || PLAYER_SKIN_TEXTURES.robe_06_original_blue;
-    if (!opt) return;
+    if (!opt || !opt.path) {
+      // Model có sẵn texture PBR WebP gốc trong file GLB — giữ nguyên không ghi đè
+      return;
+    }
 
     try {
       const tex = await this.textureLoader.loadAsync(opt.path);

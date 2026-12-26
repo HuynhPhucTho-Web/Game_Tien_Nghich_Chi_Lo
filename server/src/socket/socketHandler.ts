@@ -143,6 +143,24 @@ export function setupSocketHandlers(io: Server): void {
       socket.to(mapRoom(currentMapId)).emit('player:skill_casted', packet);
     });
 
+    // 4a. Phát hiệu ứng âm thanh theo khoảng cách cho người chơi khác trong cùng map
+    socket.on(
+      'player:play_sfx',
+      (data: { sfx: string; x: number; y: number; z: number; maxDistance?: number; volume?: number }) => {
+        if (!data || typeof data.sfx !== 'string') return;
+        const currentMapId = WorldService.getPlayer(socket.id)?.mapId || DEFAULT_MAP_ID;
+        socket.to(mapRoom(currentMapId)).emit('player:sfx_played', {
+          playerId: socket.id,
+          sfx: data.sfx,
+          x: data.x,
+          y: data.y,
+          z: data.z,
+          maxDistance: data.maxDistance ?? 24,
+          volume: data.volume ?? 1.0,
+        });
+      }
+    );
+
     // 4b. Đổi Đạo Hiệu thời gian thực
     socket.on('player:rename', (data: { name?: string }) => {
       const nextName = data?.name?.trim();

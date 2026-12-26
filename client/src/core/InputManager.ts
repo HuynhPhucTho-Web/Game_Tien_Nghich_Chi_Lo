@@ -64,6 +64,11 @@ export class InputManager {
         return;
       }
 
+      if (e.code === 'Space') {
+        // Ngăn Space kích hoạt lại nút đang focus (ví dụ nút Ngừng Bay) làm mất cưỡi kiếm!
+        e.preventDefault();
+      }
+
       this.keys[e.code] = true;
       if (e.repeat) return;
 
@@ -96,13 +101,20 @@ export class InputManager {
       else if (e.code === 'KeyO') eventBus.emit('ui:toggle_settings_modal');
       else if (e.code === 'KeyU') eventBus.emit('ui:open_settings_modal', 'audio');
       else if (e.code === 'KeyM') eventBus.emit('ui:open_settings_modal', 'graphics');
-      else if (e.code === 'Digit1') eventBus.emit('player:cast_skill', 1);
+      else if (e.code === 'Digit1') {
+        eventBus.emit('player:skill1_aim_keyboard', true);
+        eventBus.emit('player:skill1_aim_start');
+      }
       else if (e.code === 'Digit2') eventBus.emit('player:cast_skill', 2);
       else if (e.code === 'Digit3') eventBus.emit('player:cast_skill', 3);
       else if (e.code === 'Digit4') eventBus.emit('player:cast_skill', 4);
     });
 
     window.addEventListener('keyup', (e) => {
+      if (e.code === 'Digit1') {
+        eventBus.emit('player:skill1_aim_keyboard', false);
+        eventBus.emit('player:skill1_aim_end');
+      }
       this.keys[e.code] = false;
     });
 

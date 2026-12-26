@@ -10,6 +10,7 @@ export interface ItemDef {
   shopCategory?: 'weapon' | 'pill' | 'herb' | 'artifact';
   isSword?: boolean;
   isHuntingLoot?: boolean;
+  modelPath?: string;
   effect: {
     hp?: number;
     mp?: number;
@@ -189,6 +190,7 @@ export const ITEM_DATABASE: Record<string, ItemDef> = {
     buyPrice: 280,
     sellPrice: 120,
     isSword: true,
+    modelPath: '/models/weapons/sword_thanh_phong.glb',
     description: 'Hạ phẩm linh kiếm đúc từ Huyền Thiết, điều kiện cần để tập luyện Ngự Kiếm Phi Hành.',
     effect: { atk: 35 }
   },
@@ -202,33 +204,36 @@ export const ITEM_DATABASE: Record<string, ItemDef> = {
     buyPrice: 750,
     sellPrice: 300,
     isSword: true,
+    modelPath: '/models/weapons/sword_huyen_thiet.glb',
     description: 'Trung phẩm linh kiếm sắc bén gia tăng mạnh công lực khi chiến đấu & ngự kiếm.',
     effect: { atk: 85 }
   },
-  tu_van_linh_kiem: {
-    id: 'tu_van_linh_kiem',
-    name: 'Tử Vân Linh Kiếm',
+  bach_ngoc_kiem: {
+    id: 'bach_ngoc_kiem',
+    name: 'Bạch Ngọc Tiên Kiếm',
     type: 'equipment',
     shopCategory: 'weapon',
-    icon: '⚡',
+    icon: '🤍',
     quality: 'epic',
     buyPrice: 1500,
     sellPrice: 550,
     isSword: true,
-    description: 'Thượng phẩm phi kiếm ẩn chứa tử lôi kiếm khí, ngự kiếm phi hành tốc độ cực nhanh.',
+    modelPath: '/models/weapons/sword_bach_ngoc.glb',
+    description: 'Thượng phẩm phi kiếm điêu khắc từ Bạch Ngọc cổ tuyền, linh khí thanh thuần, ngự kiếm cực nhanh.',
     effect: { atk: 165 }
   },
-  han_bang_kiem: {
-    id: 'han_bang_kiem',
-    name: 'Hàn Băng Tiên Kiếm',
+  hoang_kim_kiem: {
+    id: 'hoang_kim_kiem',
+    name: 'Hoàng Kim Thần Kiếm',
     type: 'equipment',
     shopCategory: 'weapon',
-    icon: '❄️',
+    icon: '👑',
     quality: 'legendary',
     buyPrice: 2600,
     sellPrice: 950,
     isSword: true,
-    description: 'Cực phẩm tiên kiếm rèn từ Vạn Năm Hàn Băng Thiết, kiếm khí đóng băng vạn vật.',
+    modelPath: '/models/weapons/sword_hoang_kim.glb',
+    description: 'Cực phẩm thần kiếm rèn từ Hoàng Kim Thái Cổ, kiếm khí kim mang chói lòa, trấn áp bát hoang.',
     effect: { atk: 280 }
   },
   da_yeu_lang: {

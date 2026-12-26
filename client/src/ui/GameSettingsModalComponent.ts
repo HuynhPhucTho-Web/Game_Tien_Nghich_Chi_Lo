@@ -132,6 +132,107 @@ export class GameSettingsModalComponent {
       document.getElementById('exit-confirm-modal')?.classList.add('hidden');
       await this.executeLogout();
     });
+
+    // 4. Đổi mật khẩu trong Cài Đặt Tài Khoản
+    document.getElementById('btn-toggle-password-form')?.addEventListener('click', () => {
+      const form = document.getElementById('settings-password-form');
+      const toggleBtn = document.getElementById('btn-toggle-password-form');
+      const msgEl = document.getElementById('settings-password-msg');
+      if (!form) return;
+      const isHidden = form.classList.toggle('hidden');
+      if (toggleBtn) toggleBtn.textContent = isHidden ? 'Mở form' : 'Thu gọn';
+      if (msgEl && isHidden) msgEl.classList.add('hidden');
+      if (!isHidden) this.syncPasswordFormUI();
+    });
+
+    document.getElementById('btn-settings-save-password')?.addEventListener('click', () => {
+      void this.handleChangePassword();
+    });
+
+    document.getElementById('settings-confirm-password')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') void this.handleChangePassword();
+    });
+  }
+
+  private syncPasswordFormUI(): void {
+    const needsLink = firebaseAuth.needsPasswordLink();
+    const titleEl = document.getElementById('settings-password-title');
+    const hintEl = document.getElementById('settings-password-hint');
+    const currentWrap = document.getElementById('settings-current-password-wrap');
+
+    if (needsLink) {
+      if (titleEl) titleEl.innerHTML = '<span>🔐</span><span>Thiết Lập Mật Khẩu Cho Tài Khoản Google</span>';
+      if (hintEl) hintEl.textContent = 'Tài khoản Google này chưa có mật khẩu. Đặt mật khẩu (tối thiểu 8 ký tự gồm chữ & số) để đăng nhập bằng Gmail.';
+      currentWrap?.classList.add('hidden');
+    } else {
+      if (titleEl) titleEl.innerHTML = '<span>🔐</span><span>Đổi Mật Khẩu Tài Khoản</span>';
+      if (hintEl) hintEl.textContent = 'Mật khẩu mới tối thiểu 8 ký tự, bao gồm cả chữ cái và chữ số.';
+      currentWrap?.classList.remove('hidden');
+    }
+  }
+
+  private showPasswordMessage(msg: string, type: 'info' | 'error' | 'success'): void {
+    const msgEl = document.getElementById('settings-password-msg');
+    if (!msgEl) return;
+    msgEl.classList.remove(
+      'hidden', 'bg-red-950/80', 'text-red-300', 'border-red-500/50',
+      'bg-emerald-950/80', 'text-emerald-300', 'border-emerald-500/50',
+      'bg-sky-950/80', 'text-sky-300', 'border-sky-500/50'
+    );
+    if (type === 'error') {
+      msgEl.classList.add('bg-red-950/80', 'text-red-300', 'border-red-500/50');
+    } else if (type === 'success') {
+      msgEl.classList.add('bg-emerald-950/80', 'text-emerald-300', 'border-emerald-500/50');
+    } else {
+      msgEl.classList.add('bg-sky-950/80', 'text-sky-300', 'border-sky-500/50');
+    }
+    msgEl.textContent = msg;
+  }
+
+  public async handleChangePassword(): Promise<void> {
+    const currentInput = document.getElementById('settings-current-password') as HTMLInputElement | null;
+    const newInput = document.getElementById('settings-new-password') as HTMLInputElement | null;
+    const confirmInput = document.getElementById('settings-confirm-password') as HTMLInputElement | null;
+    const saveBtn = document.getElementById('btn-settings-save-password') as HTMLButtonElement | null;
+
+    const currentPassword = currentInput?.value || '';
+    const newPassword = newInput?.value || '';
+    const confirmPassword = confirmInput?.value || '';
+    const needsLink = firebaseAuth.needsPasswordLink();
+
+    if (!needsLink && !currentPassword) {
+      this.showPasswordMessage('Vui lòng nhập mật khẩu hiện tại!', 'error');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      this.showPasswordMessage('Mật khẩu xác nhận không khớp!', 'error');
+      return;
+    }
+
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'ĐANG CẬP NHẬT...';
+    }
+    this.showPasswordMessage('Đang cập nhật mật khẩu...', 'info');
+
+    const result = await firebaseAuth.changePassword(currentPassword, newPassword);
+
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'CẬP NHẬT MẬT KHẨU';
+    }
+
+    if (!result.success) {
+      this.showPasswordMessage(result.error || 'Không thể cập nhật mật khẩu!', 'error');
+      return;
+    }
+
+    if (currentInput) currentInput.value = '';
+    if (newInput) newInput.value = '';
+    if (confirmInput) confirmInput.value = '';
+    this.syncPasswordFormUI();
+    this.showPasswordMessage('✦ Cập nhật mật khẩu thành công!', 'success');
+    eventBus.emit('ui:banner', '✦ Đã cập nhật mật khẩu tài khoản thành công!');
   }
 
   public async executeLogout(): Promise<void> {
@@ -263,6 +364,8 @@ export class GameSettingsModalComponent {
     if (emailEl) {
       emailEl.textContent = usernameOrEmail;
     }
+
+    this.syncPasswordFormUI();
 
     // 4. Server
     const serverEl = document.getElementById('settings-server-name');

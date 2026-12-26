@@ -1,4 +1,4 @@
-import { firebaseAuth, UserProfile, validateUsername } from '../../services/firebaseAuthService.js';
+import { firebaseAuth, UserProfile, validateUsername, validateEmailFormat, validatePassword } from '../../services/firebaseAuthService.js';
 
 export class RegisterComponent {
   private msgBox: HTMLElement | null = null;
@@ -45,7 +45,7 @@ export class RegisterComponent {
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
           </svg>
           <span class="text-white/35 mx-3 select-none">|</span>
-          <input id="reg-password" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)..."
+          <input id="reg-password" type="password" placeholder="Mật khẩu (tối thiểu 8 ký tự, chữ & số)..."
                  class="w-full bg-transparent text-white text-sm focus:outline-none placeholder-white/65" />
         </div>
 
@@ -105,21 +105,23 @@ export class RegisterComponent {
     const rawUsername = (document.getElementById('reg-username') as HTMLInputElement)?.value || '';
     const usernameCheck = validateUsername(rawUsername);
     const username = usernameCheck.normalized;
-    const email = (document.getElementById('reg-email') as HTMLInputElement)?.value.trim().toLowerCase();
-    const pass = (document.getElementById('reg-password') as HTMLInputElement)?.value;
-    const repass = (document.getElementById('reg-repassword') as HTMLInputElement)?.value;
-    const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
+    const rawEmail = (document.getElementById('reg-email') as HTMLInputElement)?.value || '';
+    const emailCheck = validateEmailFormat(rawEmail);
+    const email = emailCheck.normalized;
+    const pass = (document.getElementById('reg-password') as HTMLInputElement)?.value || '';
+    const repass = (document.getElementById('reg-repassword') as HTMLInputElement)?.value || '';
 
     if (!usernameCheck.valid) {
       this.showMessage(usernameCheck.error || 'Tên đăng nhập không hợp lệ!', 'error');
       return;
     }
-    if (!email || !emailRegex.test(email)) {
-      this.showMessage('Vui lòng nhập đúng định dạng email (vd: tenban@gmail.com)!', 'error');
+    if (!emailCheck.valid) {
+      this.showMessage(emailCheck.error || 'Vui lòng nhập đúng định dạng email (vd: tenban@gmail.com)!', 'error');
       return;
     }
-    if (!pass || pass.length < 6) {
-      this.showMessage('Mật khẩu yêu cầu ít nhất 6 ký tự!', 'error');
+    const passCheck = validatePassword(pass, true);
+    if (!passCheck.valid) {
+      this.showMessage(passCheck.error || 'Mật khẩu phải có ít nhất 8 ký tự gồm chữ và số!', 'error');
       return;
     }
     if (pass !== repass) {
@@ -153,7 +155,13 @@ export class RegisterComponent {
       return;
     }
 
-    this.showMessage('Đăng ký tài khoản thành công! Đang chuyển cảnh...', 'success');
+    // Xóa mật khẩu trên form sau khi tạo xong
+    const passEl = document.getElementById('reg-password') as HTMLInputElement | null;
+    const repassEl = document.getElementById('reg-repassword') as HTMLInputElement | null;
+    if (passEl) passEl.value = '';
+    if (repassEl) repassEl.value = '';
+
+    this.showMessage('Đăng ký tài khoản thành công! Vui lòng đăng nhập...', 'success');
     if (this.onRegisterSuccessCallback) {
       this.onRegisterSuccessCallback(result.user);
     }

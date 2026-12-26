@@ -57,7 +57,7 @@ export class WorldEnteringComponent {
       console.warn('Nạp thế giới quá thời gian; chuyển sang chế độ khôi phục để không kẹt màn hình tải.');
       this.setProgress(100, 'Đã khôi phục và mở thế giới!');
       finishOnce();
-    }, 12000);
+    }, 18000);
 
     try {
       this.setProgress(5, 'Đang chuẩn bị nhập thế tu chân...');
@@ -66,7 +66,10 @@ export class WorldEnteringComponent {
       });
       window.clearTimeout(timeoutId);
       this.setProgress(100, 'Đã mở Cánh Cổng Tiên Giới!');
-      window.setTimeout(finishOnce, 350);
+      // Chờ 1 nhịp vẽ trình duyệt để toàn bộ HUD & canvas 3D sẵn sàng trước khi mờ màn hình tải
+      requestAnimationFrame(() => {
+        window.setTimeout(finishOnce, 280);
+      });
     } catch (err) {
       window.clearTimeout(timeoutId);
       console.error('Lỗi khi nạp thế giới:', err);

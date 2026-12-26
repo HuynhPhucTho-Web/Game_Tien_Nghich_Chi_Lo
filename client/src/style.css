@@ -814,51 +814,97 @@ body.mobile-controls-active .xx-mobile-tools-toggle {
 }
 
 body.mobile-controls-active #hud-top-toolbar {
-  position: fixed;
-  top: 3px;
-  left: 6px;
-  right: auto;
-  transform: none;
-  width: auto;
+  position: fixed !important;
+  top: calc(4px + env(safe-area-inset-top, 0px)) !important;
+  left: calc(8px + env(safe-area-inset-left, 0px)) !important;
+  right: auto !important;
+  transform: none !important;
+  width: auto !important;
   z-index: 28;
-  padding-top: 0;
+  padding-top: 0 !important;
 }
 
 body.mobile-controls-active #hud-top-toolbar > div {
-  flex-wrap: nowrap;
-  gap: 3px;
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
 }
 
+/* Header mobile: bỏ toàn bộ khung/hình nền, chỉ hiển thị dữ liệu & icon gọn sạch */
 body.mobile-controls-active #hud-top-toolbar .xx-menu-pill {
-  height: 20px;
-  padding: 0 2px;
-  border-width: 3px 7px;
-  font-size: 9px;
+  height: 22px !important;
+  padding: 0 2px !important;
+  background: transparent !important;
+  border: none !important;
+  border-image: none !important;
+  box-shadow: none !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.95));
+}
+
+body.mobile-controls-active #hud-top-toolbar #hud-perf-badge {
+  display: none !important;
+  align-items: center !important;
+  gap: 4px !important;
+  background: transparent !important;
+  border: none !important;
+  border-image: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.95));
 }
 
 body.mobile-controls-active #hud-left-col {
-  margin-top: 24px;
+  margin-top: 26px;
   width: 186px;
 }
 
 body.mobile-controls-active #hud-right-col {
-  margin-top: 24px;
+  margin-top: 26px;
 }
 
 body.mobile-controls-active #hud-right-col > div:first-child {
-  position: fixed;
-  top: 3px;
-  right: 6px;
+  position: fixed !important;
+  top: calc(4px + env(safe-area-inset-top, 0px)) !important;
+  right: calc(8px + env(safe-area-inset-right, 0px)) !important;
   z-index: 28;
-  gap: 4px;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
 }
 
+body.mobile-controls-active #hud-right-col #btn-top-fullscreen,
 body.mobile-controls-active #hud-right-col #btn-top-settings,
 body.mobile-controls-active #hud-right-col #btn-top-exit {
-  height: 20px;
-  padding: 0 2px;
-  border-width: 3px 8px;
-  font-size: 9px;
+  width: 22px !important;
+  min-width: 22px !important;
+  height: 22px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-image: none !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.95));
+}
+
+body.mobile-controls-active #hud-right-col #btn-top-fullscreen svg,
+body.mobile-controls-active #hud-right-col #btn-top-settings svg,
+body.mobile-controls-active #hud-right-col #btn-top-exit svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+body.mobile-controls-active #hud-right-col #btn-zone-header {
+  background: transparent !important;
+  border: none !important;
+  border-image: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.95));
 }
 
 body.mobile-controls-active .xx-quest-side-tab {
@@ -891,124 +937,205 @@ body.mobile-controls-active #mobile-quick-actions {
 }
 
 body.mobile-controls-active #btn-mobile-chat-toggle {
-  position: fixed;
-  top: calc(140px + env(safe-area-inset-top, 0px));
-  right: calc(8px + env(safe-area-inset-right, 0px));
+  position: fixed !important;
+  top: calc(140px + env(safe-area-inset-top, 0px)) !important;
+  right: calc(8px + env(safe-area-inset-right, 0px)) !important;
   z-index: 28;
-  min-width: 34px;
-  height: 26px;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-image: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 6px rgba(251, 191, 36, 0.45));
 }
 
 body.mobile-controls-active #btn-mobile-flight {
-  position: fixed;
-  right: calc(10px + env(safe-area-inset-right, 0px));
-  bottom: calc(106px + env(safe-area-inset-bottom, 0px));
+  position: fixed !important;
+  right: calc(10px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(124px + env(safe-area-inset-bottom, 0px)) !important;
   z-index: 28;
   min-width: 38px;
   height: 28px;
 }
 
-/* Bottom-Right-Center: Dời cụm Túi/Đạo Lộ/Ngồi + Đột Phá sang phải nằm ngay trên dãy chiêu thức */
+/* Cột dọc bên phải ngay dưới nút Chat — chỉ giữ icon gọn sạch, bỏ khung nền nặng */
 body.mobile-controls-active #hud-character-actions {
-  position: fixed;
-  left: auto;
-  right: calc(116px + env(safe-area-inset-right, 0px));
-  bottom: calc(46px + env(safe-area-inset-bottom, 0px));
-  z-index: 26;
-  width: 140px;
-  padding-top: 0;
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 3px;
+  position: fixed !important;
+  top: calc(178px + env(safe-area-inset-top, 0px)) !important;
+  right: calc(8px + env(safe-area-inset-right, 0px)) !important;
+  left: auto !important;
+  bottom: auto !important;
+  z-index: 28;
+  width: 32px !important;
+  padding: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 8px !important;
 }
 
 body.mobile-controls-active #hud-character-actions .grid {
-  gap: 3px;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  width: 100% !important;
 }
 
 body.mobile-controls-active #hud-character-actions .xx-btn-small {
-  height: 22px;
-  padding: 0 2px;
-  border-width: 3px 5px;
-  font-size: 9px;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-image: none !important;
+  box-shadow: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 6px rgba(251, 191, 36, 0.45));
+}
+
+body.mobile-controls-active #hud-character-actions .xx-btn-small svg,
+body.mobile-controls-active #btn-mobile-chat-toggle svg {
+  width: 22px !important;
+  height: 22px !important;
 }
 
 body.mobile-controls-active #btn-breakthrough-hud {
-  height: 22px;
+  height: 24px;
   font-size: 9px;
 }
 
 body.mobile-controls-active #hud-skill-cluster {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100vw;
-  height: 155px;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 172px !important;
   transform: none !important;
 }
 
-/* Dời 4 nút chiêu thức + Pháp Bảo sang phải nằm gần cụm nút thao tác */
-body.mobile-controls-active #hud-skill-cluster > div:has(#btn-skill-1) {
-  left: auto;
-  right: calc(224px + env(safe-area-inset-right, 0px));
-  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+/* Dãy 4 nút chiêu thức + Pháp Bảo tách đều 10px bằng ID + !important (không bao giờ đè nhau!) */
+body.mobile-controls-active #hud-skill-cluster > #wrap-skill-1 {
+  position: absolute !important;
+  left: auto !important;
+  right: calc(256px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
 }
-body.mobile-controls-active #hud-skill-cluster > div:has(#btn-skill-2) {
-  left: auto;
-  right: calc(188px + env(safe-area-inset-right, 0px));
-  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+body.mobile-controls-active #hud-skill-cluster > #wrap-skill-2 {
+  position: absolute !important;
+  left: auto !important;
+  right: calc(212px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
 }
-body.mobile-controls-active #hud-skill-cluster > div:has(#btn-skill-3) {
-  left: auto;
-  right: calc(152px + env(safe-area-inset-right, 0px));
-  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+body.mobile-controls-active #hud-skill-cluster > #wrap-skill-3 {
+  position: absolute !important;
+  left: auto !important;
+  right: calc(168px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
 }
 body.mobile-controls-active #hud-skill-cluster > div:has(#btn-phap-bao) {
-  left: auto;
-  right: calc(116px + env(safe-area-inset-right, 0px));
-  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  position: absolute !important;
+  left: auto !important;
+  right: calc(124px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
 }
 body.mobile-controls-active #hud-skill-cluster > div:has(#btn-phap-bao) > span {
-  display: none;
+  display: none !important;
 }
 body.mobile-controls-active #hud-skill-cluster .xx-sub-skill-btn,
 body.mobile-controls-active #hud-skill-cluster .xx-phap-bao-btn {
-  width: 32px;
-  height: 32px;
+  width: 36px !important;
+  height: 36px !important;
 }
 
-/* Cụm bên phải: Đánh thường, Tương tác, Nhảy/Bay Lên, Hạ Xuống, Ngự Kiếm, Hành Động */
-body.mobile-controls-active #hud-skill-cluster > div:has(#btn-main-attack) {
-  right: calc(8px + env(safe-area-inset-right, 0px));
-  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+/* Nút Ngừng Bay chỉ hiện khi đang bay — đặt đúng khe trống Skill 3 để KHÔNG chồng lên nút khác */
+body.mobile-controls-active #hud-skill-cluster > #wrap-fly-stop {
+  position: absolute !important;
+  left: auto !important;
+  right: calc(168px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* Nút Lộn / Né nằm hàng trên các nút chiêu trên mobile (thẳng cột với Pháp Bảo, không chồng) */
+body.mobile-controls-active #hud-skill-cluster > #wrap-dodge-roll {
+  position: absolute !important;
+  left: auto !important;
+  right: calc(124px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+}
+body.mobile-controls-active #hud-skill-cluster > #wrap-dodge-roll .xx-action-btn {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+/* Nút Né Phải nằm hàng trên các nút chiêu bên cạnh nút Lộn (thẳng cột với Skill 3, không chồng) */
+body.mobile-controls-active #hud-skill-cluster > #wrap-dodge-right {
+  position: absolute !important;
+  left: auto !important;
+  right: calc(168px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+}
+body.mobile-controls-active #hud-skill-cluster > #wrap-dodge-right .xx-action-btn {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+/* Nút Né Trái nằm hàng trên các nút chiêu bên cạnh nút Né Phải (thẳng cột với Skill 2, không chồng) */
+body.mobile-controls-active #hud-skill-cluster > #wrap-dodge-left {
+  position: absolute !important;
+  left: auto !important;
+  right: calc(212px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+}
+body.mobile-controls-active #hud-skill-cluster > #wrap-dodge-left .xx-action-btn {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+/* Cụm bên phải: Đánh thường, Tương tác, Nhảy/Bay Lên, Hạ Xuống, Hành Động tách đều >= 10px */
+body.mobile-controls-active #hud-skill-cluster > #wrap-main-attack {
+  position: absolute !important;
+  left: auto !important;
+  right: calc(10px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
 }
 body.mobile-controls-active #hud-skill-cluster .xx-main-attack-btn {
-  width: 50px;
-  height: 50px;
+  width: 52px !important;
+  height: 52px !important;
 }
 body.mobile-controls-active #hud-skill-cluster > div:has(#btn-interact-action) {
-  right: calc(64px + env(safe-area-inset-right, 0px));
-  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  position: absolute !important;
+  left: auto !important;
+  right: calc(72px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
 }
-body.mobile-controls-active #hud-skill-cluster > div:has(#btn-jump-ascend),
-body.mobile-controls-active #hud-skill-cluster > div:has(#btn-fly-ascend) {
-  right: calc(10px + env(safe-area-inset-right, 0px));
-  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+body.mobile-controls-active #hud-skill-cluster > #wrap-jump-ground,
+body.mobile-controls-active #hud-skill-cluster > #wrap-fly-ascend {
+  position: absolute !important;
+  left: auto !important;
+  right: calc(16px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
 }
-body.mobile-controls-active #hud-skill-cluster > div:has(#btn-fly-descend) {
-  right: calc(64px + env(safe-area-inset-right, 0px));
-  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+body.mobile-controls-active #hud-skill-cluster > #wrap-fly-descend {
+  position: absolute !important;
+  left: auto !important;
+  right: calc(72px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
 }
 body.mobile-controls-active #hud-action-menu-root {
-  right: calc(64px + env(safe-area-inset-right, 0px));
-  top: auto;
-  bottom: calc(106px + env(safe-area-inset-bottom, 0px));
-  transform: none;
+  right: calc(72px + env(safe-area-inset-right, 0px)) !important;
+  top: auto !important;
+  bottom: calc(124px + env(safe-area-inset-bottom, 0px)) !important;
+  transform: none !important;
 }
 body.mobile-controls-active #action-menu-popup {
-  position: fixed;
-  right: calc(108px + env(safe-area-inset-right, 0px));
-  bottom: calc(106px + env(safe-area-inset-bottom, 0px));
+  position: fixed !important;
+  right: calc(16px + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(120px + env(safe-area-inset-bottom, 0px)) !important;
   max-height: 52dvh;
 }
 
@@ -1018,7 +1145,7 @@ body.mobile-controls-active #hud-chat-panel.mobile-chat-open {
   right: auto;
   top: auto;
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-  width: clamp(205px, calc(100vw - 384px), 295px);
+  width: clamp(190px, calc(100vw - 428px), 295px);
   max-height: 148px;
   z-index: 42;
 }
@@ -1404,12 +1531,9 @@ body.mobile-controls-active #hud-chat-panel {
     padding: 0;
   }
 
-  /* Minimap/FPS không chiếm khu vực quan sát nhân vật */
+  /* Ẩn khung đếm FPS */
   #hud-perf-badge {
-    position: fixed;
-    top: 4px;
-    right: 105px;
-    height: 18px;
+    display: none !important;
     border: 0;
     background: transparent;
     box-shadow: none;

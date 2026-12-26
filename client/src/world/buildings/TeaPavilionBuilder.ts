@@ -366,7 +366,13 @@ export class TeaPavilionBuilder {
   private static splashParticles: THREE.Mesh[] = [];
   private static animatedRipples: THREE.Mesh[] = [];
   private static interactiveChairs: InteractiveChair[] = [];
+  private static chairCups = new Map<string, THREE.Object3D>();
   private static config: TeaPavilionConfig = DAO_HOA_PAVILION_CFG;
+
+  public static setCupVisibleForChair(chairId: string, visible: boolean): void {
+    const cup = this.chairCups.get(chairId);
+    if (cup) cup.visible = visible;
+  }
 
   /** Converts a world (wx, wz) point into local Trà Đình Thủy Tạ coordinates. */
   public static worldToLocal(wx: number, wz: number): { lx: number; lz: number } {
@@ -1029,27 +1035,63 @@ export class TeaPavilionBuilder {
     tray.position.set(0, tableH + 0.07 + EPS, 0);
     tableGroup.add(tray);
 
-    const potBody = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), jadeCeramicMat);
-    potBody.scale.set(1, 0.8, 1);
-    potBody.position.set(-0.12, tableH + 0.18, 0);
-    tableGroup.add(potBody);
-    const potLid = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), jadeCeramicMat);
-    potLid.position.set(-0.12, tableH + 0.29, 0);
-    tableGroup.add(potLid);
-    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.028, 0.14, 6), jadeCeramicMat);
-    spout.position.set(0.02, tableH + 0.2, 0);
-    spout.rotation.z = -0.85;
-    tableGroup.add(spout);
+    // Ấm trà đầy đủ: chân đế, thân, nắp & núm nắp, vòi rót cong, quai cầm cong
+    const potGrp = new THREE.Group();
+    potGrp.position.set(-0.12, tableH + 0.09 + EPS, 0);
+    const potBase = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.085, 0.02, 14), jadeCeramicMat);
+    potBase.position.y = 0.01;
+    potGrp.add(potBase);
+    const potBody = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), jadeCeramicMat);
+    potBody.scale.set(1, 0.78, 1);
+    potBody.position.y = 0.105;
+    potGrp.add(potBody);
+    const potLid = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.074, 0.022, 14), jadeCeramicMat);
+    potLid.position.y = 0.20;
+    potGrp.add(potLid);
+    const potKnob = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), jadeCeramicMat);
+    potKnob.position.y = 0.224;
+    potGrp.add(potKnob);
+    const spoutCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.11, 0.09, 0),
+      new THREE.Vector3(0.175, 0.11, 0),
+      new THREE.Vector3(0.21, 0.168, 0),
+      new THREE.Vector3(0.235, 0.195, 0),
+    ]);
+    potGrp.add(new THREE.Mesh(new THREE.TubeGeometry(spoutCurve, 12, 0.018, 8, false), jadeCeramicMat));
+    const handleCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.105, 0.165, 0),
+      new THREE.Vector3(-0.195, 0.172, 0),
+      new THREE.Vector3(-0.212, 0.105, 0),
+      new THREE.Vector3(-0.175, 0.058, 0),
+      new THREE.Vector3(-0.11, 0.066, 0),
+    ]);
+    potGrp.add(new THREE.Mesh(new THREE.TubeGeometry(handleCurve, 14, 0.015, 8, false), jadeCeramicMat));
+    tableGroup.add(potGrp);
 
-    [
-      [0.22, -0.14],
-      [0.22, 0.14],
-      [0.06, 0.16],
-      [0.06, -0.16],
-    ].forEach(([cx, cz]) => {
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.028, 0.06, 10), ceramicMat);
-      cup.position.set(cx, tableH + 0.12 + EPS, cz);
-      tableGroup.add(cup);
+    // Đặt 4 tách trà gốm trắng đồng bộ màu sắc, kiểu dáng & kích thước thật với tách trên tay nhân vật
+    this.chairCups.clear();
+    const cupSurfaceY = tableH + 0.05 + EPS;
+    const cupMatShared = new THREE.MeshStandardMaterial({ color: 0xe9e7e2, roughness: 0.35, metalness: 0.04 });
+    const cupLiqMat = new THREE.MeshBasicMaterial({ color: 0xc28a38, transparent: true, opacity: 0.88 });
+    const chairCupDefs: Array<[string, number, number]> = [
+      ['chair_nw', -0.74, -0.52],
+      ['chair_ne', 0.38, -0.52],
+      ['chair_w', -1.02, 0.24],
+      ['chair_e', 1.02, -0.24],
+    ];
+    chairCupDefs.forEach(([cid, cx, cz]) => {
+      const cupGrp = new THREE.Group();
+      cupGrp.name = `TeaCup_${cid}`;
+      cupGrp.position.set(cx, cupSurfaceY, cz);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.025, 0.050, 14), cupMatShared);
+      body.position.y = 0.025;
+      cupGrp.add(body);
+      const liq = new THREE.Mesh(new THREE.CircleGeometry(0.033, 14), cupLiqMat);
+      liq.rotation.x = -Math.PI / 2;
+      liq.position.y = 0.046;
+      cupGrp.add(liq);
+      tableGroup.add(cupGrp);
+      this.chairCups.set(cid, cupGrp);
     });
 
     const censer = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.11, 10), goldMat);

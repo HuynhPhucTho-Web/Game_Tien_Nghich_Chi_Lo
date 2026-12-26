@@ -78,10 +78,28 @@ export const CHARACTER_MODELS: CharacterModelDef[] = [
     defaultSkinId: 'robe_06_original_blue',
     skins: NAM_PHAM_NHAN_SKINS,
   },
+  {
+    id: 'nu_kiem_khach',
+    name: 'Nữ Kiếm Khách',
+    title: 'Xích Huyết Tiên Tử',
+    avatar: '/models/figure/nu_kiem_khach/avatar.png',
+    basePath: '/models/figure/nu_kiem_khach/',
+    defaultSkinId: 'nu_kiem_khach_original',
+    skins: [
+      {
+        id: 'nu_kiem_khach_original',
+        label: 'Nguyên Bản',
+        path: '',
+        robePreview: '/models/figure/nu_kiem_khach/avatar.png',
+        colorHex: '#dc2626',
+        desc: 'Xích Y Giáp Chiến Nguyên Bản',
+      },
+    ],
+  },
 ];
 
 export const PLAYER_SKIN_TEXTURES: Record<string, SkinTextureOption> = {
-  ...Object.fromEntries(NAM_PHAM_NHAN_SKINS.map((s) => [s.id, s])),
+  ...Object.fromEntries(CHARACTER_MODELS.flatMap((m) => m.skins).map((s) => [s.id, s])),
   // Legacy aliases for previously saved Firestore characters
   texture1: {
     id: 'texture1',

@@ -1,5 +1,6 @@
 import { InventorySystem } from '../systems/InventorySystem.js';
 import { eventBus } from '../core/EventBus.js';
+import { MODEL_THUMB_CACHE, ensureWeaponThumbnails } from './weaponThumbnail.js';
 
 export class InventoryComponent {
   private modal: HTMLElement;
@@ -57,6 +58,7 @@ export class InventoryComponent {
     }
 
     const item = slot.item;
+    const isEquippedSword = Boolean(item.isSword && this.inventorySystem.getActiveSword()?.id === item.id);
     const qualityColors: Record<string, string> = {
       common: 'text-slate-200 border-slate-500',
       rare: 'text-sky-300 border-sky-400',
@@ -64,11 +66,19 @@ export class InventoryComponent {
       legendary: 'text-amber-300 border-amber-400'
     };
     const colClass = qualityColors[item.quality] || qualityColors.common;
+    const thumbUrl = item.modelPath ? MODEL_THUMB_CACHE.get(item.modelPath) : undefined;
+    const iconHtml = item.modelPath && thumbUrl
+      ? `<img src="${thumbUrl}" alt="${item.name}" class="w-10 h-10 object-contain drop-shadow-[0_0_6px_rgba(251,191,36,0.5)]" />`
+      : item.icon;
+    const atkHtml = item.effect.atk
+      ? `<div class="text-[11px] font-semibold text-rose-300 mb-2">⚔️ +${item.effect.atk} Công Lực${isEquippedSword ? ' <span class="text-emerald-300">(Đang trang bị)</span>' : ''}</div>`
+      : '';
 
     this.selectedItemDetailEl.innerHTML = `
       <div class="flex items-center gap-3 mb-2">
-        <div class="w-12 h-12 rounded-xl bg-slate-900 border ${colClass} flex items-center justify-center text-2xl shadow">
-          ${item.icon}
+        <div class="relative w-12 h-12 rounded-xl bg-slate-900 border ${colClass} flex items-center justify-center text-2xl shadow overflow-hidden shrink-0">
+          ${iconHtml}
+          ${item.modelPath ? '<span class="absolute bottom-0 right-0 px-1 text-[8px] font-bold bg-black/75 text-amber-300 rounded-tl">3D</span>' : ''}
         </div>
         <div>
           <h4 class="font-xianxia font-bold ${colClass} text-base">${item.name}</h4>
@@ -77,13 +87,20 @@ export class InventoryComponent {
           </span>
         </div>
       </div>
+      ${atkHtml}
       <p class="text-xs text-slate-300 leading-relaxed mb-3">${item.description}</p>
     `;
 
-    const useBtn = document.getElementById('btn-use-selected-item');
+    const useBtn = document.getElementById('btn-use-selected-item') as HTMLButtonElement | null;
     if (useBtn) {
       useBtn.classList.remove('hidden');
-      useBtn.textContent = item.type === 'pill' || item.type === 'artifact' ? 'Sử Dụng' : 'Trang Bị';
+      if (isEquippedSword) {
+        useBtn.textContent = '✓ Đang Trang Bị';
+        useBtn.disabled = true;
+      } else {
+        useBtn.disabled = false;
+        useBtn.textContent = item.type === 'pill' || item.type === 'artifact' ? 'Sử Dụng' : 'Trang Bị';
+      }
     }
   }
 
@@ -95,15 +112,41 @@ export class InventoryComponent {
       this.stonesTextEl.textContent = this.inventorySystem.spiritStones.toString();
     }
 
+    const modelItems = this.inventorySystem.slots
+      .filter((s): s is NonNullable<typeof s> => Boolean(s?.item.modelPath))
+      .map((s) => s.item);
+    if (modelItems.some((it) => it.modelPath && !MODEL_THUMB_CACHE.has(it.modelPath))) {
+      void ensureWeaponThumbnails(modelItems).then(() => {
+        if (!this.modal.classList.contains('hidden')) {
+          this.render();
+          if (this.selectedSlotIndex !== null) {
+            this.selectSlot(this.selectedSlotIndex);
+          }
+        }
+      });
+    }
+
+    const activeSwordId = this.inventorySystem.getActiveSword()?.id ?? null;
+
     this.inventorySystem.slots.forEach((slot, idx) => {
+      const isEquippedSword = Boolean(slot?.item.isSword && activeSwordId === slot.item.id);
       const cell = document.createElement('div');
-      cell.className = `w-12 h-12 sm:w-14 sm:h-14 rounded-xl border bg-slate-950/80 hover:border-amber-300 transition cursor-pointer relative flex items-center justify-center ${
-        this.selectedSlotIndex === idx ? 'border-amber-400 ring-2 ring-amber-400/50' : 'border-amber-400/30'
+      cell.className = `w-12 h-12 sm:w-14 sm:h-14 rounded-xl border bg-slate-950/80 hover:border-amber-300 transition cursor-pointer relative flex items-center justify-center overflow-hidden ${
+        this.selectedSlotIndex === idx
+          ? 'border-amber-400 ring-2 ring-amber-400/50'
+          : isEquippedSword
+          ? 'border-emerald-400/80 ring-1 ring-emerald-400/40'
+          : 'border-amber-400/30'
       }`;
 
       if (slot) {
+        const thumbUrl = slot.item.modelPath ? MODEL_THUMB_CACHE.get(slot.item.modelPath) : undefined;
+        const visual = slot.item.modelPath && thumbUrl
+          ? `<img src="${thumbUrl}" alt="${slot.item.name}" class="w-11 h-11 object-contain drop-shadow-[0_0_6px_rgba(251,191,36,0.45)]" />`
+          : `<span class="text-2xl">${slot.item.icon}</span>`;
         cell.innerHTML = `
-          <span class="text-2xl">${slot.item.icon}</span>
+          ${visual}
+          ${isEquippedSword ? `<span class="absolute top-0.5 left-0.5 px-1 rounded bg-emerald-600/90 text-[7px] font-bold text-white uppercase">E</span>` : ''}
           <span class="absolute bottom-1 right-1 px-1 rounded bg-black/80 font-mono text-[9px] font-bold text-amber-200">
             ${slot.count}
           </span>

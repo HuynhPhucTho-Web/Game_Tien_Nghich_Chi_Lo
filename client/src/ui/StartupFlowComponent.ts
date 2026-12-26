@@ -10,6 +10,7 @@ import { ResourceLoaderComponent } from './startup/ResourceLoaderComponent.js';
 import { LoginComponent } from './startup/LoginComponent.js';
 import { RegisterComponent } from './startup/RegisterComponent.js';
 import { ForgotPasswordComponent } from './startup/ForgotPasswordComponent.js';
+import { SetPasswordComponent } from './startup/SetPasswordComponent.js';
 import { CharacterSelectComponent } from './startup/CharacterSelectComponent.js';
 import { WorldEnteringComponent } from './startup/WorldEnteringComponent.js';
 
@@ -34,6 +35,7 @@ export class StartupFlowComponent {
   public loginComponent!: LoginComponent;
   public registerComponent!: RegisterComponent;
   public forgotPasswordComponent!: ForgotPasswordComponent;
+  public setPasswordComponent!: SetPasswordComponent;
   public characterSelectComponent!: CharacterSelectComponent;
   public worldEnteringComponent!: WorldEnteringComponent;
 
@@ -106,16 +108,19 @@ export class StartupFlowComponent {
               </div>
 
               <!-- SLIDER TRACK VỚI HIỆU ỨNG TRƯỢT TỪ PHẢI SANG TRÁI -->
-              <div class="overflow-hidden w-full relative pb-2">
-                <div id="step2-slider-track" class="flex w-[300%] transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)]">
+              <div id="step2-slider-viewport" class="overflow-clip w-full relative pb-2">
+                <div id="step2-slider-track" class="flex w-[400%] transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)]">
                   <!-- SLIDE 1: ĐĂNG NHẬP -->
-                  <div id="slide-login-container" class="w-1/3 px-1.5 shrink-0"></div>
+                  <div id="slide-login-container" class="w-1/4 px-1.5 shrink-0"></div>
 
                   <!-- SLIDE 2: ĐĂNG KÝ -->
-                  <div id="slide-register-container" class="w-1/3 px-1.5 shrink-0"></div>
+                  <div id="slide-register-container" class="w-1/4 px-1.5 shrink-0"></div>
 
                   <!-- SLIDE 3: QUÊN MẬT KHẨU -->
-                  <div id="slide-forgot-container" class="w-1/3 px-1.5 shrink-0"></div>
+                  <div id="slide-forgot-container" class="w-1/4 px-1.5 shrink-0"></div>
+
+                  <!-- SLIDE 4: ĐẶT MẬT KHẨU CHO TÀI KHOẢN GOOGLE -->
+                  <div id="slide-setpass-container" class="w-1/4 px-1.5 shrink-0"></div>
                 </div>
               </div>
 
@@ -144,25 +149,47 @@ export class StartupFlowComponent {
     const slideLoginContainer = document.getElementById('slide-login-container')!;
     const slideRegisterContainer = document.getElementById('slide-register-container')!;
     const slideForgotContainer = document.getElementById('slide-forgot-container')!;
+    const slideSetPassContainer = document.getElementById('slide-setpass-container')!;
 
     // 1. Khởi tạo Component Bước 1: Load tài nguyên
     this.resourceLoader = new ResourceLoaderComponent(mainBody);
 
-    // 2. Khởi tạo Component Bước 2: Đăng nhập, Đăng ký, Quên mật khẩu
+    // 2. Khởi tạo Component Bước 2: Đăng nhập, Đăng ký, Quên mật khẩu, Đặt mật khẩu Google
     this.loginComponent = new LoginComponent(
       slideLoginContainer,
       (user) => {
         this.currentUser = user;
         this.goToStep(3);
       },
-      (tab) => this.switchStep2Tab(tab)
+      (tab) => this.switchStep2Tab(tab),
+      (googleUser) => {
+        this.currentUser = googleUser;
+        this.setPasswordComponent.setUser(googleUser);
+        this.switchStep2Tab('setpass');
+      }
     );
 
     this.registerComponent = new RegisterComponent(
       slideRegisterContainer,
       (user) => {
-        this.currentUser = user;
-        this.goToStep(3);
+        // Tạo tài khoản thành công -> quay lại tab Đăng nhập & điền sẵn username
+        this.switchStep2Tab('login');
+        const loginInput = document.getElementById('login-username') as HTMLInputElement | null;
+        const passInput = document.getElementById('login-password') as HTMLInputElement | null;
+        if (loginInput) loginInput.value = user.username || user.email;
+        if (passInput) {
+          passInput.value = '';
+          window.setTimeout(() => passInput.focus({ preventScroll: true }), 520);
+        }
+        const msgBox = document.getElementById('step2-msg');
+        if (msgBox) {
+          msgBox.classList.remove(
+            'hidden', 'bg-red-950/80', 'text-red-300', 'border-red-500/50',
+            'bg-sky-950/80', 'text-sky-300', 'border-sky-500/50'
+          );
+          msgBox.classList.add('bg-emerald-950/80', 'text-emerald-300', 'border', 'border-emerald-500/50');
+          msgBox.textContent = `Đăng ký thành công [${user.username}]! Vui lòng đăng nhập để tiến nhập Tiên Môn.`;
+        }
       },
       (tab) => this.switchStep2Tab(tab)
     );
@@ -170,6 +197,18 @@ export class StartupFlowComponent {
     this.forgotPasswordComponent = new ForgotPasswordComponent(
       slideForgotContainer,
       (tab) => this.switchStep2Tab(tab)
+    );
+
+    this.setPasswordComponent = new SetPasswordComponent(
+      slideSetPassContainer,
+      (user) => {
+        this.currentUser = user;
+        this.goToStep(3);
+      },
+      (user) => {
+        this.currentUser = user;
+        this.goToStep(3);
+      }
     );
 
     // 3. Khởi tạo Component Bước 3: Chọn và tạo nhân vật
@@ -200,10 +239,12 @@ export class StartupFlowComponent {
     document.getElementById('btn-step2-back')?.addEventListener('click', () => this.goToStep(1));
   }
 
-  private switchStep2Tab(tab: 'login' | 'register' | 'forgot'): void {
+  private switchStep2Tab(tab: 'login' | 'register' | 'forgot' | 'setpass'): void {
     const bLogin = document.getElementById('tab-btn-login');
     const bReg = document.getElementById('tab-btn-register');
+    const viewport = document.getElementById('step2-slider-viewport');
     const track = document.getElementById('step2-slider-track');
+    if (viewport) viewport.scrollLeft = 0;
 
     const activeBtnCls = ['bg-gradient-to-r', 'from-amber-500', 'to-yellow-400', 'text-slate-950', 'font-bold', 'shadow-[0_0_15px_rgba(251,191,36,0.5)]'];
     const inactiveBtnCls = ['text-white/60'];
@@ -215,14 +256,21 @@ export class StartupFlowComponent {
       bReg?.classList.remove(...activeBtnCls);
       bReg?.classList.add(...inactiveBtnCls);
     } else if (tab === 'register') {
-      if (track) track.style.transform = 'translateX(-33.333333%)';
+      if (track) track.style.transform = 'translateX(-25%)';
       bReg?.classList.add(...activeBtnCls);
       bReg?.classList.remove(...inactiveBtnCls);
       bLogin?.classList.remove(...activeBtnCls);
       bLogin?.classList.add(...inactiveBtnCls);
-    } else {
+    } else if (tab === 'forgot') {
       // Forgot Password slide
-      if (track) track.style.transform = 'translateX(-66.666666%)';
+      if (track) track.style.transform = 'translateX(-50%)';
+      bLogin?.classList.remove(...activeBtnCls);
+      bLogin?.classList.add(...inactiveBtnCls);
+      bReg?.classList.remove(...activeBtnCls);
+      bReg?.classList.add(...inactiveBtnCls);
+    } else {
+      // Set Password slide (sau khi đăng nhập Google lần đầu)
+      if (track) track.style.transform = 'translateX(-75%)';
       bLogin?.classList.remove(...activeBtnCls);
       bLogin?.classList.add(...inactiveBtnCls);
       bReg?.classList.remove(...activeBtnCls);
@@ -324,22 +372,13 @@ export class StartupFlowComponent {
       this.resizeVideoHandler = null;
     }
 
-    // Hiệu ứng mờ dần (fade out) container startup flow & dừng giải mã video khi vào game 3D
-    if (this.container) {
-      this.container.classList.add('opacity-0', 'pointer-events-none');
-      setTimeout(() => {
-        const video = document.getElementById('startup-login-video') as HTMLVideoElement | null;
-        if (video) video.pause();
-        this.container?.classList.add('hidden');
-      }, 700);
-    }
-
     // Hiển thị HUD in-game sau khi world đã tải xong (xóa cả native hidden)
     const hudRoot = document.getElementById('in-game-hud-root');
     if (hudRoot) {
       hudRoot.removeAttribute('hidden');
       hudRoot.removeAttribute('style');
       hudRoot.classList.remove('hidden');
+      void hudRoot.offsetWidth;
     }
 
     // Gọi callback và phát eventBus để vào thế giới 3D
@@ -351,6 +390,13 @@ export class StartupFlowComponent {
     eventBus.emit('game:server_selected', this.selectedServer);
     eventBus.emit('game:entered_world', { character, server: this.selectedServer });
     eventBus.emit('ui:banner', `✦ Chào mừng Đạo Hữu [${character.name}] tiến nhập Thiên Hà Tiên Cảnh!`);
+
+    // Ẩn ngay màn hình tải sau khi lớp chớp mắt đen đã che màn hình, để người chơi thấy trọn vẹn từ Frame 1
+    if (this.container) {
+      const video = document.getElementById('startup-login-video') as HTMLVideoElement | null;
+      if (video) video.pause();
+      this.container.classList.add('opacity-0', 'pointer-events-none', 'hidden');
+    }
   }
 
   public open(step: number = 1): void {

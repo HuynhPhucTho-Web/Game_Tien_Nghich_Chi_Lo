@@ -1,17 +1,20 @@
-import { firebaseAuth, UserProfile } from '../../services/firebaseAuthService.js';
+import { firebaseAuth, UserProfile, validateLoginIdentifier, validatePassword } from '../../services/firebaseAuthService.js';
 
 export class LoginComponent {
   private msgBox: HTMLElement | null = null;
   private onLoginSuccessCallback?: (user: UserProfile) => void;
   private onSwitchTabCallback?: (tab: 'register' | 'forgot') => void;
+  private onGoogleNeedsPasswordCallback?: (user: UserProfile) => void;
 
   constructor(
     private parentContainer: HTMLElement,
     onSuccess?: (user: UserProfile) => void,
-    onSwitchTab?: (tab: 'register' | 'forgot') => void
+    onSwitchTab?: (tab: 'register' | 'forgot') => void,
+    onGoogleNeedsPassword?: (user: UserProfile) => void
   ) {
     this.onLoginSuccessCallback = onSuccess;
     this.onSwitchTabCallback = onSwitchTab;
+    this.onGoogleNeedsPasswordCallback = onGoogleNeedsPassword;
     this.render();
     this.bindEvents();
   }
@@ -106,17 +109,24 @@ export class LoginComponent {
   }
 
   public async handleLogin(): Promise<void> {
-    const userVal = (document.getElementById('login-username') as HTMLInputElement)?.value.trim();
-    const passVal = (document.getElementById('login-password') as HTMLInputElement)?.value;
+    const rawUserVal = (document.getElementById('login-username') as HTMLInputElement)?.value || '';
+    const passVal = (document.getElementById('login-password') as HTMLInputElement)?.value || '';
 
-    if (!userVal || !passVal) {
-      this.showMessage('Vui lòng nhập đầy đủ tài khoản và mật khẩu!', 'error');
+    const idCheck = validateLoginIdentifier(rawUserVal);
+    if (!idCheck.valid) {
+      this.showMessage(idCheck.error || 'Vui lòng nhập đúng tên đăng nhập hoặc email!', 'error');
+      return;
+    }
+
+    const passCheck = validatePassword(passVal, false);
+    if (!passCheck.valid) {
+      this.showMessage(passCheck.error || 'Mật khẩu phải có ít nhất 8 ký tự!', 'error');
       return;
     }
 
     this.showMessage('Đang tiến nhập Tiên Môn...', 'info');
 
-    const result = await firebaseAuth.login(userVal, passVal);
+    const result = await firebaseAuth.login(idCheck.normalized, passVal);
     if (!result.success || !result.user) {
       this.showMessage(result.error || 'Đăng nhập thất bại!', 'error');
       return;
@@ -133,6 +143,12 @@ export class LoginComponent {
     const result = await firebaseAuth.loginWithGoogle();
     if (!result.success || !result.user) {
       this.showMessage(result.error || 'Đăng nhập Google thất bại!', 'error');
+      return;
+    }
+
+    if (result.needsPasswordSetup && this.onGoogleNeedsPasswordCallback) {
+      this.showMessage('Đăng nhập Google thành công! Vui lòng đặt mật khẩu cho tài khoản.', 'info');
+      this.onGoogleNeedsPasswordCallback(result.user);
       return;
     }
 

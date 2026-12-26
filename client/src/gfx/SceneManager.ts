@@ -238,7 +238,7 @@ export class SceneManager {
 
     const camCheckDist = Math.min(28, this.cameraController.camDist + 8);
     const colliders = this.chunkManager.getNearbyCollisionObjects(targetPos, camCheckDist);
-    this.cameraController.update(dt, targetPos, colliders);
+    this.cameraController.update(dt, targetPos, colliders, targetVel);
     this.environment.update(this.camera.position, dt, this.chunkManager.maxViewDistance, targetPos);
 
     // Unified Chunk Frustum/Distance Culling + Distant Misty Silhouette LOD

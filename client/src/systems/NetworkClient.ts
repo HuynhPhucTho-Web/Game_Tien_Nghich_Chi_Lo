@@ -49,10 +49,10 @@ export class NetworkClient {
     try {
       this.socket = io(this.serverUrl, {
         reconnection: true,
-        reconnectionAttempts: Infinity,
-        reconnectionDelay: 1500,
-        reconnectionDelayMax: 8000,
-        timeout: 15000,
+        reconnectionAttempts: 3,
+        reconnectionDelay: 3000,
+        reconnectionDelayMax: 15000,
+        timeout: 8000,
         transports: ['polling', 'websocket'],
         upgrade: true,
       });
@@ -95,6 +95,10 @@ export class NetworkClient {
         eventBus.emit('network:remote_skill', packet);
       });
 
+      this.socket.on('player:sfx_played', (packet: any) => {
+        eventBus.emit('network:remote_sfx', packet);
+      });
+
       this.socket.on('monster:updated', (data: any) => {
         eventBus.emit('network:monster_updated', data);
       });
@@ -103,7 +107,7 @@ export class NetworkClient {
         this.isConnected = false;
         if (!this.hasShownConnectError) {
           this.hasShownConnectError = true;
-          console.warn('[NetworkClient] Lỗi kết nối máy chủ multiplayer, đang thử lại...', err?.message || err);
+          console.info('[NetworkClient] Máy chủ multiplayer chưa chạy (chế độ Offline/Firestore).', err?.message || err);
         }
       });
     } catch {
@@ -193,6 +197,23 @@ export class NetworkClient {
   public sendSkillCast(skillId: number, position: { x: number; y: number; z: number }, yaw: number): void {
     if (!this.socket || !this.isConnected) return;
     this.socket.emit('player:cast_skill', { skillId, position, yaw });
+  }
+
+  public sendSpatialSFX(
+    sfx: string,
+    pos: { x: number; y: number; z: number },
+    maxDistance = 24,
+    volume = 1.0
+  ): void {
+    if (!this.socket || !this.isConnected) return;
+    this.socket.emit('player:play_sfx', {
+      sfx,
+      x: pos.x,
+      y: pos.y,
+      z: pos.z,
+      maxDistance,
+      volume,
+    });
   }
 
   public sendChatMessage(sender: string, text: string): void {

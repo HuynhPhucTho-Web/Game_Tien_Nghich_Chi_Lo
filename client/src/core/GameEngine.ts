@@ -12,6 +12,10 @@ import { EntityManager } from '../entities/EntityManager.js';
 import { GameLoop } from '../engine/GameLoop.js';
 import { GameStore } from '../bridge/GameStore.js';
 import { TerrainService } from '../world/contracts/TerrainSampler.js';
+import { bowSoundFX } from './BowSoundFX.js';
+import { magicAttackSoundFX } from './MagicAttackSoundFX.js';
+import { flightWindSoundFX } from './FlightWindSoundFX.js';
+import { QuarksVfxSystem } from './QuarksVfxSystem.js';
 import { IslandDef, PortalDef } from '../world/contracts/MapTypes.js';
 
 import { CombatSystem } from '../systems/CombatSystem.js';
@@ -19,6 +23,7 @@ import { CultivationSystem } from '../systems/CultivationSystem.js';
 import { QuestSystem } from '../systems/QuestSystem.js';
 import { InventorySystem, InventorySlot } from '../systems/InventorySystem.js';
 import { NetworkClient } from '../systems/NetworkClient.js';
+import { SoundManager, type SFXType } from './SoundManager.js';
 
 import { UIManager } from '../ui/UIManager.js';
 import { BRIDGES, ISLANDS, WALKABLE_ROADS, TeaSeatDef } from '../data/archipelagoData.js';
@@ -32,6 +37,7 @@ import { firebaseChat } from '../services/firebaseChatService.js';
 import { firebaseNotification } from '../services/firebaseNotificationService.js';
 import { firebaseCharacter, CharacterDef, resolveCharacterAvatar } from '../services/firebaseCharacterService.js';
 import { firebaseAuth } from '../services/firebaseAuthService.js';
+import { EyelidBlinkOverlay } from '../ui/startup/EyelidBlinkOverlay.js';
 
 export class GameEngine {
   public sceneManager: SceneManager;
@@ -53,6 +59,7 @@ export class GameEngine {
 
   public combatSystem: CombatSystem;
   public cultivationSystem: CultivationSystem;
+  private quarksVfx: QuarksVfxSystem;
   public questSystem: QuestSystem;
   public inventorySystem: InventorySystem;
   public networkClient: NetworkClient;
@@ -86,20 +93,48 @@ export class GameEngine {
   private teaCultivationTimer = 0;
   private isRespawning = false;
   private readonly camTargetPos = new THREE.Vector3();
+  private readonly fpEyePosTmp = new THREE.Vector3();
+  private readonly crosshairRay = new THREE.Raycaster();
+  private readonly crosshairNdc = new THREE.Vector2(0, 0);
+  private readonly crosshairAimPoint = new THREE.Vector3();
+
+  private computeCrosshairAimPoint(maxDist = 60): THREE.Vector3 {
+    const cam = this.sceneManager.camera;
+    this.crosshairRay.setFromCamera(this.crosshairNdc, cam);
+    const aliveMeshes = this.monsters.filter((m) => !m.isDead && m.mesh.visible).map((m) => m.mesh);
+    const hits = aliveMeshes.length > 0 ? this.crosshairRay.intersectObjects(aliveMeshes, true) : [];
+    if (hits.length > 0 && hits[0].distance <= maxDist) {
+      this.crosshairAimPoint.copy(hits[0].point);
+    } else {
+      this.crosshairAimPoint.copy(this.crosshairRay.ray.origin).addScaledVector(this.crosshairRay.ray.direction, maxDist);
+    }
+    return this.crosshairAimPoint;
+  }
 
   private async handlePlayerDeath(customReason?: string): Promise<void> {
     if (this.isRespawning) return;
     this.isRespawning = true;
     try {
-      // Giữ nguyên toàn bộ tu vi, ngộ đạo, túi đồ, nhiệm vụ & thành tựu; chỉ hồi phục sinh lực & đưa về Cổng Tiên Môn
-      this.cultivationSystem.hp = this.cultivationSystem.maxHp;
-      this.cultivationSystem.mp = this.cultivationSystem.maxMp;
+      // Ngừng bay/di chuyển/khiên và chạy động tác gục ngã trước khi hồi sinh
       if (this.player.isFlying) {
         this.player.toggleFlight(false);
       }
       this.player.moveTarget = null;
       this.player.moveQueue = [];
       this.player.vel.set(0, 0, 0);
+
+      if (!customReason) {
+        const dyingMs = this.player.playDying();
+        if (dyingMs > 0) {
+          this.uiManager.showBanner('💀 Trọng thương! Đang gục ngã...');
+          await new Promise((resolve) => setTimeout(resolve, dyingMs));
+        }
+      }
+
+      // Giữ nguyên toàn bộ tu vi, ngộ đạo, túi đồ, nhiệm vụ & thành tựu; chỉ hồi phục sinh lực & đưa về Cổng Tiên Môn
+      this.cultivationSystem.hp = this.cultivationSystem.maxHp;
+      this.cultivationSystem.mp = this.cultivationSystem.maxMp;
+      this.player.resetFromDeath();
 
       if (this.sceneManager.mapManager.getCurrentMapId() !== 'map_01_thien_ha') {
         await this.switchMap('map_01_thien_ha', 'south_gate');
@@ -138,9 +173,27 @@ export class GameEngine {
     // Systems
     this.combatSystem = new CombatSystem(this.sceneManager.scene);
     this.cultivationSystem = new CultivationSystem(this.sceneManager.scene);
+    this.quarksVfx = new QuarksVfxSystem(this.sceneManager.scene);
+    this.player.setQuarksVfx(this.quarksVfx);
+    this.combatSystem.setQuarksVfx(this.quarksVfx);
     this.questSystem = new QuestSystem();
     this.inventorySystem = new InventorySystem();
     this.networkClient = new NetworkClient();
+    SoundManager.getInstance().setListenerPositionProvider(() => this.player.pos);
+
+    eventBus.on(
+      'network:remote_sfx',
+      (packet: { playerId?: string; sfx: SFXType; x: number; y: number; z: number; maxDistance?: number; volume?: number }) => {
+        if (!packet?.sfx) return;
+        if (packet.playerId && packet.playerId === this.networkClient.selfSocketId) return;
+        SoundManager.getInstance().playSFXAtPosition(
+          packet.sfx,
+          { x: packet.x, y: packet.y, z: packet.z },
+          packet.maxDistance ?? 24,
+          packet.volume ?? 1.0
+        );
+      }
+    );
 
     // UI
     this.uiManager = new UIManager(
@@ -198,6 +251,19 @@ export class GameEngine {
         this.applyCharacter(data.character);
         this.uiManager.showBanner(`💾 Đã đồng bộ tiến trình: [${this.playerName}] • Tầng ${this.cultivationSystem.realmIndex} • ${this.questSystem.getCurrentQuest().title}`);
       }
+      eventBus.emit('player:sword_owned_change', this.inventorySystem.hasSword());
+      void this.player.setEquippedSword(this.inventorySystem.getActiveSword()?.modelPath ?? null);
+
+      // Luôn vào game ở góc nhìn thứ nhất, hiện hiệu ứng chớp mắt tỉnh dậy và chạy góc nhìn nhập thế ban đầu
+      // (ngẩng lên nhìn trời -> nhìn phải -> cúi nhìn bàn tay -> nhìn trái -> chính diện)
+      const entryCamYaw = this.player.yaw - Math.PI;
+      this.player.isFirstPerson = true;
+      EyelidBlinkOverlay.play(() => {
+        this.player.playAwakeningIntro();
+        this.sceneManager.cameraController.startAwakeningIntro(entryCamYaw, false);
+        this.sceneManager.cameraController.setAwakeningHeadOffset(null);
+        this.sceneManager.cameraController.update(0.016, this.player.pos, []);
+      });
       this.currentUserId = data.character?.userId || firebaseAuth.currentUser?.id || this.currentUserId;
       this.networkClient.joinWorld(this.playerName, {
         x: this.player.pos.x,
@@ -254,6 +320,20 @@ export class GameEngine {
       this.networkClient.disconnect();
       this.botManager.clearRemotePlayers();
     });
+
+    eventBus.on('camera:awakening_cancelled', (data?: { stopAnimation?: boolean }) => {
+      EyelidBlinkOverlay.cancel();
+      if (data?.stopAnimation !== false) {
+        this.player.stopAwakeningIntro();
+      }
+    });
+
+    // Ẩn/hiện đúng tách trà trên bàn tương ứng với ghế người chơi đang cầm lên uống
+    eventBus.on('player:tea_cup_visibility', (payload?: { chairId?: string; visible?: boolean }) => {
+      if (!payload?.chairId) return;
+      const visible = payload.visible !== false;
+      this.getChairProvider(payload.chairId).setCupVisibleForChair(payload.chairId, visible);
+    });
   }
 
   /**
@@ -263,7 +343,7 @@ export class GameEngine {
     if (!char) return;
     this.currentCharacterId = char.id || this.currentCharacterId || null;
     this.currentUserId = char.userId || firebaseAuth.currentUser?.id || this.currentUserId;
-    this.player.setSkinTexture(char.skinTexture || 'texture1');
+    void this.player.setCharacterModel(char.modelId, char.skinTexture || undefined);
     this.uiManager.hud.setPlayerAvatar(resolveCharacterAvatar(char, firebaseAuth.currentUser));
     if (char.name) {
       this.playerName = char.name;
@@ -328,6 +408,9 @@ export class GameEngine {
     if (this.player.isSitting || this.player.isTransitioningSit) {
       return { allowed: false, reason: 'Đang tọa thiền, hãy nhấn [X] để đứng dậy trước!' };
     }
+    // [TEMP TEST] Tạm mở khóa ngự kiếm để kiểm tra hoạt ảnh Jumping_ride.glb
+    return { allowed: true, reason: '' };
+    /*
     if (!this.inventorySystem.hasSword()) {
       return {
         allowed: false,
@@ -341,6 +424,7 @@ export class GameEngine {
       };
     }
     return { allowed: true, reason: '' };
+    */
   }
 
   /**
@@ -373,7 +457,24 @@ export class GameEngine {
           this.entityManager.spawnForMap(this.sceneManager.mapManager.currentMap);
           this.botManager.rebuildBots(0);
         }
-        await new Promise(r => setTimeout(r, 40));
+
+        // Chờ phông chữ giao diện sẵn sàng (tối đa 1.2s để không treo nếu mạng chậm)
+        onProgress(94, 'Đang hoàn tất giao diện & phông chữ Tiên Giới...');
+        if (document.fonts && document.fonts.ready) {
+          await Promise.race([
+            document.fonts.ready,
+            new Promise<void>((resolve) => setTimeout(resolve, 1200))
+          ]);
+        }
+
+        // Dựng trước khung hình đầu tiên ở góc nhìn thứ nhất để tránh giật/nháy khi mở màn
+        onProgress(97, 'Đang dựng khung hình đầu tiên...');
+        this.player.isFirstPerson = true;
+        this.sceneManager.cameraController.setMode('first_person', true, true);
+        this.sceneManager.cameraController.camYaw = this.player.yaw - Math.PI;
+        this.sceneManager.cameraController.update(0.016, this.player.pos, []);
+        this.sceneManager.rendererManager.render(this.sceneManager.scene, this.sceneManager.camera);
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
         this.isWorldInitialized = true;
         onProgress(100, 'Nhập thế tu chân thành công!');
@@ -480,6 +581,42 @@ export class GameEngine {
   private basicAttackQueued = false;
 
   private executeBasicAttack(): void {
+    if (this.player.selectedModelId === 'nu_kiem_khach') {
+      const MAGIC_ATK_MP_COST = 12;
+      if (this.cultivationSystem.mp < MAGIC_ATK_MP_COST) {
+        this.uiManager.showBanner('Linh lực (MP) không đủ để tung tia phép! (Cần 12 MP)');
+        return;
+      }
+
+      // Xoay nhân vật hướng thẳng về điểm tâm ngắm trong tầm đánh (~16m)
+      const initAim = this.computeCrosshairAimPoint(16);
+      const dx0 = initAim.x - this.player.pos.x;
+      const dz0 = initAim.z - this.player.pos.z;
+      if (dx0 * dx0 + dz0 * dz0 > 0.01) {
+        this.player.yaw = Math.atan2(dx0, dz0);
+      }
+
+      const started = this.player.playAttack((handPos, fallbackDir) => {
+        // Trừ năng lượng khi tung chiêu & bắn tia phép thẳng qua tâm ngắm
+        this.cultivationSystem.mp = Math.max(0, this.cultivationSystem.mp - MAGIC_ATK_MP_COST);
+        this.uiManager.hud.update();
+        const releaseAim = this.computeCrosshairAimPoint(16);
+        const finalDir = releaseAim.clone().sub(handPos);
+        if (finalDir.lengthSq() > 0.001) {
+          finalDir.normalize();
+        } else {
+          finalDir.copy(fallbackDir);
+        }
+        this.sceneManager.cameraController.triggerShake(0.11, 0.14);
+        magicAttackSoundFX.playRelease();
+        this.combatSystem.spawnMagicAttackBolt(handPos, finalDir, this.monsters, 95);
+        this.networkClient.sendSkillCast(0, this.player.pos, this.player.yaw);
+      });
+      if (!started) return;
+      magicAttackSoundFX.playCharge();
+      this.player.lastSlashTime = this.elapsedTime;
+      return;
+    }
     if (!this.player.playAttack()) return;
     this.player.lastSlashTime = this.elapsedTime;
     this.combatSystem.castBasicAttack(this.player.pos, this.player.yaw, this.monsters);
@@ -501,6 +638,79 @@ export class GameEngine {
       this.executeBasicAttack();
     });
 
+    // Nhấn giữ nút/phím 1 để KÉO CUNG TỤ LỰC (chưa bắn!)
+    eventBus.on('player:skill1_aim_start', () => {
+      if (this.player.selectedModelId !== 'nu_kiem_khach') return;
+      if (this.player.isSitting || this.player.isTransitioningSit) return;
+      const now = performance.now();
+      if (this.combatSystem.cooldowns[1] > now) return;
+      if (this.cultivationSystem.mp < 20) {
+        this.uiManager.showBanner('Linh lực (MP) không đủ để giương cung!');
+        return;
+      }
+      if (this.player.beginFemaleLightBeamHold()) {
+        this.player.setBowAimTarget(this.computeCrosshairAimPoint(60));
+        this.sceneManager.cameraController.setBowAimActive(true);
+        bowSoundFX.startCharge();
+      }
+    });
+
+    // Thả nút/phím 1 -> BẮN Xích Quang Tiễn xuyên đúng tâm ngắm (sát thương & độ lớn theo lực tụ!)
+    eventBus.on('player:skill1_aim_end', () => {
+      if (this.player.selectedModelId !== 'nu_kiem_khach') {
+        eventBus.emit('player:cast_skill', 1);
+        return;
+      }
+      if (!this.player.isHoldingBow) return;
+      const res = this.player.releaseFemaleLightBeamHold((origin, _dir, charge) => {
+        // Bắn CHÍNH XÁC từ đầu mũi tên -> điểm tâm ngắm (0, 0) trên màn hình!
+        const aimPoint = this.computeCrosshairAimPoint(60);
+        const finalDir = aimPoint.clone().sub(origin);
+        if (finalDir.lengthSq() < 0.01) {
+          this.sceneManager.camera.getWorldDirection(finalDir);
+        } else {
+          finalDir.normalize();
+        }
+
+        // Tụ lực càng lâu: sát thương càng mạnh (155 -> 420), tia càng lớn & nhanh, rung camera & nổ hạt three.quarks!
+        const dmg = Math.round(155 + charge * 265);
+        this.sceneManager.cameraController.triggerShake(0.14 + charge * 0.18, 0.18 + charge * 0.08);
+        this.quarksVfx.spawnReleaseBurst(
+          origin,
+          finalDir,
+          charge >= 0.85 ? 0xfde047 : 0xfb7185,
+          1.15 + charge * 0.72
+        );
+        this.combatSystem.spawnLightBeamProjectile(origin, finalDir, this.monsters, dmg, charge);
+        bowSoundFX.playRelease(charge);
+      });
+      this.player.setBowAimTarget(null);
+      this.sceneManager.cameraController.setBowAimActive(false);
+      if (res.released) {
+        const mpCost = Math.round(22 + res.charge * 44);
+        this.cultivationSystem.mp = Math.max(0, this.cultivationSystem.mp - mpCost);
+        this.combatSystem.cooldowns[1] = performance.now() + Math.round(1400 + res.charge * 1500);
+        if (res.charge >= 0.95) {
+          this.uiManager.showBanner(`✦ Xích Quang Tiễn [TỐI ĐA 100%] — Hao ${mpCost} MP!`);
+        } else {
+          this.uiManager.showBanner(`✦ Xích Quang Tiễn [${Math.round(res.charge * 100)}%] — Hao ${mpCost} MP`);
+        }
+        this.uiManager.hud.update();
+        this.networkClient.sendSkillCast(1, this.player.pos, this.player.yaw);
+      }
+    });
+
+    eventBus.on('player:bow_charge_update', (charge: number) => {
+      bowSoundFX.updateCharge(charge);
+      if (this.player.isHoldingBow) {
+        this.player.setBowAimTarget(this.computeCrosshairAimPoint(60));
+        // Tụ lực tốn dần thể lực/linh lực (giữ trên không lâu sẽ hao thêm energy bay nhẹ)
+        if (charge > 0.15) {
+          this.player.flightEnergy = Math.max(0, this.player.flightEnergy - 0.12);
+        }
+      }
+    });
+
     eventBus.on('player:cast_skill', (slot: number) => {
       if (slot !== 4) {
         if (this.player.isSitting || this.player.isTransitioningSit) {
@@ -508,6 +718,138 @@ export class GameEngine {
           return;
         }
       }
+
+      // Skill 1 riêng cho Nữ Kiếm Khách (Xích Quang Tiễn — bắn thẳng xuyên tâm ngắm, dùng được cả khi đang bay!)
+      if (slot === 1 && this.player.selectedModelId === 'nu_kiem_khach') {
+        const now = performance.now();
+        if (this.combatSystem.cooldowns[1] > now) return;
+        const cost = 45;
+        if (this.cultivationSystem.mp < cost) {
+          this.uiManager.showBanner('Linh lực (MP) không đủ, hãy tới Tụ Linh Trận hồi phục!');
+          return;
+        }
+        // Xoay nhẹ nhân vật theo đúng hướng tâm ngắm camera ngay khi thả chiêu
+        const camDirNow = new THREE.Vector3();
+        this.sceneManager.camera.getWorldDirection(camDirNow);
+        if (camDirNow.x * camDirNow.x + camDirNow.z * camDirNow.z > 0.001) {
+          this.player.yaw = Math.atan2(camDirNow.x, camDirNow.z);
+        }
+
+        const ok = this.player.triggerFemaleLightBeamSkill((origin, _dir) => {
+          // Bắn chính xác qua điểm tâm ngắm (crosshair 0,0 NDC) trên màn hình!
+          const cam = this.sceneManager.camera;
+          const ray = new THREE.Raycaster();
+          ray.setFromCamera(new THREE.Vector2(0, 0), cam);
+
+          let aimPoint = new THREE.Vector3();
+          const aliveMeshes = this.monsters.filter((m) => !m.isDead && m.mesh.visible).map((m) => m.mesh);
+          const hits = aliveMeshes.length > 0 ? ray.intersectObjects(aliveMeshes, true) : [];
+          if (hits.length > 0 && hits[0].distance <= 48) {
+            aimPoint.copy(hits[0].point);
+          } else {
+            aimPoint.copy(ray.ray.origin).addScaledVector(ray.ray.direction, 32);
+          }
+
+          const finalDir = aimPoint.sub(origin);
+          if (finalDir.lengthSq() < 0.01) {
+            cam.getWorldDirection(finalDir);
+          } else {
+            finalDir.normalize();
+          }
+          this.combatSystem.spawnLightBeamProjectile(origin, finalDir, this.monsters, 215);
+          eventBus.emit('sound:play_sfx', 'skill_qi_blast');
+        });
+        if (ok) {
+          this.combatSystem.cooldowns[1] = now + 2800;
+          this.cultivationSystem.mp -= cost;
+          this.uiManager.showBanner('✦ Xích Quang Tiễn — Nhấn giữ để lia tâm, thả tay để phóng!');
+          this.uiManager.hud.update();
+          this.networkClient.sendSkillCast(1, this.player.pos, this.player.yaw);
+        }
+        return;
+      }
+
+      // Khi đang bay, chặn các skill mặt đất (2, 3)
+      if (this.player.isFlying && slot !== 4) {
+        this.uiManager.showBanner('✦ Hãy hạ phi kiếm để thi triển chiêu thức mặt đất!');
+        return;
+      }
+
+      // Skill 1 riêng cho Nhân Vật Nam: Great_Sword_Casting (tụ khí trên cao -> trảm địa bùng sóng xung kích!)
+      if (slot === 1 && this.player.selectedModelId !== 'nu_kiem_khach') {
+        const now = performance.now();
+        if (this.combatSystem.cooldowns[1] > now) return;
+        const costMp = 30;
+        if (this.cultivationSystem.mp < costMp) {
+          this.uiManager.showBanner('Linh lực (MP) không đủ! (Cần 30 MP)');
+          return;
+        }
+        const ok = this.player.startMaleSwordCastSkill((impactPos) => {
+          this.sceneManager.cameraController.triggerShake(0.32, 0.26);
+          magicAttackSoundFX.playSwordSlam();
+          this.combatSystem.damageNearbyMonsters(impactPos, 7.5, 320, this.monsters);
+        });
+        if (!ok) return;
+        magicAttackSoundFX.playCharge();
+        this.combatSystem.cooldowns[1] = now + 4500;
+        this.cultivationSystem.mp -= costMp;
+        this.uiManager.hud.update();
+        this.uiManager.showBanner('⚔️ Thiên Kiếm Trảm Địa!');
+        this.networkClient.sendSkillCast(1, this.player.pos, this.player.yaw);
+        return;
+      }
+
+      // Skill 2 riêng cho Nữ Kiếm Khách: Kiếm Trảm Liên Hoàn (PHẢI rút kiếm ra mới dùng được, phóng 3 lưỡi liềm chuẩn theo nhịp vung kiếm!)
+      if (slot === 2 && this.player.selectedModelId === 'nu_kiem_khach') {
+        if (!this.player.isSwordDrawn) {
+          this.uiManager.showBanner('⚔ Hãy rút kiếm ra trước khi thi triển Kiếm Trảm Liên Hoàn!');
+          return;
+        }
+        const now = performance.now();
+        if (this.combatSystem.cooldowns[2] > now) return;
+        const cost = 60;
+        if (this.cultivationSystem.mp < cost) {
+          this.uiManager.showBanner('Linh lực (MP) không đủ để thi triển Kiếm Trảm Liên Hoàn!');
+          return;
+        }
+        this.combatSystem.cooldowns[2] = now + 4500;
+        this.cultivationSystem.mp -= cost;
+        this.uiManager.showBanner('✦ Kiếm Trảm Liên Hoàn!');
+        this.uiManager.hud.update();
+        this.networkClient.sendSkillCast(2, this.player.pos, this.player.yaw);
+
+        const slashes = [
+          // Nhát 1 (đường vàng): nằm ngang phẳng 0°, sắc vàng kim
+          { tilt: 0.0, scale: 1.08, dmg: 145, finisher: false },
+          // Nhát 2 (đường đỏ): chéo từ dưới-trái lên trên-phải (~33°), sắc đỏ huyết quang
+          { tilt: -0.58, scale: 1.38, dmg: 205, finisher: true },
+        ];
+        this.player.startFemaleSwordCombo((idx, origin) => {
+          const sl = slashes[idx];
+          if (!sl) return;
+          this.sceneManager.cameraController.triggerShake(
+            sl.finisher ? 0.17 : 0.10,
+            sl.finisher ? 0.18 : 0.12
+          );
+          this.combatSystem.spawnSwordSlashWave(
+            origin,
+            this.player.yaw,
+            sl.tilt,
+            sl.scale,
+            sl.dmg,
+            this.monsters,
+            sl.finisher
+          );
+        });
+        return;
+      }
+
+      // Skill 3 riêng cho Nữ Kiếm Khách: Kiếm Thuẫn Đỡ Đòn (dùng được cả khi không cầm kiếm, tốn 35 MP)
+      if (slot === 3 && this.player.selectedModelId === 'nu_kiem_khach') {
+        eventBus.emit('player:toggle_sword_crouch');
+        return;
+      }
+
       const res = this.combatSystem.castSkill(
         slot,
         this.player.pos,
@@ -553,7 +895,49 @@ export class GameEngine {
 
       this.player.toggleFlight();
       eventBus.emit('sound:play_sfx', 'flight_whoosh');
+      this.networkClient.sendSpatialSFX('flight_whoosh', this.player.pos, 35, 0.9);
       this.uiManager.hud.updateFlightPill(this.player.isFlying, this.player.isSitting, true);
+    });
+
+    eventBus.on('player:dismount_jump', () => {
+      if (!this.player.isFlying) return;
+      this.player.toggleFlight(false);
+      eventBus.emit('sound:play_sfx', 'flight_whoosh');
+      this.networkClient.sendSpatialSFX('flight_whoosh', this.player.pos, 30, 0.8);
+      this.uiManager.hud.updateFlightPill(false, this.player.isSitting, this.canPlayerFly().allowed);
+    });
+
+    let lastDodgeRollMs = 0;
+    eventBus.on('player:dodge_roll', () => {
+      const now = performance.now();
+      if (now - lastDodgeRollMs < 1500) return;
+      if (this.player.triggerDiveRoll()) {
+        lastDodgeRollMs = now;
+        eventBus.emit('sound:play_sfx', 'jump_light');
+        bowSoundFX.playActionEffort(this.player.selectedModelId === 'nu_kiem_khach');
+      }
+    });
+
+    let lastDodgeRightMs = 0;
+    eventBus.on('player:dodge_right', () => {
+      const now = performance.now();
+      if (now - lastDodgeRightMs < 1200) return;
+      if (this.player.triggerDodgeRight()) {
+        lastDodgeRightMs = now;
+        eventBus.emit('sound:play_sfx', 'jump_light');
+        bowSoundFX.playActionEffort(this.player.selectedModelId === 'nu_kiem_khach');
+      }
+    });
+
+    let lastDodgeLeftMs = 0;
+    eventBus.on('player:dodge_left', () => {
+      const now = performance.now();
+      if (now - lastDodgeLeftMs < 1200) return;
+      if (this.player.triggerDodgeLeft()) {
+        lastDodgeLeftMs = now;
+        eventBus.emit('sound:play_sfx', 'jump_light');
+        bowSoundFX.playActionEffort(this.player.selectedModelId === 'nu_kiem_khach');
+      }
     });
 
     eventBus.on('player:toggle_sit', () => {
@@ -572,6 +956,7 @@ export class GameEngine {
         } else {
           this.player.sitDown(null);
           eventBus.emit('sound:play_sfx', 'sit_meditate');
+          this.networkClient.sendSpatialSFX('sit_meditate', this.player.pos, 18, 0.85);
         }
       }
       const isActivelySitting = this.player.isSitting && this.player.currentActionName !== 'SitToStand';
@@ -582,6 +967,55 @@ export class GameEngine {
       this.uiManager.hud.updateFlightPill(this.player.isFlying, isSitting, this.canPlayerFly().allowed);
     });
 
+    eventBus.on('player:tea_action', (action: 'drink' | 'pour' | 'thumbs_up' | 'clap' | 'toggle_auto' | 'stand') => {
+      if (action === 'stand') {
+        if (this.player.isSitting) this.beginStandFromChair();
+        return;
+      }
+      if (!this.player.isSitting || !this.player.currentSeat) return;
+      const prevAction = this.player.teaAction;
+      this.player.triggerTeaAction(action);
+      if (action === 'clap' && prevAction !== 'clap') {
+        window.setTimeout(() => {
+          if (this.player.isSitting && this.player.teaAction === 'clap') {
+            eventBus.emit('sound:play_sfx', 'clap');
+            this.networkClient.sendSpatialSFX('clap', this.player.pos, 26, 1.0);
+          }
+        }, 550);
+      }
+    });
+
+    eventBus.on('player:tea_sip_reward', (payload: { pos: THREE.Vector3; bonus?: number; tableName?: string }) => {
+      const mult = payload?.bonus ?? 1.0;
+      const mpGain = Math.round(180 * mult);
+      const hpGain = Math.round(120 * mult);
+      const expGain = Math.round(45 * mult);
+      const compGain = Math.round(2 * mult * 10) / 10;
+
+      this.cultivationSystem.mp = Math.min(this.cultivationSystem.maxMp, this.cultivationSystem.mp + mpGain);
+      this.cultivationSystem.hp = Math.min(this.cultivationSystem.maxHp, this.cultivationSystem.hp + hpGain);
+      this.cultivationSystem.gainExp(expGain, compGain);
+      eventBus.emit('sound:play_sfx', 'tea_sip');
+      this.networkClient.sendSpatialSFX('tea_sip', this.player.pos, 22, 1.0);
+      eventBus.emit('combat:damage_float', {
+        pos: new THREE.Vector3(this.player.pos.x, this.player.pos.y + 2.35, this.player.pos.z),
+        text: `+Thưởng Trà (+${expGain} Tu Vi • +${compGain} Ngộ Đạo)`,
+        color: '#fde68a'
+      });
+      this.uiManager.hud.update();
+    });
+
+    eventBus.on('player:tea_pour_reward', () => {
+      this.cultivationSystem.mp = Math.min(this.cultivationSystem.maxMp, this.cultivationSystem.mp + 80);
+      eventBus.emit('combat:damage_float', {
+        pos: new THREE.Vector3(this.player.pos.x, this.player.pos.y + 2.25, this.player.pos.z),
+        text: '🫖 Rót Trà Linh Tuyền (Ngụm kế +50%)',
+        color: '#67e8f9'
+      });
+      this.uiManager.showBanner('🫖 Đã rót thêm trà thơm — ngụm trà tiếp theo tăng +50% hiệu quả!');
+      this.uiManager.hud.update();
+    });
+
     eventBus.on('player:toggle_phap_bao', () => {
       this.player.phapBaoActive = !this.player.phapBaoActive;
       this.uiManager.showBanner(this.player.phapBaoActive ? 'Tế xuất Pháp Bảo Phi Kiếm Hộ Thể!' : 'Đã thu hồi Pháp Bảo');
@@ -589,15 +1023,19 @@ export class GameEngine {
 
     eventBus.on('player:jump_start', () => {
       this.isJumping = true;
-      if (!this.player.isFlying && this.player.isGrounded && !this.player.isSitting && !this.player.isTransitioningSit) {
+      if (!this.player.isFlying && this.player.takeOffTimer <= 0 && this.player.isGrounded && !this.player.isSitting && !this.player.isTransitioningSit) {
         this.player.triggerGroundJump();
         eventBus.emit('sound:play_sfx', 'jump_light');
+        bowSoundFX.playActionEffort(this.player.selectedModelId === 'nu_kiem_khach');
+        this.networkClient.sendSpatialSFX('jump_light', this.player.pos, 18, 0.85);
       }
     });
 
     eventBus.on('player:footstep', (pos: { x: number; z: number }) => {
       const onStone = this.isStandingOnStone(pos.x, pos.z);
-      eventBus.emit('sound:play_sfx', onStone ? 'footstep_stone' : 'footstep_grass');
+      const sfx = onStone ? 'footstep_stone' : 'footstep_grass';
+      eventBus.emit('sound:play_sfx', sfx);
+      this.networkClient.sendSpatialSFX(sfx, { x: pos.x, y: this.player.pos.y, z: pos.z }, 14, 0.75);
     });
     eventBus.on('player:jump_end', () => {
       this.isJumping = false;
@@ -897,10 +1335,84 @@ export class GameEngine {
       this.uiManager.questTracker.update();
     });
 
-    eventBus.on('shop:bought_sword', () => {
+    eventBus.on('player:equipped_sword_change', (swordDef: { modelPath?: string } | null) => {
+      void this.player.setEquippedSword(swordDef?.modelPath ?? null);
+    });
+
+    eventBus.on('shop:bought_sword', (swordDef?: { modelPath?: string }) => {
       this.questSystem.checkBuySwordQuest();
       this.uiManager.questTracker.update();
+      eventBus.emit('player:sword_owned_change', this.inventorySystem.hasSword());
       this.uiManager.hud.updateFlightPill(this.player.isFlying, this.player.isSitting, this.canPlayerFly().allowed);
+      const modelPath = swordDef?.modelPath ?? this.inventorySystem.getActiveSword()?.modelPath ?? null;
+      void this.player.setEquippedSword(modelPath);
+      // Tự động rút kiếm khi vừa mua kiếm xong!
+      if (this.player.playWithdrawSword()) {
+        window.setTimeout(() => {
+          if (this.player.isSwordDrawn) {
+            eventBus.emit('sound:play_sfx', 'sword');
+            this.networkClient.sendSpatialSFX('sword', this.player.pos, 24, 1.0);
+          }
+        }, 680);
+      }
+    });
+
+    eventBus.on('player:withdraw_sword', () => {
+      if (!this.inventorySystem.hasSword()) {
+        this.uiManager.showBanner('⚠ Bạn chưa mua kiếm! Hãy mua phi kiếm trước để rút kiếm.');
+        return;
+      }
+      void this.player.setEquippedSword(this.inventorySystem.getActiveSword()?.modelPath ?? null);
+      if (this.player.playWithdrawSword()) {
+        this.uiManager.showBanner('⚔️ Rút kiếm xuất vỏ!');
+        window.setTimeout(() => {
+          if (this.player.isSwordDrawn) {
+            eventBus.emit('sound:play_sfx', 'sword');
+            this.networkClient.sendSpatialSFX('sword', this.player.pos, 24, 1.0);
+          }
+        }, 680);
+      }
+    });
+
+    eventBus.on('player:sheathe_sword', () => {
+      if (this.player.sheatheSword()) {
+        eventBus.emit('sound:play_sfx', 'sword');
+        this.networkClient.sendSpatialSFX('sword', this.player.pos, 20, 0.8);
+        this.uiManager.showBanner('✦ Đã cất kiếm vào vỏ.');
+      }
+    });
+
+    eventBus.on('player:toggle_sword_crouch', () => {
+      if (!this.player.isSwordCrouching) {
+        const now = performance.now();
+        if (this.combatSystem.cooldowns[3] > now) {
+          const rem = ((this.combatSystem.cooldowns[3] - now) / 1000).toFixed(1);
+          this.uiManager.showBanner(`🛡️ Khiên đang hồi chiêu (${rem}s)...`);
+          return;
+        }
+        const mpCost = 35;
+        if (this.cultivationSystem.mp < mpCost) {
+          this.uiManager.showBanner(`Linh lực (MP) không đủ để mở khiên (cần ${mpCost} MP)!`);
+          return;
+        }
+        if (this.player.toggleSwordCrouch()) {
+          this.cultivationSystem.mp -= mpCost;
+          bowSoundFX.playShieldOpen();
+          this.uiManager.hud.update();
+          this.uiManager.showBanner(
+            `🛡️ Mở khiên thành công (-${mpCost} MP) — Độ bền: ${this.player.swordGuardDurability}/${this.player.swordGuardMaxDurability}`
+          );
+        }
+        return;
+      }
+      if (this.player.toggleSwordCrouch()) {
+        this.uiManager.showBanner('⚔️ Đã thu khiên chắn!');
+      }
+    });
+
+    eventBus.on('player:shield_broken', () => {
+      this.combatSystem.cooldowns[3] = performance.now() + 6000;
+      this.uiManager.showBanner('💥 Khiên đã vỡ! Hồi chiêu 6 giây...');
     });
 
     eventBus.on('combat:monster_killed', (m: MonsterEntity) => {
@@ -1350,12 +1862,28 @@ export class GameEngine {
       this.inputManager.virtualSprint
     );
     const isFirstPerson = this.sceneManager.cameraController.isFirstPerson();
+    const isMovingInput = Math.abs(inputVec.x) > 0.01 || Math.abs(inputVec.z) > 0.01 || isJumpingNow;
+    if (isMovingInput && this.sceneManager.cameraController.isAwakeningIntroActive()) {
+      EyelidBlinkOverlay.cancel();
+      this.sceneManager.cameraController.cancelAwakeningIntro();
+      this.player.stopAwakeningIntro();
+    }
     this.player.isFirstPerson = isFirstPerson;
+    this.player.introHandBlend = isFirstPerson && !this.player.isPlayingAwakening
+      ? this.sceneManager.cameraController.getIntroHandBlend()
+      : 0;
     this.player.body.visible = !this.sceneManager.cameraController.shouldHidePlayer();
     this.player.update(dt, elapsed, inputVec, this.sceneManager.cameraController.camYaw, isJumpingNow, isShift, isDescendingNow);
 
+    // Luôn gắn camera góc nhìn thứ nhất theo đúng vị trí xương Head thực tế
+    const fpEye = isFirstPerson ? this.player.getFirstPersonEyeWorldPos(this.fpEyePosTmp) : null;
+    this.sceneManager.cameraController.setFirstPersonEyePos(fpEye);
+
+    // Dùng quỹ đạo góc nhìn nhập thế chuẩn ban đầu (không bám ngược theo quaternion xương Head)
+    this.sceneManager.cameraController.setAwakeningHeadOffset(null);
+
     // Khi đang tự di chuyển dẫn đường nhiệm vụ (và người chơi không kéo xoay camera tay), xoay góc nhìn bám theo hướng chạy
-    if (this.player.moveTarget && !this.inputManager.isDraggingCam) {
+    if (this.player.moveTarget && !this.inputManager.isDraggingCam && !this.sceneManager.cameraController.isAwakeningIntroActive()) {
       const targetCamYaw = this.player.yaw + Math.PI;
       const curCamYaw = this.sceneManager.cameraController.camYaw;
       let diff = ((targetCamYaw - curCamYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
@@ -1532,16 +2060,30 @@ export class GameEngine {
       dt,
       (dmg, _monster) => {
         if (this.isRespawning) return;
-        const { actualDmg, isDead } = this.cultivationSystem.takeDamage(dmg);
-        this.uiManager.worldOverlay.spawnFloatingDamage(
-          new THREE.Vector3(this.player.pos.x, this.player.pos.y + 2.2, this.player.pos.z),
-          `-${actualDmg}`,
-          '#ef4444',
-          this.sceneManager.camera
-        );
-        this.uiManager.hud.update();
-        if (isDead) {
-          this.handlePlayerDeath();
+        bowSoundFX.playHitReactRandom(this.player.selectedModelId === 'nu_kiem_khach');
+        this.player.playHitReactBlock();
+        const guard = this.player.isSwordCrouching
+          ? this.player.absorbDamageWithGuard(dmg)
+          : { hpDmg: dmg, blocked: 0, broke: false };
+        if (guard.hpDmg > 0) {
+          const { actualDmg, isDead } = this.cultivationSystem.takeDamage(guard.hpDmg);
+          this.uiManager.worldOverlay.spawnFloatingDamage(
+            new THREE.Vector3(this.player.pos.x, this.player.pos.y + 2.2, this.player.pos.z),
+            guard.broke ? `💥 Vỡ khiên! -${actualDmg}` : `-${actualDmg}`,
+            guard.broke ? '#fb923c' : '#ef4444',
+            this.sceneManager.camera
+          );
+          this.uiManager.hud.update();
+          if (isDead) {
+            this.handlePlayerDeath();
+          }
+        } else {
+          this.uiManager.worldOverlay.spawnFloatingDamage(
+            new THREE.Vector3(this.player.pos.x, this.player.pos.y + 2.2, this.player.pos.z),
+            `🛡️ Đỡ -${guard.blocked} (${this.player.swordGuardDurability}/${this.player.swordGuardMaxDurability})`,
+            '#7dd3fc',
+            this.sceneManager.camera
+          );
         }
       },
       (origin, targetPos, dmg, _monster, colorHex) => {
@@ -1560,18 +2102,40 @@ export class GameEngine {
 
     this.botManager.update(dt, elapsed);
     this.combatSystem.update(dt, this.monsters);
+    this.quarksVfx.update(dt);
+    const flightSpd = Math.hypot(this.player.vel.x, this.player.vel.y * 0.6, this.player.vel.z);
+    flightWindSoundFX.update(
+      dt,
+      this.player.isFlying || this.player.takeOffTimer > 0,
+      flightSpd,
+      this.player.isFlightBoosting
+    );
     this.combatSystem.updateEnemyProjectiles(dt, this.player.pos, (dmg) => {
       if (this.isRespawning) return;
-      const { actualDmg, isDead } = this.cultivationSystem.takeDamage(dmg);
-      this.uiManager.worldOverlay.spawnFloatingDamage(
-        new THREE.Vector3(this.player.pos.x, this.player.pos.y + 2.2, this.player.pos.z),
-        `-${actualDmg}`,
-        '#ef4444',
-        this.sceneManager.camera
-      );
-      this.uiManager.hud.update();
-      if (isDead) {
-        this.handlePlayerDeath();
+      bowSoundFX.playHitReactRandom(this.player.selectedModelId === 'nu_kiem_khach');
+      this.player.playHitReactBlock();
+      const guard = this.player.isSwordCrouching
+        ? this.player.absorbDamageWithGuard(dmg)
+        : { hpDmg: dmg, blocked: 0, broke: false };
+      if (guard.hpDmg > 0) {
+        const { actualDmg, isDead } = this.cultivationSystem.takeDamage(guard.hpDmg);
+        this.uiManager.worldOverlay.spawnFloatingDamage(
+          new THREE.Vector3(this.player.pos.x, this.player.pos.y + 2.2, this.player.pos.z),
+          guard.broke ? `💥 Vỡ khiên! -${actualDmg}` : `-${actualDmg}`,
+          guard.broke ? '#fb923c' : '#ef4444',
+          this.sceneManager.camera
+        );
+        this.uiManager.hud.update();
+        if (isDead) {
+          this.handlePlayerDeath();
+        }
+      } else {
+        this.uiManager.worldOverlay.spawnFloatingDamage(
+          new THREE.Vector3(this.player.pos.x, this.player.pos.y + 2.2, this.player.pos.z),
+          `🛡️ Đỡ -${guard.blocked} (${this.player.swordGuardDurability}/${this.player.swordGuardMaxDurability})`,
+          '#7dd3fc',
+          this.sceneManager.camera
+        );
       }
     });
 
@@ -1608,7 +2172,14 @@ export class GameEngine {
       this.monsters,
       this.npcs,
       this.questSystem,
-      isFirstPerson
+      isFirstPerson,
+      {
+        energy: this.player.flightEnergy,
+        maxEnergy: this.player.maxFlightEnergy,
+        isFlying: this.player.isFlying,
+        isBoosting: this.player.isFlightBoosting,
+        isExhausted: this.player.isFlightBoostExhausted,
+      }
     );
 
     // Network Sync

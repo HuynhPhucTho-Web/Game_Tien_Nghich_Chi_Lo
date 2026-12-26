@@ -19,10 +19,25 @@ interface TagSlot {
   lastTransform: string;
 }
 
+export interface FlightEnergyState {
+  energy: number;
+  maxEnergy: number;
+  isFlying: boolean;
+  isBoosting: boolean;
+  isExhausted: boolean;
+}
+
 export class WorldOverlayComponent {
   private wrap: HTMLElement;
   private tagPool: TagSlot[] = [];
   private projVec = new THREE.Vector3();
+  private flightEnergyEl: HTMLElement | null = null;
+  private flightEnergyFillEl: HTMLElement | null = null;
+  private flightEnergyTickEl: HTMLElement | null = null;
+  private lastEnergyPct = -1;
+  private lastEnergyMode = '';
+  private lastEnergyTransform = '';
+  private lastEnergyOpacity = '';
 
   constructor(private poolSize = 18) {
     this.wrap = document.getElementById('world-overlay')!;
@@ -32,6 +47,22 @@ export class WorldOverlayComponent {
   private initPool(): void {
     this.wrap.innerHTML = '';
     this.tagPool = [];
+
+    // Thanh năng lượng bay nhanh đặt dọc ngay sát bên cạnh nhân vật (tự hiện khi bay/đang hồi, ẩn khi đầy & đứng đất)
+    const energyEl = document.createElement('div');
+    energyEl.className = 'pointer-events-none fixed top-0 left-0 z-20 flex flex-col items-center transition-opacity duration-200';
+    energyEl.style.opacity = '0';
+    energyEl.style.willChange = 'transform, opacity';
+    energyEl.innerHTML = `
+      <div class="relative w-[9px] h-[72px] rounded-full bg-slate-950/70 backdrop-blur-[2px] border border-cyan-200/65 shadow-[0_0_10px_rgba(14,165,233,0.35)] overflow-hidden p-[1px]">
+        <div class="energy-tick absolute left-0 right-0 h-[1.5px] bg-amber-300/90 z-10 pointer-events-none hidden" style="bottom:35%"></div>
+        <div class="energy-fill absolute left-[1px] right-[1px] bottom-[1px] rounded-full transition-[background,box-shadow] duration-150" style="height:100%; background:linear-gradient(to top, #0284c7, #38bdf8, #e0f2fe);"></div>
+      </div>
+    `;
+    this.wrap.appendChild(energyEl);
+    this.flightEnergyEl = energyEl;
+    this.flightEnergyFillEl = energyEl.querySelector('.energy-fill');
+    this.flightEnergyTickEl = energyEl.querySelector('.energy-tick');
 
     for (let i = 0; i < this.poolSize; i++) {
       const el = document.createElement('div');
@@ -88,7 +119,8 @@ export class WorldOverlayComponent {
     monsters: MonsterEntity[],
     npcs: NPCEntity[],
     questSystem: QuestSystem,
-    isFirstPerson = false
+    isFirstPerson = false,
+    flightEnergy?: FlightEnergyState
   ): void {
     const halfW = window.innerWidth * 0.5;
     const halfH = window.innerHeight * 0.5;
@@ -167,6 +199,71 @@ export class WorldOverlayComponent {
         'bg-emerald-400',
         playerBubbleText
       );
+    }
+
+    // 1b. Thanh năng lượng bay nhanh đặt dọc sát cạnh nhân vật
+    if (this.flightEnergyEl && this.flightEnergyFillEl && flightEnergy) {
+      const pct = Math.max(0, Math.min(100, (flightEnergy.energy / Math.max(1, flightEnergy.maxEnergy)) * 100));
+      const shouldShow = flightEnergy.isFlying || flightEnergy.isBoosting || pct < 99.5;
+      const targetOp = shouldShow ? '1' : '0';
+
+      if (this.lastEnergyOpacity !== targetOp) {
+        this.lastEnergyOpacity = targetOp;
+        this.flightEnergyEl.style.opacity = targetOp;
+      }
+
+      if (shouldShow) {
+        let sx: number;
+        let sy: number;
+        if (isFirstPerson) {
+          sx = halfW + Math.min(140, halfW * 0.34);
+          sy = halfH;
+        } else {
+          this.projVec.set(playerPos.x, playerPos.y + 1.18, playerPos.z).project(camera);
+          sx = this.projVec.z < 1 ? this.projVec.x * halfW + halfW + 58 : halfW + 58;
+          sy = this.projVec.z < 1 ? -this.projVec.y * halfH + halfH : halfH;
+        }
+        const transformStr = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        if (this.lastEnergyTransform !== transformStr) {
+          this.lastEnergyTransform = transformStr;
+          this.flightEnergyEl.style.transform = transformStr;
+        }
+
+        const pctRounded = Math.round(pct * 2) / 2;
+        if (this.lastEnergyPct !== pctRounded) {
+          this.lastEnergyPct = pctRounded;
+          this.flightEnergyFillEl.style.height = `calc(${pctRounded}% - 2px)`;
+        }
+
+        const mode = flightEnergy.isExhausted
+          ? 'exhausted'
+          : pct < 28
+          ? 'low'
+          : flightEnergy.isBoosting
+          ? 'boost'
+          : 'normal';
+        if (this.lastEnergyMode !== mode) {
+          this.lastEnergyMode = mode;
+          if (mode === 'exhausted') {
+            this.flightEnergyFillEl.style.background = 'linear-gradient(to top, #c2410c, #fb923c, #fde68a)';
+            this.flightEnergyFillEl.style.boxShadow = '0 0 8px rgba(251, 146, 60, 0.85)';
+            this.flightEnergyEl.style.borderColor = '';
+            this.flightEnergyTickEl?.classList.remove('hidden');
+          } else if (mode === 'low') {
+            this.flightEnergyFillEl.style.background = 'linear-gradient(to top, #d97706, #fbbf24, #fef3c7)';
+            this.flightEnergyFillEl.style.boxShadow = '0 0 8px rgba(251, 191, 36, 0.75)';
+            this.flightEnergyTickEl?.classList.add('hidden');
+          } else if (mode === 'boost') {
+            this.flightEnergyFillEl.style.background = 'linear-gradient(to top, #0284c7, #38bdf8, #ffffff)';
+            this.flightEnergyFillEl.style.boxShadow = '0 0 12px rgba(125, 211, 252, 0.95)';
+            this.flightEnergyTickEl?.classList.add('hidden');
+          } else {
+            this.flightEnergyFillEl.style.background = 'linear-gradient(to top, #0284c7, #38bdf8, #e0f2fe)';
+            this.flightEnergyFillEl.style.boxShadow = '0 0 6px rgba(56, 189, 248, 0.55)';
+            this.flightEnergyTickEl?.classList.add('hidden');
+          }
+        }
+      }
     }
 
     // 2. Tag bots & người chơi khác gần (hiện bong bóng chat trên đầu nếu đang chat trong cự ly 38m)

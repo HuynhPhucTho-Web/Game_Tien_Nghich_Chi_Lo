@@ -22,3 +22,7 @@ client/.env.*
 *.log
 .DS_Store
 Thumbs.db
+
+# Blender working files (>100MB, exceeds GitHub limit)
+*.blend
+*.blend1

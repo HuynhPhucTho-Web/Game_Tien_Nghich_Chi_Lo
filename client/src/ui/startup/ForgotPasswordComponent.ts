@@ -1,4 +1,4 @@
-import { firebaseAuth } from '../../services/firebaseAuthService.js';
+import { firebaseAuth, validateLoginIdentifier } from '../../services/firebaseAuthService.js';
 
 export class ForgotPasswordComponent {
   private msgBox: HTMLElement | null = null;
@@ -18,7 +18,7 @@ export class ForgotPasswordComponent {
       <div id="form-forgot-pane" class="space-y-4">
         <div class="text-left px-1">
           <h3 class="font-bold text-amber-200 text-sm mb-1">Khôi Phục Mật Khẩu Tiên Môn</h3>
-          <p class="text-xs text-white/60">Nhập email hoặc tài khoản để gửi hướng dẫn đặt lại mật khẩu:</p>
+          <p class="text-xs text-white/70 leading-relaxed">Nhập Gmail đã đăng ký hoặc tên tài khoản để Firebase gửi liên kết đặt lại mật khẩu:</p>
         </div>
 
         <!-- Input: Tài Khoản / Email (White Glass Capsule) -->
@@ -27,12 +27,12 @@ export class ForgotPasswordComponent {
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
           </svg>
           <span class="text-white/35 mx-3 select-none">|</span>
-          <input id="forgot-username" type="text" placeholder="Nhập tài khoản hoặc email..."
+          <input id="forgot-username" type="text" placeholder="Nhập Gmail hoặc tên đăng nhập..."
                  class="w-full bg-transparent text-white text-sm focus:outline-none placeholder-white/65" />
         </div>
 
         <!-- Submit Button -->
-        <button id="btn-do-forgot" type="button" class="w-full h-12 rounded-full bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-white font-black text-sm tracking-wider uppercase shadow-[0_4px_25px_rgba(244,63,94,0.35)] hover:shadow-[0_4px_30px_rgba(244,63,94,0.55)] hover:brightness-105 active:scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer">
+        <button id="btn-do-forgot" type="button" class="w-full h-12 rounded-full bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 disabled:opacity-60 disabled:cursor-not-allowed text-white font-black text-sm tracking-wider uppercase shadow-[0_4px_25px_rgba(244,63,94,0.35)] hover:shadow-[0_4px_30px_rgba(244,63,94,0.55)] hover:brightness-105 active:scale-[0.99] transition flex items-center justify-center gap-2 cursor-pointer">
           <span>GỬI LIÊN KẾT KHÔI PHỤC</span>
         </button>
 
@@ -49,7 +49,10 @@ export class ForgotPasswordComponent {
   }
 
   private bindEvents(): void {
-    document.getElementById('btn-do-forgot')?.addEventListener('click', () => this.handleReset());
+    document.getElementById('btn-do-forgot')?.addEventListener('click', () => void this.handleReset());
+    document.getElementById('forgot-username')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') void this.handleReset();
+    });
     document.getElementById('btn-forgot-switch-login')?.addEventListener('click', () => {
       if (this.onSwitchTabCallback) {
         this.onSwitchTabCallback('login');
@@ -58,14 +61,27 @@ export class ForgotPasswordComponent {
   }
 
   public async handleReset(): Promise<void> {
-    const input = (document.getElementById('forgot-username') as HTMLInputElement)?.value.trim();
-    if (!input) {
-      this.showMessage('Vui lòng nhập tên tài khoản hoặc email!', 'error');
+    const input = (document.getElementById('forgot-username') as HTMLInputElement)?.value || '';
+    const check = validateLoginIdentifier(input);
+    if (!check.valid) {
+      this.showMessage(check.error || 'Vui lòng nhập đúng Gmail hoặc tên đăng nhập!', 'error');
       return;
     }
 
-    this.showMessage('Đang gửi yêu cầu...', 'info');
-    const result = await firebaseAuth.resetPassword(input);
+    const btn = document.getElementById('btn-do-forgot') as HTMLButtonElement | null;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'ĐANG GỬI MẬT THƯ...';
+    }
+
+    this.showMessage('Đang gửi liên kết khôi phục mật khẩu...', 'info');
+    const result = await firebaseAuth.resetPassword(check.normalized);
+
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'GỬI LIÊN KẾT KHÔI PHỤC';
+    }
+
     if (result.success) {
       this.showMessage(result.message, 'success');
     } else {

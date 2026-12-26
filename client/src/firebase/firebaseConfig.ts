@@ -1,5 +1,4 @@
 import { initializeApp } from 'firebase/app';
-import { getAnalytics, isSupported as isAnalyticsSupported } from 'firebase/analytics';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
@@ -23,12 +22,14 @@ export const auth = getAuth(app);
 // Khởi tạo Firestore Database
 export const db = getFirestore(app);
 
-// Khởi tạo Analytics (nếu trình duyệt hỗ trợ)
+// Khởi tạo Analytics bằng dynamic import để nếu trình duyệt/ad-blocker chặn firebase_analytics.js thì game vẫn vào bình thường
 export let analytics: any = null;
 if (typeof window !== 'undefined') {
-  isAnalyticsSupported().then(supported => {
-    if (supported) {
-      analytics = getAnalytics(app);
-    }
-  }).catch(() => {});
+  import('firebase/analytics')
+    .then(async ({ getAnalytics, isSupported }) => {
+      if (await isSupported()) {
+        analytics = getAnalytics(app);
+      }
+    })
+    .catch(() => {});
 }

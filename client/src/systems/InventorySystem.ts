@@ -11,6 +11,7 @@ export class InventorySystem {
   public slots: (InventorySlot | null)[] = new Array(24).fill(null);
   public spiritStones = 50;
   public learnedFlight = localStorage.getItem('player_learned_flight') === '1';
+  public equippedSwordId: string | null = localStorage.getItem('player_equipped_sword') || null;
 
   constructor() {
     this.initDefaultInventory();
@@ -30,6 +31,30 @@ export class InventorySystem {
 
   public hasSword(): boolean {
     return this.slots.some((s) => s !== null && s.item.isSword === true && s.count > 0);
+  }
+
+  public getActiveSword(): ItemDef | null {
+    if (this.equippedSwordId && this.getItemCount(this.equippedSwordId) > 0) {
+      const def = ITEM_DATABASE[this.equippedSwordId];
+      if (def?.isSword) return def;
+    }
+    const found = this.slots.find((s) => s !== null && s.item.isSword === true && s.count > 0);
+    if (found) {
+      this.equippedSwordId = found.item.id;
+      localStorage.setItem('player_equipped_sword', found.item.id);
+      return found.item;
+    }
+    return null;
+  }
+
+  public equipSword(itemId: string): boolean {
+    const def = ITEM_DATABASE[itemId];
+    if (!def?.isSword || this.getItemCount(itemId) <= 0) return false;
+    this.equippedSwordId = itemId;
+    localStorage.setItem('player_equipped_sword', itemId);
+    eventBus.emit('player:equipped_sword_change', def);
+    eventBus.emit('inventory:updated');
+    return true;
   }
 
   public getItemCount(itemId: string): number {
@@ -84,10 +109,13 @@ export class InventorySystem {
       return { success: false, message: 'Túi Càn Khôn đã đầy!' };
     }
     this.spiritStones -= def.buyPrice;
-    eventBus.emit('inventory:updated');
     if (def.isSword) {
+      this.equippedSwordId = def.id;
+      localStorage.setItem('player_equipped_sword', def.id);
+      eventBus.emit('player:equipped_sword_change', def);
       eventBus.emit('shop:bought_sword', def);
     }
+    eventBus.emit('inventory:updated');
     return { success: true, message: `Đã mua [${def.name}] (-${def.buyPrice} Linh Thạch)!` };
   }
 
@@ -161,6 +189,18 @@ export class InventorySystem {
     if (!slot) return { success: false, message: 'Ô trống!' };
 
     const item = slot.item;
+    // Trang bị / Phi kiếm: KHÔNG tiêu hao khỏi túi đồ!
+    if (item.isSword || item.type === 'equipment') {
+      if (item.isSword) {
+        this.equipSword(item.id);
+      }
+      return {
+        success: true,
+        message: `Đã trang bị [${item.name}]!`,
+        effect: item.effect
+      };
+    }
+
     slot.count--;
     if (slot.count <= 0) {
       this.slots[slotIndex] = null;

@@ -1,6 +1,7 @@
 import { ITEM_DATABASE } from '../data/itemData.js';
 import { InventorySystem } from '../systems/InventorySystem.js';
 import { eventBus } from '../core/EventBus.js';
+import { MODEL_THUMB_CACHE, ensureWeaponThumbnails } from './weaponThumbnail.js';
 
 export class ShopModalComponent {
   private modal: HTMLElement | null;
@@ -123,17 +124,44 @@ export class ShopModalComponent {
         if (this.category === 'all') return true;
         return item.shopCategory === this.category;
       });
+      const missingThumbs = buyableItems.some((it) => it.modelPath && !MODEL_THUMB_CACHE.has(it.modelPath));
+      if (missingThumbs) {
+        void ensureWeaponThumbnails(buyableItems).then(() => {
+          if (this.modal && !this.modal.classList.contains('hidden') && this.mode === 'buy') {
+            this.render();
+          }
+        });
+      }
+      const qualityBorder: Record<string, string> = {
+        common: 'border-slate-500/50 bg-slate-950/70',
+        rare: 'border-cyan-400/50 bg-cyan-950/30',
+        epic: 'border-purple-400/60 bg-purple-950/30',
+        legendary: 'border-amber-400/70 bg-amber-950/35'
+      };
       for (const item of buyableItems) {
         const row = document.createElement('div');
         row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-900/80 border border-amber-400/20';
         const canAfford = this.inventory.spiritStones >= (item.buyPrice || 0);
         const nameCls = qualityColor[item.quality] || 'text-amber-200';
+        const thumbUrl = item.modelPath ? MODEL_THUMB_CACHE.get(item.modelPath) : undefined;
+        const iconHtml = item.modelPath
+          ? `<div class="relative w-12 h-12 shrink-0 rounded-lg border ${qualityBorder[item.quality] || qualityBorder.common} flex items-center justify-center overflow-hidden">
+               ${thumbUrl
+                 ? `<img src="${thumbUrl}" alt="${item.name}" class="w-11 h-11 object-contain drop-shadow-[0_0_6px_rgba(251,191,36,0.45)]" />`
+                 : `<span class="text-xl">${item.icon}</span>`}
+               <span class="absolute bottom-0 right-0 px-1 text-[8px] font-bold bg-black/70 text-amber-300 rounded-tl">3D</span>
+             </div>`
+          : `<span class="text-xl shrink-0">${item.icon}</span>`;
+        const statHtml = item.effect.atk
+          ? `<div class="text-[10px] font-semibold text-rose-300 mt-0.5">⚔️ +${item.effect.atk} Công Lực</div>`
+          : '';
         row.innerHTML = `
           <div class="flex items-center gap-2 min-w-0">
-            <span class="text-xl shrink-0">${item.icon}</span>
+            ${iconHtml}
             <div class="min-w-0">
               <div class="font-bold ${nameCls} truncate">${item.name}</div>
               <div class="text-[10px] text-slate-300 line-clamp-2">${item.description}</div>
+              ${statHtml}
             </div>
           </div>
           <button type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg font-bold text-[11px] cursor-pointer ${

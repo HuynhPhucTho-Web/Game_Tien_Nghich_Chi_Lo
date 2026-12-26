@@ -206,7 +206,7 @@ export class BotManager {
           safeLoad(actionPath + 'Walking.glb'),
           safeLoad(actionPath + 'Fast_Run.glb'),
           safeLoad(actionPath + 'Jump_Runing.glb'),
-          safeLoad(actionPath + 'Sword-riding_leap.glb'),
+          safeLoad(actionPath + 'Jumping_ride.glb'),
           safeLoad(actionPath + 'Idel_riding_leap.glb'),
           safeLoad(actionPath + 'Stand_To_Sit.glb'),
           safeLoad(actionPath + 'Sit_To_Stand.glb'),

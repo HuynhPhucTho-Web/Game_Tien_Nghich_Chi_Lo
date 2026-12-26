@@ -358,6 +358,12 @@ export class HexPavilionBuilder {
   private static rootGroup: THREE.Group | null = null;
   private static activePlacements: HexPavilionPlacement[] = [];
   private static interactiveChairs: HexInteractiveChair[] = [];
+  private static chairCups = new Map<string, THREE.Object3D>();
+
+  public static setCupVisibleForChair(chairId: string, visible: boolean): void {
+    const cup = this.chairCups.get(chairId);
+    if (cup) cup.visible = visible;
+  }
   private static lanternPivots: THREE.Group[] = [];
   private static lanternMatRef: THREE.MeshStandardMaterial | null = null;
   private static lanternHaloMatRef: THREE.MeshBasicMaterial | null = null;
@@ -867,24 +873,90 @@ export class HexPavilionBuilder {
       stretcher.position.y = 0.18;
       table.add(stretcher);
 
-      // Ấm & 4 chén trà
-      const teapot = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), mat.ceramic);
-      teapot.scale.set(1, 0.85, 1);
-      teapot.position.y = tableH + 0.12;
-      teapot.userData.isPlayerObstacle = false;
-      teapot.userData.isCameraCollider = false;
-      table.add(teapot);
-      [0.35, 1.85, 3.35, 4.85].forEach((ca) => {
-        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.045, 0.09, 10), mat.ceramicPlain);
-        cup.position.set(Math.cos(ca) * 0.44, tableH + 0.045, Math.sin(ca) * 0.44);
-        cup.userData.isPlayerObstacle = false;
-        cup.userData.isCameraCollider = false;
-        table.add(cup);
+      // Ấm trà sứ trắng đầy đủ: thân ấm, chân đế, nắp & núm nắp, vòi rót cong, quai cầm cong
+      const teapotGrp = new THREE.Group();
+      teapotGrp.name = `Teapot_${idx}`;
+      teapotGrp.position.y = tableH;
+      const potMat = new THREE.MeshStandardMaterial({ color: 0xe9e7e2, roughness: 0.30, metalness: 0.06 });
+
+      const potBase = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 0.024, 16), potMat);
+      potBase.position.y = 0.012;
+      teapotGrp.add(potBase);
+
+      const potBody = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 12), potMat);
+      potBody.scale.set(1, 0.78, 1);
+      potBody.position.y = 0.125;
+      teapotGrp.add(potBody);
+
+      const potLid = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.088, 0.026, 16), potMat);
+      potLid.position.y = 0.238;
+      teapotGrp.add(potLid);
+
+      const potKnob = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), potMat);
+      potKnob.position.y = 0.266;
+      teapotGrp.add(potKnob);
+
+      // Vòi rót trà cong vươn lên (+X)
+      const spoutCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.135, 0.105, 0),
+        new THREE.Vector3(0.215, 0.125, 0),
+        new THREE.Vector3(0.255, 0.195, 0),
+        new THREE.Vector3(0.285, 0.230, 0),
+      ]);
+      const potSpout = new THREE.Mesh(new THREE.TubeGeometry(spoutCurve, 12, 0.022, 8, false), potMat);
+      teapotGrp.add(potSpout);
+
+      // Quai cầm cong đối diện vòi (-X)
+      const handleCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.125, 0.195, 0),
+        new THREE.Vector3(-0.235, 0.205, 0),
+        new THREE.Vector3(-0.255, 0.125, 0),
+        new THREE.Vector3(-0.210, 0.068, 0),
+        new THREE.Vector3(-0.130, 0.078, 0),
+      ]);
+      const potHandle = new THREE.Mesh(new THREE.TubeGeometry(handleCurve, 14, 0.018, 8, false), potMat);
+      teapotGrp.add(potHandle);
+
+      teapotGrp.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.userData.isPlayerObstacle = false;
+          o.userData.isCameraCollider = false;
+          o.castShadow = true;
+        }
       });
+      table.add(teapotGrp);
+      // Đặt 4 tách trà gốm trắng lệch nhẹ sang phía tay phải người ngồi (khớp đúng vị trí tay phải vươn lấy trà)
+      const cupRadius = 0.80;
+      const cupScaleInv = 1 / (cfg.scale ?? 0.58);
+      const cupMatShared = new THREE.MeshStandardMaterial({ color: 0xe9e7e2, roughness: 0.35, metalness: 0.04 });
+      const cupLiqMat = new THREE.MeshBasicMaterial({ color: 0xc28a38, transparent: true, opacity: 0.88 });
+      for (let s = 0; s < 4; s++) {
+        const ca = (s * Math.PI) / 2 + Math.PI / 4 - 0.24;
+        const cid = `hex_pav_${idx}_chair_${s}`;
+        const cupGrp = new THREE.Group();
+        cupGrp.name = `TeaCup_${cid}`;
+        cupGrp.position.set(Math.cos(ca) * cupRadius, tableH, Math.sin(ca) * cupRadius);
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.038 * cupScaleInv, 0.025 * cupScaleInv, 0.050 * cupScaleInv, 14),
+          cupMatShared
+        );
+        body.position.y = 0.025 * cupScaleInv;
+        body.userData.isPlayerObstacle = false;
+        body.userData.isCameraCollider = false;
+        cupGrp.add(body);
+        const liq = new THREE.Mesh(new THREE.CircleGeometry(0.033 * cupScaleInv, 14), cupLiqMat);
+        liq.rotation.x = -Math.PI / 2;
+        liq.position.y = 0.046 * cupScaleInv;
+        liq.userData.isPlayerObstacle = false;
+        liq.userData.isCameraCollider = false;
+        cupGrp.add(liq);
+        table.add(cupGrp);
+        this.chairCups.set(cid, cupGrp);
+      }
       pavilion.add(table);
 
-      const tuckedRadius = 1.24;
-      const pulledRadius = 1.52;
+      const tuckedRadius = 1.04;
+      const pulledRadius = 1.32;
       const pullYawOffsets = [0.24, -0.28, 0.21, -0.26];
       const pavRotY = cfg.rotY ?? Math.PI / 6;
       const pavScale = cfg.scale ?? 0.58;
@@ -952,6 +1024,9 @@ export class HexPavilionBuilder {
     for (const p of this.lanternPivots) {
       markNoMergeSubtree(p);
     }
+    for (const cup of this.chairCups.values()) {
+      markNoMergeSubtree(cup);
+    }
     mergeStaticMeshesByMaterial(rootAll);
     scene.add(rootAll);
     scope.trackObject(rootAll, true);
@@ -959,6 +1034,7 @@ export class HexPavilionBuilder {
       this.rootGroup = null;
       this.activePlacements = [];
       this.interactiveChairs = [];
+      this.chairCups.clear();
       this.lanternPivots = [];
       this.lanternMatRef = null;
       this.lanternHaloMatRef = null;

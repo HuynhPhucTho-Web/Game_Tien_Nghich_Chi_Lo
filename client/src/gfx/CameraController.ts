@@ -30,13 +30,13 @@ export const CAMERA_PRESETS: Record<CameraMode, CameraPresetConfig> = {
     targetDist: 13.1,
     minDist: 4.9,
     maxDist: 28.5,
-    pitch: 0.36,
-    minPitch: 0.06,
-    maxPitch: 1.22,
+    pitch: 0.30,
+    minPitch: -0.65,
+    maxPitch: 1.32,
     heightOffset: 1.46,
     shoulderX: 0.0,
     lookLead: 0.0,
-    fov: 46
+    fov: 56
   },
   action_shoulder: {
     name: 'action_shoulder',
@@ -45,13 +45,13 @@ export const CAMERA_PRESETS: Record<CameraMode, CameraPresetConfig> = {
     targetDist: 3.15,
     minDist: 1.2,
     maxDist: 5.1,
-    pitch: 0.18,
-    minPitch: -0.35,
-    maxPitch: 0.95,
-    heightOffset: 1.14,
+    pitch: 0.14,
+    minPitch: -0.75,
+    maxPitch: 1.25,
+    heightOffset: 1.18,
     shoulderX: 0.51, // Lệch vai phải vừa phải, luôn ghim nhân vật gọn trong khung hình
     lookLead: 0.0,   // Luôn khóa tâm ngắm vào trục nhân vật khi xoay yaw/pitch
-    fov: 54
+    fov: 62
   },
   first_person: {
     name: 'first_person',
@@ -63,10 +63,10 @@ export const CAMERA_PRESETS: Record<CameraMode, CameraPresetConfig> = {
     pitch: 0.05,
     minPitch: -1.35, // Nhìn thẳng lên bầu trời/thiên thanh
     maxPitch: 1.35,  // Nhìn xuống chân ngắm phi kiếm & biển mây
-    heightOffset: 1.48, // Ngang tầm mắt nhân vật (nhìn thấy tay chân khi cúi/vung tay)
+    heightOffset: 1.33, // Khớp đúng tầm mắt nhân vật (1.46x scale) để nhìn rõ cả hai tay khi giơ lên
     shoulderX: 0.0,
     lookLead: 15.0,
-    fov: 58
+    fov: 68
   },
   panoramic: {
     name: 'panoramic',
@@ -75,13 +75,13 @@ export const CAMERA_PRESETS: Record<CameraMode, CameraPresetConfig> = {
     targetDist: 27.0,
     minDist: 16.5,
     maxDist: 36.0, // Giới hạn tầm nhìn viễn cảnh 36m, ngăn nhìn toàn cảnh quá rộng gây tụt FPS và lag UI
-    pitch: 0.52,
-    minPitch: 0.20,
-    maxPitch: 1.15,
+    pitch: 0.46,
+    minPitch: -0.45,
+    maxPitch: 1.30,
     heightOffset: 1.58,
     shoulderX: 0.0,
     lookLead: 0.0,
-    fov: 46
+    fov: 56
   },
   scenic_stream: {
     name: 'scenic_stream',
@@ -90,32 +90,61 @@ export const CAMERA_PRESETS: Record<CameraMode, CameraPresetConfig> = {
     targetDist: 10.1,
     minDist: 3.4,
     maxDist: 19.5,
-    pitch: 0.24,
-    minPitch: 0.05,
-    maxPitch: 0.75,
+    pitch: 0.20,
+    minPitch: -0.50,
+    maxPitch: 1.15,
     heightOffset: 1.12,
     shoulderX: -0.49,
     lookLead: 3.0,
-    fov: 44
+    fov: 52
   }
 };
 
 const MODE_ORDER: CameraMode[] = ['classic_rpg', 'action_shoulder', 'first_person', 'panoramic'];
 
 export class CameraController {
-  public camYaw = 0.22;
-  public camPitch = 0.36;
-  public camDist = 13.1;
-  public targetCamDist = 13.1;
-  public currentCollisionDist = 13.1;
+  public camYaw = 0.0;
+  public camPitch = CAMERA_PRESETS.first_person.pitch;
+  public camDist = CAMERA_PRESETS.first_person.targetDist;
+  public targetCamDist = CAMERA_PRESETS.first_person.targetDist;
+  public currentCollisionDist = CAMERA_PRESETS.first_person.targetDist;
 
-  public currentMode: CameraMode = 'classic_rpg';
+  public currentMode: CameraMode = 'first_person';
   private isPlayerFlying = false;
   private curShoulderX = 0.0;
-  private curHeight = 1.46;
+  private curHeight = CAMERA_PRESETS.first_person.heightOffset;
+  private curFpForwardOffset = 0.06;
+  private curFpHeightDrop = 0.0;
+  private fpBowAimBlend = 0.0;
+  private isFpBowAiming = false;
+
+  public setBowAimActive(active: boolean): void {
+    this.isFpBowAiming = active;
+  }
+  private fpEyeWorldPos: THREE.Vector3 | null = null;
+  private smoothedFpEye = new THREE.Vector3();
+  private hasFpEyeInit = false;
+  private shakeTimer = 0;
+  private shakeDuration = 0;
+  private shakeIntensity = 0;
+
+  public triggerShake(intensity = 0.12, duration = 0.15): void {
+    this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+    this.shakeDuration = Math.max(duration, 0.05);
+    this.shakeTimer = Math.max(this.shakeTimer, duration);
+  }
   private indoorFactor = 0.0;
   private smoothedTarget = new THREE.Vector3();
   private hasTargetInit = false;
+
+  // Hoạt ảnh nhập thế (nhìn lên trời -> nhìn phải -> nhìn bàn tay -> nhìn trái -> chính diện)
+  private awakeningActive = false;
+  private awakeningTime = 0;
+  private awakeningBaseYaw = 0;
+  private awakeningHandBlend = 0;
+  private awakeningFollowHead = false;
+  private awakeningHeadOffset: { yaw: number; pitch: number; eyePos?: THREE.Vector3 } | null = null;
+  private readonly AWAKENING_DURATION = 6.45;
 
   // Tái sử dụng đối tượng Vector & Raycaster tránh cấp phát bộ nhớ rác (GC Zero-Allocation)
   private raycaster = new THREE.Raycaster();
@@ -149,6 +178,10 @@ export class CameraController {
 
     // Xoay góc nhìn bằng chuột hoặc chạm vuốt
     eventBus.on('camera:orbit', (delta: { dx: number; dy: number }) => {
+      const cancelThresh = window.matchMedia?.('(pointer: coarse)').matches ? 4.5 : 2.0;
+      if (this.awakeningActive && (Math.abs(delta.dx) > cancelThresh || Math.abs(delta.dy) > cancelThresh)) {
+        this.cancelAwakeningIntro();
+      }
       const preset = CAMERA_PRESETS[this.currentMode];
       this.camYaw -= delta.dx * 0.0055;
       this.camPitch = THREE.MathUtils.clamp(
@@ -163,10 +196,14 @@ export class CameraController {
       const preset = CAMERA_PRESETS[this.currentMode];
       if (this.currentMode === 'first_person') {
         if (deltaY > 0) {
+          if (this.awakeningActive) this.cancelAwakeningIntro(false);
           this.setMode('classic_rpg', false);
           this.targetCamDist = CAMERA_PRESETS.classic_rpg.minDist;
         }
         return;
+      }
+      if (this.awakeningActive && Math.abs(deltaY) > 4) {
+        this.cancelAwakeningIntro(false);
       }
       this.targetCamDist = THREE.MathUtils.clamp(
         this.targetCamDist + deltaY * 0.012,
@@ -177,6 +214,7 @@ export class CameraController {
 
     // Cố định khoảng cách camera theo từng góc nhìn; chỉ đổi khi người chơi bấm nút hoặc nhấn [V]
     eventBus.on('camera:cycle_mode', () => {
+      if (this.awakeningActive) this.cancelAwakeningIntro(false);
       this.cycleMode();
     });
 
@@ -201,7 +239,157 @@ export class CameraController {
     return !this.isFirstPerson() && this.currentCollisionDist < 0.45;
   }
 
-  public setMode(mode: CameraMode, resetDist = true): void {
+  public startAwakeningIntro(baseYaw?: number, followHeadBone = false): void {
+    this.setMode('first_person', true, true);
+    this.awakeningBaseYaw = baseYaw !== undefined ? baseYaw : this.camYaw;
+    this.camYaw = this.awakeningBaseYaw;
+    this.camPitch = 0.20;
+    this.awakeningTime = 0;
+    this.awakeningHandBlend = 0;
+    this.awakeningFollowHead = followHeadBone;
+    this.awakeningHeadOffset = null;
+    this.awakeningActive = true;
+  }
+
+  public setAwakeningHeadOffset(offset: { yaw: number; pitch: number; eyePos?: THREE.Vector3 } | null): void {
+    this.awakeningHeadOffset = offset;
+  }
+
+  public setFirstPersonEyePos(eyePos: THREE.Vector3 | null): void {
+    this.fpEyeWorldPos = eyePos;
+    if (!eyePos) {
+      this.hasFpEyeInit = false;
+    }
+  }
+
+  public cancelAwakeningIntro(stopAnimation = true): void {
+    if (!this.awakeningActive) return;
+    this.awakeningActive = false;
+    this.awakeningHandBlend = 0;
+    this.awakeningFollowHead = false;
+    this.awakeningHeadOffset = null;
+    eventBus.emit('camera:awakening_cancelled', { stopAnimation });
+  }
+
+  public isAwakeningIntroActive(): boolean {
+    return this.awakeningActive;
+  }
+
+  public getIntroHandBlend(): number {
+    return this.awakeningHandBlend;
+  }
+
+  private smoothstep(edge0: number, edge1: number, x: number): number {
+    const t = THREE.MathUtils.clamp((x - edge0) / Math.max(0.0001, edge1 - edge0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  private easeInOutSine(t: number): number {
+    const c = THREE.MathUtils.clamp(t, 0, 1);
+    return -(Math.cos(Math.PI * c) - 1) / 2;
+  }
+
+  private updateAwakeningIntro(safeDt: number): void {
+    if (!this.awakeningActive) {
+      if (this.awakeningHandBlend > 0.001) {
+        this.awakeningHandBlend = Math.max(0, this.awakeningHandBlend - safeDt * 3.0);
+      }
+      return;
+    }
+
+    this.awakeningTime += safeDt;
+    const t = this.awakeningTime;
+    const settlePitch = CAMERA_PRESETS.first_person.pitch;
+
+    // Bám sát 1:1 theo chuyển động thực tế của xương Head từ Awakening_Intro.glb (Blender)
+    if (this.awakeningFollowHead && this.awakeningHeadOffset) {
+      this.camYaw = this.awakeningBaseYaw + THREE.MathUtils.clamp(this.awakeningHeadOffset.yaw, -1.45, 1.45);
+      this.camPitch = THREE.MathUtils.clamp(
+        this.awakeningHeadOffset.pitch,
+        CAMERA_PRESETS.first_person.minPitch,
+        CAMERA_PRESETS.first_person.maxPitch
+      );
+      this.awakeningHandBlend = 0;
+
+      if (t >= this.AWAKENING_DURATION) {
+        this.awakeningActive = false;
+        this.awakeningFollowHead = false;
+        this.awakeningHeadOffset = null;
+      }
+      return;
+    }
+
+    if (t >= this.AWAKENING_DURATION) {
+      this.camYaw = this.awakeningBaseYaw;
+      this.camPitch = settlePitch;
+      this.awakeningHandBlend = 0;
+      this.awakeningActive = false;
+      this.awakeningFollowHead = false;
+      this.awakeningHeadOffset = null;
+      return;
+    }
+
+    let yawOffset = 0;
+    let pitch = 0.22;
+    let hand = 0;
+
+    if (t < 0.50) {
+      // Thức tỉnh nhẹ, mở mắt ngẩng đầu từ hơi cúi lên ngang tầm
+      const k = this.easeInOutSine(t / 0.50);
+      pitch = THREE.MathUtils.lerp(0.22, 0.0, k);
+      yawOffset = 0;
+      hand = 0;
+    } else if (t < 1.85) {
+      // Nhìn lên bầu trời tiên giới đầy ngỡ ngàng
+      const k = this.easeInOutSine((t - 0.50) / 1.05);
+      pitch = THREE.MathUtils.lerp(0.0, -0.68, k);
+      yawOffset = THREE.MathUtils.lerp(0.0, 0.06, k);
+      hand = 0;
+    } else if (t < 3.05) {
+      // Xoay nhẹ nhìn sang phải quan sát khung cảnh
+      const k = this.easeInOutSine((t - 1.85) / 1.05);
+      pitch = THREE.MathUtils.lerp(-0.68, -0.04, k);
+      yawOffset = THREE.MathUtils.lerp(0.06, -0.74, k);
+      hand = 0;
+    } else if (t < 4.55) {
+      // Cúi xuống nhìn đôi bàn tay của mình (góc cúi ~47° khớp đúng vị trí 2 bàn tay trong Awakening_Intro.glb)
+      const k = this.easeInOutSine((t - 3.05) / 0.72);
+      pitch = THREE.MathUtils.lerp(-0.04, 0.80, k);
+      const lookAcrossHands = Math.sin(Math.min(1, (t - 3.35) / 1.1) * Math.PI) * 0.14;
+      yawOffset = THREE.MathUtils.lerp(-0.74, -0.04, k) + lookAcrossHands;
+      const raiseIn = this.smoothstep(3.05, 3.55, t);
+      const holdOut = 1 - this.smoothstep(4.25, 4.70, t);
+      hand = raiseIn * holdOut;
+    } else if (t < 5.65) {
+      // Ngẩng lên và xoay sang trái nhìn xung quanh
+      const k = this.easeInOutSine((t - 4.55) / 0.92);
+      pitch = THREE.MathUtils.lerp(0.80, -0.03, k);
+      yawOffset = THREE.MathUtils.lerp(-0.04, 0.68, k);
+      hand = 1 - this.smoothstep(4.55, 4.95, t);
+    } else {
+      // Trở về chính diện sẵn sàng khám phá
+      const k = this.easeInOutSine((t - 5.65) / 0.80);
+      pitch = THREE.MathUtils.lerp(-0.03, settlePitch, k);
+      yawOffset = THREE.MathUtils.lerp(0.68, 0.0, k);
+      hand = 0;
+    }
+
+    // Nhịp thở / lắc đầu rất nhẹ cho cảm giác tự nhiên
+    const breathPitch = Math.sin(t * 2.1) * 0.012;
+    const breathYaw = Math.sin(t * 1.35 + 0.6) * 0.010;
+
+    this.camYaw = this.awakeningBaseYaw + yawOffset + breathYaw;
+    this.camPitch = pitch + breathPitch;
+    this.awakeningHandBlend = hand;
+  }
+
+  public setMode(mode: CameraMode, resetDist = true, silent = false): void {
+    // Nếu đang ở hiệu ứng chớp mắt/xoay đầu lúc mới vào game mà người chơi chuyển sang góc nhìn khác:
+    // chỉ dừng chớp mắt và dừng xoay camera, vẫn giữ hành động Awakening_Intro trên nhân vật.
+    if (this.awakeningActive && mode !== 'first_person') {
+      this.cancelAwakeningIntro(false);
+    }
+
     this.currentMode = mode;
     const preset = CAMERA_PRESETS[mode];
 
@@ -212,7 +400,9 @@ export class CameraController {
     }
 
     this.updateHUDButton();
-    eventBus.emit('ui:banner', `${preset.icon} Góc nhìn: ${preset.label} [Phím V]`);
+    if (!silent) {
+      eventBus.emit('ui:banner', `${preset.icon} Góc nhìn: ${preset.label} [Phím V]`);
+    }
     eventBus.emit('camera:mode_changed', { mode, preset });
   }
 
@@ -229,8 +419,9 @@ export class CameraController {
     btn.innerHTML = `<span>${preset.label}</span><span class="hud-kbd-hint">[V]</span>`;
   }
 
-  public update(dt: number, targetPos: THREE.Vector3, colliders?: THREE.Object3D[]): void {
+  public update(dt: number, targetPos: THREE.Vector3, colliders?: THREE.Object3D[], targetVel?: THREE.Vector3): void {
     const safeDt = Math.min(Math.max(dt, 0.0001), 0.05);
+    this.updateAwakeningIntro(safeDt);
     // Phát hiện tự động khi nhân vật đi bộ vào bên trong công trình (Tiên Cung, Tửu Quán):
     // KHÔNG tự chuyển khi đang Ngự Kiếm bay qua nóc nhà/công trình.
     const isInsideBuilding =
@@ -279,17 +470,29 @@ export class CameraController {
     const effectivePitch = this.camPitch;
 
     // Chuyển đổi mượt trường nhìn (Field of View) và Near Plane khi đổi góc nhìn
-    const targetNear = this.isFirstPerson() ? 0.22 : 0.35;
+    // Góc nhìn thứ nhất dùng near = 0.06m để không bao giờ cắt mất đôi bàn tay khi đưa gần mặt
+    const targetNear = this.isFirstPerson() ? 0.06 : 0.35;
+    // Tự động mở rộng FOV dọc trên màn hình điện thoại dọc (aspect < 1) để không bị cắt mất 2 bàn tay và tầm nhìn ngang
+    const aspect = this.camera.aspect || (window.innerWidth / Math.max(1, window.innerHeight));
+    const isPortraitMobile = aspect < 1.0;
+    const targetFov = isPortraitMobile
+      ? THREE.MathUtils.clamp(
+          activePreset.fov / Math.pow(Math.max(0.45, aspect), this.isFirstPerson() ? 0.42 : 0.25),
+          activePreset.fov,
+          this.isFirstPerson() ? 92 : 68
+        )
+      : activePreset.fov;
+
     let projDirty = false;
     if (Math.abs(this.camera.near - targetNear) > 0.005) {
       this.camera.near = targetNear;
       projDirty = true;
     }
-    if (Math.abs(this.camera.fov - activePreset.fov) > 0.05) {
-      this.camera.fov += (activePreset.fov - this.camera.fov) * (1 - Math.exp(-10 * safeDt));
+    if (Math.abs(this.camera.fov - targetFov) > 0.05) {
+      this.camera.fov += (targetFov - this.camera.fov) * (1 - Math.exp(-10 * safeDt));
       projDirty = true;
-    } else if (this.camera.fov !== activePreset.fov) {
-      this.camera.fov = activePreset.fov;
+    } else if (this.camera.fov !== targetFov) {
+      this.camera.fov = targetFov;
       projDirty = true;
     }
     if (projDirty) {
@@ -297,12 +500,59 @@ export class CameraController {
     }
 
     if (this.isFirstPerson()) {
-      // 1. GÓC NHÌN THỨ NHẤT: Đặt camera ngay tầm mắt phía trước đầu để nhìn thấy tay chân & thân nhân vật
+      // 1. GÓC NHÌN THỨ NHẤT: Luôn gắn trực tiếp camera vào vị trí mắt theo xương Head thực tế
+      // để khi ngồi ghế, khòm người uống trà, ngồi thiền, chạy, đứng dậy... góc nhìn đi liền theo đầu.
       this.currentCollisionDist = 0.05;
-      const forwardOffset = 0.22;
-      const eyeX = this.smoothedTarget.x - Math.sin(this.camYaw) * forwardOffset;
-      const eyeY = this.smoothedTarget.y + this.curHeight;
-      const eyeZ = this.smoothedTarget.z - Math.cos(this.camYaw) * forwardOffset;
+      const hSpd = targetVel ? Math.hypot(targetVel.x, targetVel.z) : 0;
+      let targetForwardOffset = 0.22;
+      if (hSpd > 0.35) {
+        const moveRatio = THREE.MathUtils.clamp((hSpd - 0.35) / 14.0, 0, 1);
+        targetForwardOffset = THREE.MathUtils.lerp(0.24, 0.36, moveRatio);
+      }
+      const fpAlpha = 1 - Math.exp(-18 * safeDt);
+      this.curFpForwardOffset += (targetForwardOffset - this.curFpForwardOffset) * fpAlpha;
+
+      const targetBowBlend = this.isFpBowAiming ? 1.0 : 0.0;
+      this.fpBowAimBlend += (targetBowBlend - this.fpBowAimBlend) * (1 - Math.exp(-10 * safeDt));
+
+      // Khi kéo cung ở góc nhìn thứ nhất: giữ camera NGAY TRƯỚC ĐẦU đúng hướng đầu (không lệch phải!),
+      // chỉ lùi nhẹ (-0.18m) để nhìn trọn cánh cung & tay kéo ở chính giữa.
+      const bowRightOffset = 0.0;
+      const bowBackOffset = this.fpBowAimBlend * 0.18;
+      const bowUpOffset = this.fpBowAimBlend * 0.02;
+      const rightX = Math.cos(this.camYaw);
+      const rightZ = -Math.sin(this.camYaw);
+      const fwdOffset = this.curFpForwardOffset - bowBackOffset;
+
+      let eyeX: number;
+      let eyeY: number;
+      let eyeZ: number;
+      if (this.fpEyeWorldPos) {
+        if (!this.hasFpEyeInit) {
+          this.smoothedFpEye.copy(this.fpEyeWorldPos);
+          this.hasFpEyeInit = true;
+        } else {
+          // Khóa cứng trục ngang X/Z theo đúng vị trí đầu (0 trễ!) để khi bay nhanh/chậm
+          // camera KHÔNG BAO GIỜ bị tuột lại phía sau lọt vào trong đầu nhân vật.
+          this.smoothedFpEye.x = this.fpEyeWorldPos.x;
+          this.smoothedFpEye.z = this.fpEyeWorldPos.z;
+          const eyeYFollow = 1 - Math.exp(-38 * safeDt);
+          this.smoothedFpEye.y += (this.fpEyeWorldPos.y - this.smoothedFpEye.y) * eyeYFollow;
+        }
+        eyeX = this.smoothedFpEye.x - Math.sin(this.camYaw) * fwdOffset + rightX * bowRightOffset;
+        eyeY = this.smoothedFpEye.y + bowUpOffset;
+        eyeZ = this.smoothedFpEye.z - Math.cos(this.camYaw) * fwdOffset + rightZ * bowRightOffset;
+      } else {
+        let targetHeightDrop = 0.0;
+        if (hSpd > 0.35) {
+          const moveRatio = THREE.MathUtils.clamp((hSpd - 0.35) / 4.2, 0, 1);
+          targetHeightDrop = THREE.MathUtils.lerp(0.01, 0.05, moveRatio);
+        }
+        this.curFpHeightDrop += (targetHeightDrop - this.curFpHeightDrop) * fpAlpha;
+        eyeX = this.smoothedTarget.x - Math.sin(this.camYaw) * fwdOffset + rightX * bowRightOffset;
+        eyeY = this.smoothedTarget.y + this.curHeight - this.curFpHeightDrop + bowUpOffset;
+        eyeZ = this.smoothedTarget.z - Math.cos(this.camYaw) * fwdOffset + rightZ * bowRightOffset;
+      }
 
       this.camera.position.set(eyeX, eyeY, eyeZ);
 
@@ -436,7 +686,7 @@ export class CameraController {
       // Ngăn mặt cắt gần (Near Plane) của camera chui xuống dưới bề mặt địa hình đảo khi người chơi đứng trên mặt đất
       const camGroundY = TerrainService.getSmoothCameraSurfaceHeight(actualCamX, actualCamZ);
       if (camGroundY > -50 && this.headPos.y >= camGroundY - 0.15) {
-        const minCamY = camGroundY + 0.42;
+        const minCamY = camGroundY + 0.24;
         if (actualCamY < minCamY) {
           actualCamY = minCamY;
         }
@@ -444,6 +694,18 @@ export class CameraController {
 
       this.actualCamPos.set(actualCamX, actualCamY, actualCamZ);
       this.camera.position.copy(this.actualCamPos);
+
+      if (this.shakeTimer > 0) {
+        this.shakeTimer = Math.max(0, this.shakeTimer - safeDt);
+        const decay = this.shakeDuration > 0 ? this.shakeTimer / this.shakeDuration : 0;
+        const amp = this.shakeIntensity * decay;
+        this.camera.position.x += (Math.random() - 0.5) * 2 * amp;
+        this.camera.position.y += (Math.random() - 0.5) * 2 * amp;
+        this.camera.position.z += (Math.random() - 0.5) * 2 * amp;
+        if (this.shakeTimer <= 0) {
+          this.shakeIntensity = 0;
+        }
+      }
 
       // Điều chỉnh điểm ngắm camera
       const lookLeadFactor = Math.min(1.0, this.currentCollisionDist / Math.max(1.0, activePreset.targetDist * 0.4));

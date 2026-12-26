@@ -23,7 +23,12 @@ export type SFXType =
   | 'shop_coin'
   | 'footstep_grass'
   | 'footstep_stone'
-  | 'fox_howl';
+  | 'fox_howl'
+  | 'tea_sip'
+  | 'tea_sip_1'
+  | 'tea_sip_2'
+  | 'tea_sip_3'
+  | 'clap';
 
 export interface SoundSettings {
   masterVolume: number; // 0.0 - 1.0
@@ -53,6 +58,10 @@ const SFX_PATHS: Partial<Record<SFXType, string>> = {
   quest_complete: '/models/sound/sfx/quest-complete.wav',
   item_use: '/models/sound/sfx/item-use.wav',
   teleport_portal: '/models/sound/sfx/teleport-portal.wav',
+  tea_sip_1: '/models/sound/sfx/tea-sip-1.mp3',
+  tea_sip_2: '/models/sound/sfx/tea-sip-2.mp3',
+  tea_sip_3: '/models/sound/sfx/tea-sip-3.mp3',
+  clap: '/models/sound/sfx/clap.mp3',
 };
 
 export class SoundManager {
@@ -70,9 +79,9 @@ export class SoundManager {
   private isBgmPaused = false;
 
   public settings: SoundSettings = {
-    masterVolume: 0.8,
-    bgmVolume: 0.65,
-    sfxVolume: 0.85,
+    masterVolume: 0.9,
+    bgmVolume: 0.42,
+    sfxVolume: 1.0,
     isMuted: false,
     isBgmMuted: false,
     isSfxMuted: false,
@@ -80,6 +89,8 @@ export class SoundManager {
 
   private pendingBGM: BGMTrack | null = null;
   private userInteracted = false;
+  private lastTeaSipIdx = -1;
+  private listenerPosProvider: (() => { x: number; y: number; z: number } | null) | null = null;
 
   private constructor() {
     this.loadSettings();
@@ -236,6 +247,13 @@ export class SoundManager {
     eventBus.on('ui:open_startup_flow', () => this.playBGM('outside', 1200));
 
     eventBus.on('sound:play_sfx', (type: SFXType) => this.playSFX(type));
+    eventBus.on(
+      'sound:play_spatial_sfx',
+      (payload: { type: SFXType; pos: { x: number; y: number; z: number }; maxDistance?: number; volume?: number }) => {
+        if (!payload?.type || !payload?.pos) return;
+        this.playSFXAtPosition(payload.type, payload.pos, payload.maxDistance ?? 24, payload.volume ?? 1.0);
+      }
+    );
     eventBus.on('player:breakthrough', () => this.playSFX('breakthrough', 1.0));
     eventBus.on('quest:completed', () => this.playSFX('quest_complete', 0.95));
     eventBus.on('ui:open_chest_modal', () => this.playSFX('chest_open', 0.9));
@@ -316,15 +334,44 @@ export class SoundManager {
     );
   }
 
+  public setListenerPositionProvider(fn: () => { x: number; y: number; z: number } | null): void {
+    this.listenerPosProvider = fn;
+  }
+
+  /**
+   * Phát hiệu ứng âm thanh theo khoảng cách 3D so với người chơi hiện tại.
+   * Càng xa âm thanh càng nhỏ dần mượt mà; ngoài maxDistance thì không phát.
+   */
+  public playSFXAtPosition(
+    type: SFXType,
+    sourcePos: { x: number; y: number; z: number },
+    maxDistance = 24,
+    customVolMultiplier = 1.0
+  ): void {
+    const listener = this.listenerPosProvider ? this.listenerPosProvider() : null;
+    if (!listener) {
+      this.playSFX(type, customVolMultiplier);
+      return;
+    }
+    const dx = sourcePos.x - listener.x;
+    const dy = (sourcePos.y ?? 0) - (listener.y ?? 0);
+    const dz = sourcePos.z - listener.z;
+    const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (dist >= maxDistance) return;
+    const falloff = Math.pow(Math.max(0, 1 - dist / maxDistance), 1.6);
+    if (falloff <= 0.02) return;
+    this.playSFX(type, customVolMultiplier * falloff);
+  }
+
   public getEffectiveBgmVolume(): number {
     if (this.currentTrack === 'outside') return 1.0;
     if (this.settings.isMuted || this.settings.isBgmMuted) return 0;
-    return Math.max(0, Math.min(1, this.settings.masterVolume * this.settings.bgmVolume));
+    return Math.max(0, Math.min(1, this.settings.masterVolume * this.settings.bgmVolume * 0.65));
   }
 
   public getEffectiveSfxVolume(): number {
     if (this.settings.isMuted || this.settings.isSfxMuted) return 0;
-    return Math.max(0, Math.min(1, this.settings.masterVolume * this.settings.sfxVolume));
+    return Math.max(0, Math.min(1, this.settings.masterVolume * this.settings.sfxVolume * 1.35));
   }
 
   public playBGM(track: BGMTrack, fadeDuration = 1200): void {
@@ -385,9 +432,43 @@ export class SoundManager {
     const vol = Math.max(0, Math.min(1, this.getEffectiveSfxVolume() * customVolMultiplier));
     if (vol <= 0.001) return;
 
+    if (type === 'tea_sip') {
+      const variants: SFXType[] = ['tea_sip_1', 'tea_sip_2', 'tea_sip_3'];
+      // Dừng tiếng uống trà cũ trước khi phát tiếng mới để không chồng/lệch nhịp
+      for (const v of variants) {
+        const h = this.sfxHowls[v];
+        if (h && h.playing()) h.stop();
+      }
+      let idx = Math.floor(Math.random() * variants.length);
+      if (this.lastTeaSipIdx === idx && variants.length > 1) {
+        idx = (idx + 1) % variants.length;
+      }
+      this.lastTeaSipIdx = idx;
+      const chosen = variants[idx];
+      const howl = this.sfxHowls[chosen];
+      if (howl) {
+        const id = howl.play();
+        howl.rate(1.0, id);
+        howl.volume(vol, id);
+        // tea-sip-2 dài ~5s: tự fade gọn ở 2.1s để đúng nhịp hành động uống trà
+        if (chosen === 'tea_sip_2') {
+          window.setTimeout(() => {
+            if (howl.playing(id)) {
+              howl.fade(vol, 0, 350, id);
+              window.setTimeout(() => howl.stop(id), 380);
+            }
+          }, 1800);
+        }
+      }
+      return;
+    }
+
     const howl = this.sfxHowls[type];
     if (howl) {
       const id = howl.play();
+      if (type === 'clap') {
+        howl.rate(0.82, id);
+      }
       howl.volume(vol, id);
       return;
     }
@@ -431,7 +512,7 @@ export class SoundManager {
       filter.frequency.value = type === 'footstep_grass' ? 1350 + Math.random() * 350 : 520 + Math.random() * 140;
       filter.Q.value = type === 'footstep_grass' ? 1.1 : 2.8;
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(vol * (type === 'footstep_grass' ? 0.26 : 0.34), now);
+      gain.gain.setValueAtTime(vol * (type === 'footstep_grass' ? 0.45 : 0.55), now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + buf.duration);
       src.connect(filter).connect(gain).connect(ctx.destination);
       src.start(now);
@@ -457,7 +538,7 @@ export class SoundManager {
         const gain = ctx.createGain();
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-        gain.gain.setValueAtTime(vol * 0.22, now + idx * 0.06);
+        gain.gain.setValueAtTime(vol * 0.42, now + idx * 0.06);
         gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.26);
         osc.connect(gain).connect(ctx.destination);
         osc.start(now + idx * 0.06);
@@ -472,7 +553,7 @@ export class SoundManager {
         const gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, now + idx * 0.07);
-        gain.gain.setValueAtTime(vol * 0.2, now + idx * 0.07);
+        gain.gain.setValueAtTime(vol * 0.4, now + idx * 0.07);
         gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.22);
         osc.connect(gain).connect(ctx.destination);
         osc.start(now + idx * 0.07);
@@ -492,7 +573,7 @@ export class SoundManager {
       filter.type = 'lowpass';
       filter.frequency.value = 900;
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(vol * 0.18, now + 0.1);
+      gain.gain.linearRampToValueAtTime(vol * 0.36, now + 0.1);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
       osc.connect(filter).connect(gain).connect(ctx.destination);
       osc.start(now);
