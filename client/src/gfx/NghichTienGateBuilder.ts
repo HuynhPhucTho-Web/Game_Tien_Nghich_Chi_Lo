@@ -1418,32 +1418,7 @@ export class NghichTienGateBuilder {
     addCurvedRoof(3.15, 2.30, 1.02, -3.02, 5.02, false);
     addCurvedRoof(3.15, 2.30, 1.02, 3.02, 5.02, false);
 
-    // -------------------------------------------------------------------------
-    // 7. TRẮC LINH THẠCH CỔ CHO NHIỆM VỤ CHƯƠNG 1 (đặt cạnh Chấp sự Trần Mặc)
-    // -------------------------------------------------------------------------
-    const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-    const sphereGeo = new THREE.SphereGeometry(1, 12, 12);
-    const jadePair = AssetTextureLibrary.createNgocBichPair();
-    const jadeMat = new THREE.MeshStandardMaterial({
-      map: jadePair.map,
-      bumpMap: jadePair.bumpMap,
-      bumpScale: 0.025,
-      emissive: 0x059669,
-      emissiveIntensity: 0.72,
-      roughness: 0.24,
-      metalness: 0.04,
-    });
-
-    const mJadeStone = new THREE.Mesh(boxGeo, jadeMat);
-    mJadeStone.scale.set(0.49, 1.65, 0.49);
-    mJadeStone.rotation.set(0.05, 0.35, -0.05);
-    mJadeStone.position.set(-4.6, 0.45 + 0.82, -3.0);
-    islandGroup.add(mJadeStone);
-
-    const mJadeOrb = new THREE.Mesh(sphereGeo, jadeMat);
-    mJadeOrb.scale.set(0.36, 0.36, 0.36);
-    mJadeOrb.position.set(-4.6, 0.45 + 1.76, -3.0);
-    islandGroup.add(mJadeOrb);
+    // (Đã bỏ khối Trắc Linh Thạch xanh cạnh Chấp sự Trần Mặc theo yêu cầu)
   }
 
   public static update(_dt: number, _elapsed: number, nightFactor = 0): void {

@@ -304,7 +304,7 @@ export const ITEM_DATABASE: Record<string, ItemDef> = {
     type: 'material',
     icon: '📜',
     quality: 'rare',
-    description: 'Tín vật cổ xưa lấy từ rương báu Vườn Địa Đàng. Cần thu thập đủ 3 cái mang về nộp cho Lâm Thanh Vũ.',
+    description: 'Tín vật cổ xưa lấy từ rương báu Vườn Địa Đàng. Cần thu thập đủ 3 cái mang về nộp cho Trần Mặc.',
     effect: {}
   }
 };

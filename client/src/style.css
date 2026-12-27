@@ -232,20 +232,17 @@ canvas#webgl-canvas {
   transform: scale(0.94);
 }
 
-/* Cụm capsule thanh menu trên dùng đồ họa khung Tiên Hiệp panel_medium.webp (9-slice) */
+/* Cụm nút thanh menu trên (desktop & mobile): bỏ nền/khung, chỉ hiển thị icon gọn sạch */
 .xx-menu-pill {
-  height: 29px;
-  padding: 0 3px;
-  border-style: solid;
-  border-color: transparent;
-  border-width: 5px 20px;
-  border-image-source: url('/models/button/button_components/panel_medium.webp');
-  border-image-slice: 26 130 26 130 fill;
-  border-image-repeat: stretch;
+  height: 28px;
+  padding: 0 5px;
+  border: none;
+  border-image: none;
   background: transparent;
+  box-shadow: none;
   color: #fef3c7;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.92));
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -257,33 +254,35 @@ canvas#webgl-canvas {
   flex-shrink: 0;
   cursor: pointer;
   transition: filter 0.18s ease, transform 0.15s ease, color 0.15s ease;
+}
+.xx-menu-pill svg {
+  width: 17px;
+  height: 17px;
 }
 .xx-menu-pill:hover {
   color: #fffbeb;
-  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.7)) brightness(1.12);
-  transform: translateY(-1px);
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.85)) brightness(1.18);
+  transform: translateY(-1px) scale(1.06);
 }
 .xx-menu-pill:active {
-  transform: scale(0.97);
+  transform: scale(0.92);
 }
 .xx-menu-pill.xx-menu-pill-active {
   color: #a5f3fc;
-  filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.85)) brightness(1.15);
+  filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.95)) brightness(1.2);
 }
 
-/* Nút Cài Đặt & Thoát góc trên phải đồng bộ khung panel_medium.webp */
+/* Nút Toàn Màn Hình, Cài Đặt & Thoát góc trên phải: bỏ nền/khung, chỉ hiển thị icon */
 .xx-top-action-btn {
-  height: 29px;
-  padding: 0 3px;
-  border-style: solid;
-  border-color: transparent;
-  border-width: 5px 20px;
-  border-image-source: url('/models/button/button_components/panel_medium.webp');
-  border-image-slice: 26 130 26 130 fill;
-  border-image-repeat: stretch;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 4px;
+  border: none;
+  border-image: none;
   background: transparent;
+  box-shadow: none;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.92));
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -296,18 +295,27 @@ canvas#webgl-canvas {
   cursor: pointer;
   transition: filter 0.18s ease, transform 0.15s ease, color 0.15s ease;
 }
+.xx-top-action-btn svg {
+  width: 17px;
+  height: 17px;
+}
 .xx-top-action-btn:hover {
-  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.7)) brightness(1.12);
-  transform: translateY(-1px);
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.85)) brightness(1.18);
+  transform: translateY(-1px) scale(1.06);
 }
 .xx-top-action-btn:active {
-  transform: scale(0.97);
+  transform: scale(0.92);
 }
 .xx-top-action-btn.xx-top-exit-btn {
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55)) saturate(1.15);
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.92)) saturate(1.15);
 }
 .xx-top-action-btn.xx-top-exit-btn:hover {
-  filter: drop-shadow(0 0 9px rgba(248, 113, 113, 0.75)) brightness(1.12);
+  filter: drop-shadow(0 0 9px rgba(248, 113, 113, 0.88)) brightness(1.18);
+}
+
+/* Ẩn hoàn toàn khung đếm FPS trên cả desktop & mobile */
+#hud-perf-badge {
+  display: none !important;
 }
 
 .hud-kbd-hint {
@@ -1195,14 +1203,14 @@ body.mobile-controls-active #hud-chat-panel {
   }
   .xx-menu-pill {
     height: 26px;
-    padding: 0 2px;
-    border-width: 4px 16px;
+    padding: 0 4px;
+    border: none;
     font-size: 10px;
   }
   .xx-top-action-btn {
     height: 26px;
-    padding: 0 2px;
-    border-width: 4px 16px;
+    padding: 0 4px;
+    border: none;
     font-size: 10px;
   }
   .xx-btn-small {
@@ -1519,19 +1527,8 @@ body.mobile-controls-active #hud-chat-panel {
   .xx-mobile-tools-toggle {
     display: none !important;
   }
-  #hud-top-toolbar > div > #hud-perf-badge {
-    display: inline-flex !important;
-    position: fixed;
-    top: 4px;
-    right: 102px;
-    height: 18px;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    padding: 0;
-  }
-
   /* Ẩn khung đếm FPS */
+  #hud-top-toolbar > div > #hud-perf-badge,
   #hud-perf-badge {
     display: none !important;
     border: 0;

@@ -293,15 +293,15 @@ export class WorldOverlayComponent {
     const activeQ = questSystem.getCurrentQuest();
     npcs.forEach(npc => {
       if (!npc.mesh.visible) return;
-      const d = Math.hypot(npc.def.x - playerPos.x, npc.def.z - playerPos.z);
+      const d = Math.hypot(npc.mesh.position.x - playerPos.x, npc.mesh.position.z - playerPos.z);
       const isQuestTarget = activeQ && activeQ.targetNpcId === npc.def.id;
       if (d < 48) {
         const op = d > 32 ? (48 - d) / 16 : 1.0;
         const prefix = isQuestTarget ? '⭐ [NHIỆM VỤ] ❗ ' : '✦ ';
-        const bubble = isQuestTarget ? 'Tìm gặp Tư Đồ Nam (Nhấn [E] đối thoại)' : '';
+        const bubble = isQuestTarget ? `Tìm gặp ${npc.def.name} (Nhấn [E] đối thoại)` : '';
         const titleColor = isQuestTarget ? '#fde047' : '#f8fafc';
         const targetY = (npc.mesh && npc.mesh.position) ? npc.mesh.position.y : npc.def.y;
-        placeTag(npc.def.x, targetY + 2.85, npc.def.z, `${prefix}${npc.def.name}`, 100, titleColor, 'bg-amber-400', bubble, op);
+        placeTag(npc.mesh.position.x, targetY + 2.85, npc.mesh.position.z, `${prefix}${npc.def.name}`, 100, titleColor, 'bg-amber-400', bubble, op);
       }
     });
 

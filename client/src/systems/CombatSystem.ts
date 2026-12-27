@@ -98,37 +98,37 @@ export class CombatSystem {
     if (this.cooldowns[slot] > now) return { costMp: 0, casted: false };
 
     if (slot === 4) {
-      this.cooldowns[4] = now + 1200;
+      this.cooldowns[4] = now + 3000;
       eventBus.emit('player:toggle_flight');
       return { costMp: 0, casted: true };
     }
 
-    const mpCosts: Record<number, number> = { 1: 45, 2: 85, 3: 70 };
+    const mpCosts: Record<number, number> = { 1: 100, 2: 180, 3: 160 };
     const cost = mpCosts[slot] || 0;
     if (currentMp < cost) {
-      return { costMp: 0, casted: false, banner: 'Linh lực (MP) không đủ, hãy tới Tụ Linh Trận hồi phục!' };
+      return { costMp: 0, casted: false, banner: `Linh lực (MP) không đủ (cần ${cost} MP), hãy tới Tụ Linh Trận hồi phục!` };
     }
 
     if (slot === 1) {
       // 1: Tuyệt Kỹ Cước Pháp: Huyền Nguyệt Cước (Inside Crescent Kick)
-      this.cooldowns[1] = now + 3200;
+      this.cooldowns[1] = now + 7000;
       soundManager.playSFX('skill_qi_blast', 0.95);
       const dir = new THREE.Vector3(Math.sin(playerYaw), 0, Math.cos(playerYaw));
       this.damageNearbyMonsters(playerPos.clone().addScaledVector(dir, 5.2), 6.8, 165, monsters);
-      return { costMp: cost, casted: true, banner: '✦ Cước Pháp: Huyền Nguyệt Cước (Crescent Kick)!' };
+      return { costMp: cost, casted: true, banner: `✦ Cước Pháp: Huyền Nguyệt Cước (Hao ${cost} MP)!` };
     } else if (slot === 2) {
       // 2: Vạn Kiếm Quy Tông
-      this.cooldowns[2] = now + 5500;
+      this.cooldowns[2] = now + 12000;
       soundManager.playSFX('skill_thunder', 1.0);
       const dir = new THREE.Vector3(Math.sin(playerYaw), 0, Math.cos(playerYaw));
       const target = playerPos.clone().addScaledVector(dir, 7.5);
       const gy = getWalkableY(target.x, target.z);
       target.y = gy > -50 ? gy : playerPos.y;
       this.damageNearbyMonsters(target, 9.5, 240, monsters);
-      return { costMp: cost, casted: true, banner: 'Tuyệt Kỹ: Vạn Kiếm Quy Tông!' };
+      return { costMp: cost, casted: true, banner: `Tuyệt Kỹ: Vạn Kiếm Quy Tông (Hao ${cost} MP)!` };
     } else if (slot === 3) {
       // 3: Tụ Linh Hộ Thể
-      this.cooldowns[3] = now + 6500;
+      this.cooldowns[3] = now + 14000;
       soundManager.playSFX('divine_sense', 0.95);
       this.damageNearbyMonsters(playerPos, 7.0, 130, monsters);
       return {
@@ -136,7 +136,7 @@ export class CombatSystem {
         casted: true,
         shieldAdded: 280,
         healHp: 320,
-        banner: 'Tụ Linh Hộ Thể — +280 Hộ Thân (Shield) & +320 HP!'
+        banner: `Tụ Linh Hộ Thể — +280 Shield & +320 HP (Hao ${cost} MP)!`
       };
     }
 

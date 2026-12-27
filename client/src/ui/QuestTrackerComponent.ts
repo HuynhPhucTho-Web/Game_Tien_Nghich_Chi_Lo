@@ -1,4 +1,5 @@
 import { eventBus } from '../core/EventBus.js';
+import { GameStore } from '../bridge/GameStore.js';
 import { QuestSystem } from '../systems/QuestSystem.js';
 import { STORY_QUESTS } from '../data/questData.js';
 
@@ -71,8 +72,18 @@ export class QuestTrackerComponent {
       eventBus.emit('player:autopath_quest');
     });
 
-    document.getElementById('btn-talk-nearest-npc')?.addEventListener('click', () => {
+    const talkNpcBtn = document.getElementById('btn-talk-nearest-npc');
+    talkNpcBtn?.addEventListener('click', () => {
       eventBus.emit('player:interact_npc');
+    });
+    GameStore.subscribe((state) => {
+      const nearNpc = Boolean(!state.isTransitioningMap && state.nearbyNpc);
+      talkNpcBtn?.classList.toggle('hidden', !nearNpc);
+      if (talkNpcBtn) {
+        talkNpcBtn.title = state.nearbyNpc
+          ? `Đối thoại với ${state.nearbyNpc.name} [Phím E]`
+          : 'Đối thoại [Phím E]';
+      }
     });
 
     eventBus.on('quest:updated', () => this.update());

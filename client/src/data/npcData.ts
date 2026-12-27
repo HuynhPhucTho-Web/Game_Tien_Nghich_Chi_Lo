@@ -11,44 +11,31 @@ export interface NPCDef {
   robeColor: number;
   haloColor: number;
   greeting: string;
+  modelPath?: string;
+  modelScale?: number;
+  talkingAnimPath?: string;
+  walkingAnimPath?: string;
+  patrolRadius?: number;
+  patrolBounds?: { minX: number; maxX: number; minZ: number; maxZ: number };
 }
 
 export const STORY_NPCS: NPCDef[] = [
   {
-    id: 'lam_thanh_vu',
-    name: 'Lâm Thanh Vũ',
-    role: 'Sư Huynh Tiếp Dẫn',
-    avatar: '⚔️',
-    x: 2.8,
-    y: -3.22,
-    z: 70.0,
-    robeColor: 0x1e40af,
-    haloColor: 0x38bdf8,
-    greeting: '“Muốn gia nhập Thiên Hà Tông ta, phải vượt qua Tam Quan Khảo Nghiệm mới có tư cách bước lên tiên lộ!”',
-  },
-  {
     id: 'tran_mac',
     name: 'Trần Mặc',
-    role: 'Chấp Sự Trắc Linh Đài',
+    role: 'Chấp Sự Tiếp Dẫn & Trắc Linh Đài',
     avatar: '🔮',
     x: -3.8,
     y: -3.22,
     z: 65.0,
     robeColor: 0x475569,
     haloColor: 0xa855f7,
-    greeting: '“Đặt tay lên Trắc Linh Thạch, để xem căn cơ linh căn của ngươi có đủ tư chất cầu đạo hay không.”',
-  },
-  {
-    id: 'to_uyen_nhi',
-    name: 'Tô Uyển Nhi',
-    role: 'Sư Tỷ Ngoại Môn',
-    avatar: '🌸',
-    x: 4.8,
-    y: 0.28,
-    z: -3.0,
-    robeColor: 0xbe185d,
-    haloColor: 0xf472b6,
-    greeting: '“Hoan nghênh tiểu sư đệ tới Quảng Trường Tụ Linh! Hãy tĩnh tâm hấp thu linh khí thiên địa.”',
+    greeting: '“Muốn gia nhập Thiên Hà Tông ta, trước tiên hãy đặt tay lên Trắc Linh Đài kiểm tra linh căn và vượt qua khảo nghiệm!”',
+    modelPath: '/models/npc/NPC_tran_mac.glb',
+    modelScale: 0.83,
+    talkingAnimPath: '/models/npc/NPC_tran_mac_talking.glb',
+    walkingAnimPath: '/models/npc/NPC_tran_mac_walking.glb',
+    patrolRadius: 2.6,
   },
   {
     id: 'situ_nan',
@@ -61,6 +48,11 @@ export const STORY_NPCS: NPCDef[] = [
     robeColor: 0x7c2d12,
     haloColor: 0xf59e0b,
     greeting: '“Thuận thiên vi phàm, nghịch thiên vi tiên! Tiểu tử, cơ duyên của ngươi đã tới!”',
+    modelPath: '/models/npc/NPC_tu_do_nam.glb',
+    modelScale: 1.0,
+    talkingAnimPath: '/models/npc/NPC_tu_do_nam_talking.glb',
+    walkingAnimPath: '/models/npc/NPC_tu_do_nam_walking.glb',
+    patrolRadius: 3.2,
   },
   {
     id: 'sect_master',
@@ -68,11 +60,18 @@ export const STORY_NPCS: NPCDef[] = [
     role: 'Chấp Pháp Trưởng Lão',
     avatar: '👑',
     x: 0.0,
-    y: 9.10,
-    z: -74.0,
+    y: 11.32,
+    z: -78.85,
+    exactY: true,
     robeColor: 0x991b1b,
     haloColor: 0xfbbf24,
     greeting: '“Thiên Hà Đại Điện là nơi trang nghiêm, đệ tử nhập môn cần giữ vững đạo tâm.”',
+    modelPath: '/models/npc/NPC_mac_thien_hanh.glb',
+    modelScale: 0.82,
+    talkingAnimPath: '/models/npc/NPC_mac_thien_hanh_talking.glb',
+    walkingAnimPath: '/models/npc/NPC_mac_thien_hanh_walking.glb',
+    patrolRadius: 12.0,
+    patrolBounds: { minX: -12.0, maxX: 12.0, minZ: -79.85, maxZ: -77.85 },
   },
   {
     id: 'ly_mo_uyen',

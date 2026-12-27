@@ -233,12 +233,12 @@ export class ChunkManager {
     this.lodUpdateAccumulator += dt;
 
     const movedDistanceSq = this.lodLastTarget.distanceToSquared(targetPos);
-    const rotChanged = 1 - Math.abs(this.lodLastCamQuat.dot(camera.quaternion)) > 0.0006;
+    const rotChanged = 1 - Math.abs(this.lodLastCamQuat.dot(camera.quaternion)) > 0.003;
     const canSkip =
       !this.lodUpdateDirty &&
       !rotChanged &&
-      this.lodUpdateAccumulator < 0.1 &&
-      movedDistanceSq < 2.25;
+      this.lodUpdateAccumulator < 0.12 &&
+      movedDistanceSq < 3.0;
     if (canSkip) return;
 
     this.lodUpdateAccumulator = 0;
@@ -246,7 +246,6 @@ export class ChunkManager {
     this.lodLastTarget.copy(targetPos);
     this.lodLastCamQuat.copy(camera.quaternion);
 
-    camera.updateMatrixWorld();
     this.projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.projScreenMatrix);
 
@@ -267,14 +266,14 @@ export class ChunkManager {
       const dSq = dx * dx + dz * dz;
 
       // Distance cull chunks completely obscured by atmospheric fog
-      const chunkCullDist = fogCullBase + chunk.radius + 10;
+      const chunkCullDist = fogCullBase + chunk.radius + 14;
       if (dSq > chunkCullDist * chunkCullDist) {
         chunk.group.visible = false;
         continue;
       }
 
-      // Frustum check (always keep immediate near chunks visible)
-      this.tmpSphere.set(chunk.center, chunk.radius + 8);
+      // Frustum check with wider padding to prevent visibility thrashing & pop-in during fast camera pans
+      this.tmpSphere.set(chunk.center, chunk.radius + 16);
       const inFrustum = dSq <= nearDistSq || this.frustum.intersectsSphere(this.tmpSphere);
       if (!inFrustum) {
         chunk.group.visible = false;

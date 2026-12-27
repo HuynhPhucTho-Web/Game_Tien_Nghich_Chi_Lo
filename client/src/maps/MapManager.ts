@@ -236,6 +236,14 @@ export class MapManager {
         this.handles.scene.fog.color.setHex(targetDef.environment.fogColor);
       }
 
+      // Pre-compile shaders during the loading screen to eliminate first-frame stutter
+      onProgress?.(94, 'Đang đồng bộ Shader & Ánh sáng...');
+      try {
+        this.handles.renderer.compile(this.handles.scene, this.handles.camera);
+      } catch {
+        // Ignore shader compile errors on headless/edge contexts
+      }
+
       const chosenSpawn = this.resolveSpawnPoint(targetDef, spawnId);
 
       onProgress?.(100, `${targetDef.name} đã sẵn sàng!`);

@@ -178,7 +178,7 @@
                                 <path d="M256 32C132.3 32 32 132.3 32 256s100.3 224 224 224 224-100.3 224-224S379.7 32 256 32zm98.7 125.3-56 140-140 56 56-140 140-56zM256 232a24 24 0 1 0 0 48 24 24 0 0 0 0-48z"/>
                             </svg>
                         </button>
-                        <button id="btn-talk-nearest-npc" title="Đối thoại [Phím E]" class="xx-btn-small xx-icon-btn text-amber-200">
+                        <button id="btn-talk-nearest-npc" title="Đối thoại [Phím E]" class="hidden xx-btn-small xx-icon-btn text-amber-200">
                             <svg class="w-3.5 h-3.5" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
                                 <path d="M256 48C123.5 48 16 134 16 240c0 54 27.9 102.7 72.7 137.4L64 464l105.4-42.2c27.3 8.1 56.5 12.2 86.6 12.2 132.5 0 240-86 240-192S388.5 48 256 48z"/>
                             </svg>
@@ -193,7 +193,7 @@
 
     <!-- 2. GÓC TRÊN GIỮA: THANH MENU TIỆN ÍCH ĐỀU NHAU, TỰ ĐỘNG CO DÃN RESPONSIVE -->
     <div id="hud-top-toolbar" class="order-3 sm:order-2 w-full sm:w-auto sm:flex-1 min-w-0 flex justify-center pointer-events-none pt-0.5">
-        <div class="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 max-w-full pointer-events-auto">
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 max-w-full pointer-events-auto">
             <button id="btn-auto-move" title="Tự động chạy / Tự động bay [Phím Z]"
                 class="xx-menu-pill xx-icon-pill text-amber-100">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
@@ -232,7 +232,7 @@
     <div id="hud-right-col" class="order-2 sm:order-3 flex flex-col items-end gap-2 shrink-0 pointer-events-auto">
         
         <!-- Hàng Nút Tiện Ích Icon gọn -->
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-2.5">
             <button id="btn-top-fullscreen" type="button" title="Toàn Màn Hình (Ẩn Thanh Trình Duyệt)"
                 class="xx-top-action-btn xx-icon-pill text-cyan-100 hover:text-white">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -460,8 +460,8 @@
             </button>
         </div>
 
-        <!-- Nút Tương Tác [Phím F hoặc E] -->
-        <div class="absolute right-[184px] bottom-[22px] w-10 flex flex-col items-center pointer-events-auto">
+        <!-- Nút Tương Tác [Phím F hoặc E] (chỉ hiện khi gần NPC, Rương hoặc Cổng dịch chuyển) -->
+        <div id="wrap-interact-action" class="hidden absolute right-[184px] bottom-[22px] w-10 flex flex-col items-center pointer-events-auto">
             <button id="btn-interact-action" title="Tương Tác / Đàm Đạo [Phím E hoặc F]" class="xx-action-btn">
                 <svg class="w-4 h-4 text-amber-200 drop-shadow" viewBox="0 0 512 512" fill="currentColor" aria-hidden="true">
                     <path d="M224 48c-17.7 0-32 14.3-32 32v144l-46.1-38.4c-14.2-11.8-35.3-9.9-47.1 4.3-10.7 12.8-10.2 31.6 1.2 43.8L208 352c24.2 26 58.1 40.8 93.6 40.8H352c53 0 96-43 96-96V160c0-17.7-14.3-32-32-32s-32 14.3-32 32v48h-16V112c0-17.7-14.3-32-32-32s-32 14.3-32 32v96h-16V80c0-17.7-14.3-32-32-32s-32 14.3-32 32v128h-16V80c0-17.7-14.3-32-32-32z"/>

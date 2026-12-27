@@ -582,9 +582,9 @@ export class GameEngine {
 
   private executeBasicAttack(): void {
     if (this.player.selectedModelId === 'nu_kiem_khach') {
-      const MAGIC_ATK_MP_COST = 12;
+      const MAGIC_ATK_MP_COST = 25;
       if (this.cultivationSystem.mp < MAGIC_ATK_MP_COST) {
-        this.uiManager.showBanner('Linh lực (MP) không đủ để tung tia phép! (Cần 12 MP)');
+        this.uiManager.showBanner(`Linh lực (MP) không đủ để tung tia phép! (Cần ${MAGIC_ATK_MP_COST} MP)`);
         return;
       }
 
@@ -644,8 +644,8 @@ export class GameEngine {
       if (this.player.isSitting || this.player.isTransitioningSit) return;
       const now = performance.now();
       if (this.combatSystem.cooldowns[1] > now) return;
-      if (this.cultivationSystem.mp < 20) {
-        this.uiManager.showBanner('Linh lực (MP) không đủ để giương cung!');
+      if (this.cultivationSystem.mp < 70) {
+        this.uiManager.showBanner('Linh lực (MP) không đủ để giương cung! (Cần 70 MP)');
         return;
       }
       if (this.player.beginFemaleLightBeamHold()) {
@@ -687,9 +687,9 @@ export class GameEngine {
       this.player.setBowAimTarget(null);
       this.sceneManager.cameraController.setBowAimActive(false);
       if (res.released) {
-        const mpCost = Math.round(22 + res.charge * 44);
+        const mpCost = Math.round(70 + res.charge * 80);
         this.cultivationSystem.mp = Math.max(0, this.cultivationSystem.mp - mpCost);
-        this.combatSystem.cooldowns[1] = performance.now() + Math.round(1400 + res.charge * 1500);
+        this.combatSystem.cooldowns[1] = performance.now() + Math.round(4500 + res.charge * 3000);
         if (res.charge >= 0.95) {
           this.uiManager.showBanner(`✦ Xích Quang Tiễn [TỐI ĐA 100%] — Hao ${mpCost} MP!`);
         } else {
@@ -723,9 +723,9 @@ export class GameEngine {
       if (slot === 1 && this.player.selectedModelId === 'nu_kiem_khach') {
         const now = performance.now();
         if (this.combatSystem.cooldowns[1] > now) return;
-        const cost = 45;
+        const cost = 95;
         if (this.cultivationSystem.mp < cost) {
-          this.uiManager.showBanner('Linh lực (MP) không đủ, hãy tới Tụ Linh Trận hồi phục!');
+          this.uiManager.showBanner(`Linh lực (MP) không đủ (cần ${cost} MP), hãy tới Tụ Linh Trận hồi phục!`);
           return;
         }
         // Xoay nhẹ nhân vật theo đúng hướng tâm ngắm camera ngay khi thả chiêu
@@ -760,7 +760,7 @@ export class GameEngine {
           eventBus.emit('sound:play_sfx', 'skill_qi_blast');
         });
         if (ok) {
-          this.combatSystem.cooldowns[1] = now + 2800;
+          this.combatSystem.cooldowns[1] = now + 6000;
           this.cultivationSystem.mp -= cost;
           this.uiManager.showBanner('✦ Xích Quang Tiễn — Nhấn giữ để lia tâm, thả tay để phóng!');
           this.uiManager.hud.update();
@@ -779,9 +779,9 @@ export class GameEngine {
       if (slot === 1 && this.player.selectedModelId !== 'nu_kiem_khach') {
         const now = performance.now();
         if (this.combatSystem.cooldowns[1] > now) return;
-        const costMp = 30;
+        const costMp = 110;
         if (this.cultivationSystem.mp < costMp) {
-          this.uiManager.showBanner('Linh lực (MP) không đủ! (Cần 30 MP)');
+          this.uiManager.showBanner(`Linh lực (MP) không đủ! (Cần ${costMp} MP)`);
           return;
         }
         const ok = this.player.startMaleSwordCastSkill((impactPos) => {
@@ -791,7 +791,7 @@ export class GameEngine {
         });
         if (!ok) return;
         magicAttackSoundFX.playCharge();
-        this.combatSystem.cooldowns[1] = now + 4500;
+        this.combatSystem.cooldowns[1] = now + 8500;
         this.cultivationSystem.mp -= costMp;
         this.uiManager.hud.update();
         this.uiManager.showBanner('⚔️ Thiên Kiếm Trảm Địa!');
@@ -807,12 +807,12 @@ export class GameEngine {
         }
         const now = performance.now();
         if (this.combatSystem.cooldowns[2] > now) return;
-        const cost = 60;
+        const cost = 140;
         if (this.cultivationSystem.mp < cost) {
-          this.uiManager.showBanner('Linh lực (MP) không đủ để thi triển Kiếm Trảm Liên Hoàn!');
+          this.uiManager.showBanner(`Linh lực (MP) không đủ để thi triển Kiếm Trảm Liên Hoàn! (Cần ${cost} MP)`);
           return;
         }
-        this.combatSystem.cooldowns[2] = now + 4500;
+        this.combatSystem.cooldowns[2] = now + 9000;
         this.cultivationSystem.mp -= cost;
         this.uiManager.showBanner('✦ Kiếm Trảm Liên Hoàn!');
         this.uiManager.hud.update();
@@ -893,9 +893,15 @@ export class GameEngine {
         return;
       }
 
+      const wasFlying = this.player.isFlying || this.player.takeOffTimer > 0;
+      const wasDismounting = this.player.dismountTimer > 0;
       this.player.toggleFlight();
-      eventBus.emit('sound:play_sfx', 'flight_whoosh');
-      this.networkClient.sendSpatialSFX('flight_whoosh', this.player.pos, 35, 0.9);
+      if (!wasFlying && !wasDismounting && this.player.takeOffTimer > 0) {
+        this.networkClient.sendSpatialSFX('sword_summon_flight', this.player.pos, 35, 0.95);
+      } else if (wasFlying) {
+        eventBus.emit('sound:play_sfx', 'flight_whoosh');
+        this.networkClient.sendSpatialSFX('flight_whoosh', this.player.pos, 35, 0.9);
+      }
       this.uiManager.hud.updateFlightPill(this.player.isFlying, this.player.isSitting, true);
     });
 
@@ -910,9 +916,16 @@ export class GameEngine {
     let lastDodgeRollMs = 0;
     eventBus.on('player:dodge_roll', () => {
       const now = performance.now();
-      if (now - lastDodgeRollMs < 1500) return;
+      if (now - lastDodgeRollMs < 3000) return;
+      const mpCost = 40;
+      if (this.cultivationSystem.mp < mpCost) {
+        this.uiManager.showBanner(`Linh lực (MP) không đủ để lộn tránh! (Cần ${mpCost} MP)`);
+        return;
+      }
       if (this.player.triggerDiveRoll()) {
         lastDodgeRollMs = now;
+        this.cultivationSystem.mp = Math.max(0, this.cultivationSystem.mp - mpCost);
+        this.uiManager.hud.update();
         eventBus.emit('sound:play_sfx', 'jump_light');
         bowSoundFX.playActionEffort(this.player.selectedModelId === 'nu_kiem_khach');
       }
@@ -921,9 +934,16 @@ export class GameEngine {
     let lastDodgeRightMs = 0;
     eventBus.on('player:dodge_right', () => {
       const now = performance.now();
-      if (now - lastDodgeRightMs < 1200) return;
+      if (now - lastDodgeRightMs < 2500) return;
+      const mpCost = 30;
+      if (this.cultivationSystem.mp < mpCost) {
+        this.uiManager.showBanner(`Linh lực (MP) không đủ để né! (Cần ${mpCost} MP)`);
+        return;
+      }
       if (this.player.triggerDodgeRight()) {
         lastDodgeRightMs = now;
+        this.cultivationSystem.mp = Math.max(0, this.cultivationSystem.mp - mpCost);
+        this.uiManager.hud.update();
         eventBus.emit('sound:play_sfx', 'jump_light');
         bowSoundFX.playActionEffort(this.player.selectedModelId === 'nu_kiem_khach');
       }
@@ -932,9 +952,16 @@ export class GameEngine {
     let lastDodgeLeftMs = 0;
     eventBus.on('player:dodge_left', () => {
       const now = performance.now();
-      if (now - lastDodgeLeftMs < 1200) return;
+      if (now - lastDodgeLeftMs < 2500) return;
+      const mpCost = 30;
+      if (this.cultivationSystem.mp < mpCost) {
+        this.uiManager.showBanner(`Linh lực (MP) không đủ để né! (Cần ${mpCost} MP)`);
+        return;
+      }
       if (this.player.triggerDodgeLeft()) {
         lastDodgeLeftMs = now;
+        this.cultivationSystem.mp = Math.max(0, this.cultivationSystem.mp - mpCost);
+        this.uiManager.hud.update();
         eventBus.emit('sound:play_sfx', 'jump_light');
         bowSoundFX.playActionEffort(this.player.selectedModelId === 'nu_kiem_khach');
       }
@@ -1101,7 +1128,7 @@ export class GameEngine {
       let nearestNpc: NPCEntity | null = null;
       let nearestDist = Infinity;
       for (const npc of this.npcs) {
-        const d = Math.hypot(npc.def.x - this.player.pos.x, npc.def.z - this.player.pos.z);
+        const d = Math.hypot(npc.mesh.position.x - this.player.pos.x, npc.mesh.position.z - this.player.pos.z);
         if (d < nearestDist) {
           nearestDist = d;
           nearestNpc = npc;
@@ -1390,7 +1417,7 @@ export class GameEngine {
           this.uiManager.showBanner(`🛡️ Khiên đang hồi chiêu (${rem}s)...`);
           return;
         }
-        const mpCost = 35;
+        const mpCost = 95;
         if (this.cultivationSystem.mp < mpCost) {
           this.uiManager.showBanner(`Linh lực (MP) không đủ để mở khiên (cần ${mpCost} MP)!`);
           return;
@@ -1406,13 +1433,14 @@ export class GameEngine {
         return;
       }
       if (this.player.toggleSwordCrouch()) {
-        this.uiManager.showBanner('⚔️ Đã thu khiên chắn!');
+        this.combatSystem.cooldowns[3] = performance.now() + 4000;
+        this.uiManager.showBanner('⚔️ Đã thu khiên chắn! (Hồi chiêu 4s)');
       }
     });
 
     eventBus.on('player:shield_broken', () => {
-      this.combatSystem.cooldowns[3] = performance.now() + 6000;
-      this.uiManager.showBanner('💥 Khiên đã vỡ! Hồi chiêu 6 giây...');
+      this.combatSystem.cooldowns[3] = performance.now() + 10000;
+      this.uiManager.showBanner('💥 Khiên đã vỡ! Hồi chiêu 10 giây...');
     });
 
     eventBus.on('combat:monster_killed', (m: MonsterEntity) => {
@@ -1560,7 +1588,7 @@ export class GameEngine {
         this.npcs.forEach(n => {
           if (Math.hypot(hit.x - n.def.x, hit.z - n.def.z) < 3.4) clickedNpc = n;
         });
-        if (clickedNpc && Math.hypot(this.player.pos.x - clickedNpc.def.x, this.player.pos.z - clickedNpc.def.z) < 12) {
+        if (clickedNpc && Math.hypot(this.player.pos.x - clickedNpc.mesh.position.x, this.player.pos.z - clickedNpc.mesh.position.z) < 12) {
           eventBus.emit('ui:open_npc_dialog', clickedNpc.def);
           return;
         }
@@ -1684,6 +1712,7 @@ export class GameEngine {
 
     try {
       this.entityManager.clearMapEntities();
+    GameStore.update({ nearbyChest: null, nearbyNpc: null });
       this.combatSystem.clearEnemyProjectiles();
       const spawn = await this.sceneManager.switchMap(mapId, spawnId, (pct, msg) => {
         GameStore.update({ transitionProgress: pct, transitionMessage: msg });
@@ -2088,6 +2117,11 @@ export class GameEngine {
       },
       (origin, targetPos, dmg, _monster, colorHex) => {
         this.combatSystem.spawnEnemyFireball(origin, targetPos, dmg, colorHex);
+      },
+      (npc) => {
+        GameStore.update({
+          nearbyNpc: npc ? { id: npc.def.id, name: npc.def.name } : null,
+        });
       }
     );
 

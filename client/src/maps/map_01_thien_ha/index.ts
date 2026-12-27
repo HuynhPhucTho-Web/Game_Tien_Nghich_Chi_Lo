@@ -134,7 +134,7 @@ export const Map01ThienHa: IMapDefinition = {
     ctx.scope.trackObject(archResult.rotatingSwordRing, true);
     await slicer.yieldIfNeeded();
 
-    onProgress?.(65, 'Đang tạo Trà Đình Thủy Tạ, Cột Đèn Đá Cổ, Biển Mây & Rừng Cây...');
+    onProgress?.(35, 'Đang dựng Trà Đình Thủy Tạ...');
     const teaPavilionGroup = TeaPavilionBuilder.build(ctx.scene, ctx.scope, DAO_HOA_PAVILION_CFG);
     archResult.chunks.push({
       id: 'tea_pavilion_sw',
@@ -143,6 +143,9 @@ export const Map01ThienHa: IMapDefinition = {
       radius: 18,
       group: teaPavilionGroup,
     });
+    await slicer.yieldIfNeeded();
+
+    onProgress?.(44, 'Đang dựng Thiên Hà Đại Điện...');
     const thienHaPalaceGroup = ThienHaPalaceBuilder.build(ctx.scene);
     ctx.scope.trackObject(thienHaPalaceGroup, true);
     archResult.chunks.push({
@@ -152,6 +155,9 @@ export const Map01ThienHa: IMapDefinition = {
       radius: 48,
       group: thienHaPalaceGroup,
     });
+    await slicer.yieldIfNeeded();
+
+    onProgress?.(52, 'Đang dựng Tàng Kinh Các...');
     const bridgeToPagoda = BRIDGES[1];
     const pagodaRotY = bridgeToPagoda
       ? Math.atan2(bridgeToPagoda.x2 - 58.0, bridgeToPagoda.z2 - -34.0)
@@ -170,6 +176,9 @@ export const Map01ThienHa: IMapDefinition = {
       radius: 22,
       group: tangKinhPagodaGroup,
     });
+    await slicer.yieldIfNeeded();
+
+    onProgress?.(60, 'Đang dựng Đan Đỉnh Điện & Tửu Quán...');
     const danDinhPalaceGroup = DanDinhPalaceBuilder.build(ctx.scene, ctx.scope, DAN_DINH_PALACE_CFG);
     archResult.chunks.push({
       id: 'dan_dinh_tien_cung',
@@ -178,6 +187,8 @@ export const Map01ThienHa: IMapDefinition = {
       radius: 18,
       group: danDinhPalaceGroup,
     });
+    await slicer.yieldIfNeeded();
+
     const tavernShopGroup = TavernShopBuilder.build(ctx.scene, ctx.scope, TAVERN_SHOP_CFG);
     archResult.chunks.push({
       id: 'center_tavern_shop',
@@ -186,7 +197,9 @@ export const Map01ThienHa: IMapDefinition = {
       radius: 13,
       group: tavernShopGroup,
     });
+    await slicer.yieldIfNeeded();
 
+    onProgress?.(68, 'Đang dựng Đình Lục Giác & Đèn Đá Cổ...');
     const hexPavilionPlacements: HexPavilionPlacement[] = [
       // Quảng Trường Tụ Linh (2 đình ở khoảng đất trống Tây Bắc & Đông Nam)
       { x: -14.5, y: 0.28, z: -7.5, rotY: Math.atan2(14.5, 7.5), scale: 0.85 },
@@ -208,7 +221,9 @@ export const Map01ThienHa: IMapDefinition = {
       group: hexPavilionsGroup,
     });
     StoneLanternSystem.buildInstances(ArchitectureBuilder.stoneLanternSpots, ctx.scene, ctx.scope);
+    await slicer.yieldIfNeeded();
 
+    onProgress?.(76, 'Đang tạo Biển Mây & Rừng Cây...');
     NatureBuilder.buildNature(ctx.scene, ctx.cloudOpacity);
     ctx.scope.trackObject(NatureBuilder.treesRootGroup, true);
     if (NatureBuilder.cloudSeaMesh) ctx.scope.trackObject(NatureBuilder.cloudSeaMesh, true);

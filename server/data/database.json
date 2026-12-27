@@ -53,7 +53,7 @@
       "role": "player",
       "status": "active",
       "createdAt": 1795597539361,
-      "lastLoginAt": 1798303917540
+      "lastLoginAt": 1798340042423
     },
     "thọ nguyễn": {
       "id": "Nq2lhmarOYQ1ScQjtfMsCrIGHw72",
@@ -443,7 +443,7 @@
       "name": "User 1",
       "avatar": "/models/icons_avatar/01.webp",
       "modelId": "nam_pham_nhan",
-      "skinTexture": "robe_06_original_blue",
+      "skinTexture": "nu_kiem_khach_original",
       "title": "Tán Tu Nhập Thế",
       "faction": "Cổ Thần Luyện Thể",
       "spiritualRoot": "Thiên Linh Căn (Thủy • Lôi)",
@@ -458,7 +458,7 @@
       "celestialStones": 0,
       "realmIndex": 9,
       "tuViExp": 1860,
-      "comprehension": 13117.859249981066,
+      "comprehension": 13184.79179998109,
       "ancientGodStars": 0,
       "lifespanRemaining": 120,
       "lifespanMax": 170,
@@ -511,7 +511,7 @@
       "inventory": [
         {
           "itemId": "ngung_khi_dan",
-          "count": 4,
+          "count": 1,
           "slotIndex": 0
         },
         {
@@ -528,19 +528,24 @@
           "itemId": "huyen_thiet_kiem",
           "count": 2,
           "slotIndex": 3
+        },
+        {
+          "itemId": "nanh_doc_giac",
+          "count": 1,
+          "slotIndex": 4
         }
       ],
       "position": {
-        "x": 5.49,
-        "y": 0.46,
-        "z": 1.38,
-        "yaw": 2.34,
+        "x": -72.03,
+        "y": 4,
+        "z": -46.25,
+        "yaw": -2.47,
         "isFlying": false,
         "currentMap": "map_01_thien_ha"
       },
-      "lastSavedAt": 1798303995570,
-      "lastLogin": "2026-12-26T16:52:10.151Z",
-      "lastUpdated": "2026-12-26T16:53:15.570Z"
+      "lastSavedAt": 1798341589125,
+      "lastLogin": "2026-12-27T02:54:03.098Z",
+      "lastUpdated": "2026-12-27T03:19:49.125Z"
     },
     "char_1796657953385": {
       "id": "char_1796657953385",
@@ -720,37 +725,37 @@
       },
       "inventory": [
         {
+          "slotIndex": 0,
           "itemId": "ngung_khi_dan",
-          "count": 2,
-          "slotIndex": 0
+          "count": 2
         },
         {
-          "itemId": "ho_than_phu",
+          "slotIndex": 1,
           "count": 2,
-          "slotIndex": 1
+          "itemId": "ho_than_phu"
         },
         {
+          "slotIndex": 2,
           "itemId": "van_nam_linh_thao",
-          "count": 1,
-          "slotIndex": 2
+          "count": 1
         },
         {
-          "itemId": "thanh_phong_kiem",
           "count": 1,
+          "itemId": "thanh_phong_kiem",
           "slotIndex": 3
         }
       ],
       "position": {
-        "x": -22,
-        "y": 0.55,
-        "z": 12.86,
-        "yaw": -10.47,
+        "x": 5.69,
+        "y": 0.46,
+        "z": -5.62,
+        "yaw": -2.22,
         "isFlying": false,
         "currentMap": "map_01_thien_ha"
       },
-      "lastSavedAt": 1798291652262,
-      "lastLogin": "2026-12-26T13:22:31.016Z",
-      "lastUpdated": "2026-12-26T13:27:32.262Z"
+      "lastSavedAt": 1798339954438,
+      "lastLogin": "2026-12-27T02:52:36.745Z",
+      "lastUpdated": "2026-12-27T02:52:34.438Z"
     },
     "LmkxI6PaDNdGVrsJalqq": {
       "id": "LmkxI6PaDNdGVrsJalqq",

@@ -10,6 +10,7 @@ const SPATIAL_SFX_PATHS: Partial<Record<SFXType, string>> = {
   skill_thunder: '/models/sound/sfx/skill-thunder.wav',
   divine_sense: '/models/sound/sfx/divine-sense.wav',
   flight_whoosh: '/models/sound/sfx/flight-whoosh.wav',
+  sword_summon_flight: '/models/sound/sfx/sword_summon_flight.mp3?v=3',
   teleport_portal: '/models/sound/sfx/teleport-portal.wav',
 };
 

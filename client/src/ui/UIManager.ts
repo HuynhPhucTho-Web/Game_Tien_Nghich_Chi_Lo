@@ -135,7 +135,7 @@ export class UIManager {
           </div>
           <button id="btn-chest-close-x" class="text-slate-400 hover:text-white text-sm px-2 py-0.5 rounded cursor-pointer">✕</button>
         </div>
-        <div class="text-xs text-slate-300 mb-3">Bên trong rương chứa các vật phẩm sau. Hãy lấy vật phẩm mang về nộp cho Lâm Thanh Vũ:</div>
+        <div class="text-xs text-slate-300 mb-3">Bên trong rương chứa các vật phẩm sau. Hãy lấy vật phẩm mang về nộp cho Trần Mặc:</div>
         <div class="space-y-2 mb-4">
           <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-950/40 border border-amber-400/40">
             <div class="flex items-center gap-2.5">

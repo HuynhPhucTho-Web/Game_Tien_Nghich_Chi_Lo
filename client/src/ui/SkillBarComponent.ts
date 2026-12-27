@@ -1,4 +1,5 @@
 import { eventBus } from '../core/EventBus.js';
+import { GameStore } from '../bridge/GameStore.js';
 
 export class SkillBarComponent {
   private cdOverlays: Record<number, HTMLElement> = {};
@@ -163,6 +164,26 @@ export class SkillBarComponent {
       eventBus.emit('player:dodge_left');
     });
 
+    const wrapInteractAction = document.getElementById('wrap-interact-action');
+    const btnInteractAction = document.getElementById('btn-interact-action');
+    GameStore.subscribe((state) => {
+      const canInteract = Boolean(
+        !state.isTransitioningMap && (state.nearbyNpc || state.nearbyPortal || state.nearbyChest)
+      );
+      wrapInteractAction?.classList.toggle('hidden', !canInteract);
+      if (btnInteractAction) {
+        if (state.nearbyNpc) {
+          btnInteractAction.title = `Trò chuyện với ${state.nearbyNpc.name} [Phím E]`;
+        } else if (state.nearbyPortal) {
+          btnInteractAction.title = `Vào ${state.nearbyPortal.name} [Phím E]`;
+        } else if (state.nearbyChest) {
+          btnInteractAction.title = `Mở ${state.nearbyChest.label} [Phím E]`;
+        } else {
+          btnInteractAction.title = 'Tương Tác / Đàm Đạo [Phím E]';
+        }
+      }
+    });
+
     document.getElementById('btn-interact-action')?.addEventListener('click', () => {
       eventBus.emit('player:interact_npc');
     });
@@ -241,7 +262,7 @@ export class SkillBarComponent {
         if (btnSkill3) {
           btnSkill3.title = currentShieldActive
             ? 'Hủy Kiếm Thuẫn [Phím 3]'
-            : 'Kiếm Thuẫn Đỡ Đòn [Phím 3] — 35 MP, độ bền 300 (dùng được cả khi không cầm kiếm)';
+            : 'Kiếm Thuẫn Đỡ Đòn [Phím 3] — 95 MP, độ bền 300 (dùng được cả khi không cầm kiếm)';
           btnSkill3.disabled = false;
           btnSkill3.classList.remove('grayscale', 'opacity-40', 'brightness-50', 'cursor-not-allowed');
           btnSkill3.classList.toggle('ring-2', currentShieldActive);

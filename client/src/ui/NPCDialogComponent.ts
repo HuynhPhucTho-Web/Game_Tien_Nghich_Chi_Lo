@@ -19,6 +19,7 @@ export class NPCDialogComponent {
   private fullText: string = '';
   private isTyping: boolean = false;
   private currentFinishCallback: (() => void) | null = null;
+  private currentNpcId: string | null = null;
 
   constructor(
     private questSystem: QuestSystem,
@@ -70,6 +71,11 @@ export class NPCDialogComponent {
   public close(): void {
     this.stopTypewriter();
     this.modal.classList.add('hidden');
+    if (this.currentNpcId) {
+      const closedId = this.currentNpcId;
+      this.currentNpcId = null;
+      eventBus.emit('npc:dialog_state', { npcId: closedId, open: false });
+    }
   }
 
   private stopTypewriter(): void {
@@ -128,6 +134,12 @@ export class NPCDialogComponent {
   }
 
   public open(npc: NPCDef): void {
+    if (this.currentNpcId && this.currentNpcId !== npc.id) {
+      eventBus.emit('npc:dialog_state', { npcId: this.currentNpcId, open: false });
+    }
+    this.currentNpcId = npc.id;
+    eventBus.emit('npc:dialog_state', { npcId: npc.id, open: true });
+
     this.avatarEl.textContent = npc.avatar;
     this.roleEl.textContent = npc.role;
     this.nameEl.textContent = npc.name;
@@ -156,7 +168,7 @@ export class NPCDialogComponent {
       `;
 
       qBtn.addEventListener('click', () => {
-        if (npc.id === 'lam_thanh_vu' && curQuest.id === 4) {
+        if (npc.id === 'tran_mac' && curQuest.id === 4) {
           const tokenCount = this.inventory?.getItemCount('tin_vat_dia_dang') ?? 0;
           if (tokenCount < 3) {
             eventBus.emit('ui:banner', `⚠️ Ngươi mới có ${tokenCount}/3 Tín Vật Vườn Địa Đàng! Hãy vào Vườn Địa Đàng mở rương lấy đủ vật phẩm mang về nộp.`);

@@ -14,6 +14,7 @@ export type SFXType =
   | 'divine_sense'
   | 'jump_light'
   | 'flight_whoosh'
+  | 'sword_summon_flight'
   | 'sit_meditate'
   | 'breakthrough'
   | 'quest_complete'
@@ -53,6 +54,7 @@ const SFX_PATHS: Partial<Record<SFXType, string>> = {
   divine_sense: '/models/sound/sfx/divine-sense.wav',
   jump_light: '/models/sound/sfx/jump-light.wav',
   flight_whoosh: '/models/sound/sfx/flight-whoosh.wav',
+  sword_summon_flight: '/models/sound/sfx/sword_summon_flight.mp3?v=3',
   sit_meditate: '/models/sound/sfx/sit-meditate.wav',
   breakthrough: '/models/sound/sfx/breakthrough.wav',
   quest_complete: '/models/sound/sfx/quest-complete.wav',
@@ -131,7 +133,7 @@ export class SoundManager {
 
   private initSfxHowls(): void {
     (Object.entries(SFX_PATHS) as [SFXType, string][]).forEach(([key, src]) => {
-      const isCoreClick = key === 'water' || key === 'scroll' || key === 'sword';
+      const isCoreClick = key === 'water' || key === 'scroll' || key === 'sword' || key === 'sword_summon_flight';
       this.sfxHowls[key] = new Howl({
         src: [src],
         preload: isCoreClick,

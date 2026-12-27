@@ -10,6 +10,7 @@ export interface GameUIStateSnapshot {
   timePhaseLabel: string;
   nearbyPortal: PortalDef | null;
   nearbyChest: { id: string; label: string } | null;
+  nearbyNpc: { id: string; name: string } | null;
   nearbyChair: PavilionChairSeat | null;
   nearbyDoor: { open: boolean; label: string; target: 'palace' | 'tavern' } | null;
   nearbyShopKeeper: { name: string; role: string; greeting: string } | null;
@@ -34,6 +35,7 @@ export class GameStore {
     timePhaseLabel: '🌅 Bình Minh',
     nearbyPortal: null,
     nearbyChest: null,
+    nearbyNpc: null,
     nearbyChair: null,
     nearbyDoor: null,
     nearbyShopKeeper: null,

@@ -4703,6 +4703,7 @@ export class PlayerEntity {
         this.playDirectAction(leapAction ? 'RidingLeap' : 'Jump', 0.12);
         this.flyingSwordMesh.visible = true;
         this.updateTakeOffSwordArc(0);
+        eventBus.emit('sound:play_sfx', 'sword_summon_flight');
         eventBus.emit('player:flight_state', true);
         eventBus.emit('ui:show_banner', '✦ Bật nhảy khởi động Ngự Kiếm Phi Hành...');
       }
@@ -4715,6 +4716,18 @@ export class PlayerEntity {
       this.takeOffTimer = 0;
       this.landTimer = 0;
       this.ridingBodyYawOffset = 0;
+      // Hủy mọi trạng thái/lớp animation phụ (bắn cung, tay trên, nhảy...) để chỉ phát duy nhất DismountJump
+      this.isAttacking = false;
+      this.isKicking = false;
+      this.isHoldingBow = false;
+      this.isPlayingJumpAnim = false;
+      this.lightBeamCastTimer = 0;
+      this.lightBeamAimYawOffset = 0;
+      this.lightBeamReleaseCb = null;
+      this.lightBeamIsUpper = false;
+      if (this.lightBeamChargeGroup) this.lightBeamChargeGroup.visible = false;
+      if (this.lightBeamString) this.lightBeamString.visible = false;
+      if (this.lightBeamArrowLine) this.lightBeamArrowLine.visible = false;
       if (this.lastCanDismountJump) {
         this.lastCanDismountJump = false;
         eventBus.emit('player:can_dismount_jump_change', false);
@@ -4730,7 +4743,19 @@ export class PlayerEntity {
         this.dismountTargetY = surfaceY > -50 ? surfaceY : this.pos.y;
         this.isGrounded = false;
         this.isAirborneJump = false;
-        this.playDirectAction('DismountJump', 0.14);
+        // Fade out toàn bộ action khác đang chạy để không bị dính/blend với Riding, NinjaIdle hoặc Skill1Upper
+        Object.entries(this.actions).forEach(([key, act]) => {
+          if (key !== 'DismountJump' && act && act.isRunning()) {
+            act.fadeOut(0.14);
+          }
+        });
+        this.currentActionName = 'DismountJump';
+        dismountAction
+          .reset()
+          .setEffectiveTimeScale(this.dismountTimeScale)
+          .setEffectiveWeight(1.0)
+          .fadeIn(0.14)
+          .play();
         this.flyingSwordMesh.visible = true;
         eventBus.emit('player:flight_state', false);
         eventBus.emit('ui:show_banner', '✦ Thu kiếm, phi thân hạ địa!');
