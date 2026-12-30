@@ -224,6 +224,18 @@ export class CameraController {
       this.camPitch = 0.36;
     });
 
+    eventBus.on('camera:shake', (p: { intensity?: number; duration?: number }) => {
+      this.triggerShake(p?.intensity ?? 0.12, p?.duration ?? 0.14);
+    });
+
+    eventBus.on('combat:hit_feedback', (p: { isCrit: boolean; combo: number }) => {
+      if (p.isCrit) {
+        this.triggerShake(0.11, 0.12);
+      } else if (p.combo > 0 && p.combo % 5 === 0) {
+        this.triggerShake(0.06, 0.08);
+      }
+    });
+
     // Bắt sự kiện bấm nút UI camera để chuyển góc nhìn cố định
     document.getElementById('btn-camera-mode')?.addEventListener('click', (e) => {
       this.cycleMode();

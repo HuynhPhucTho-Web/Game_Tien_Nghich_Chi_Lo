@@ -70,7 +70,7 @@ export const GRAPHICS_PRESETS: Record<QualityTier, GraphicsPreset> = {
     maxViewDistance: 32,
     nearChunkDistanceFactor: 0.30,
     lodMidDistanceFactor: 0.55,
-    treeCullPadding: 12,
+    treeCullPadding: 6,
     cloudDensityMultiplier: 0.25,
     grassDensity: 1.5,
     grassSegments: 1,

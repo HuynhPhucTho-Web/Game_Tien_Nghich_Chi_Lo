@@ -57,6 +57,9 @@ export class CombatSystem {
   public lightBeams: LightBeamProjectile[] = [];
   public softSparks: SoftSpark[] = [];
   public cooldowns: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  public comboCount = 0;
+  public comboTimer = 0;
+  public readonly comboWindow = 4.0;
   private softGlowTex: THREE.CanvasTexture | null = null;
   private softRingTex: THREE.CanvasTexture | null = null;
   private quarksVfx: QuarksVfxSystem | null = null;
@@ -143,12 +146,46 @@ export class CombatSystem {
     return { costMp: 0, casted: false };
   }
 
+  public getComboBonusMultiplier(): number {
+    if (this.comboCount >= 35) return 1.25;
+    if (this.comboCount >= 20) return 1.18;
+    if (this.comboCount >= 10) return 1.10;
+    if (this.comboCount >= 5) return 1.05;
+    return 1.0;
+  }
+
+  private registerComboHit(isCrit: boolean): number {
+    this.comboCount++;
+    this.comboTimer = this.comboWindow;
+    const bonusPct = Math.round((this.getComboBonusMultiplier() - 1) * 100);
+    eventBus.emit('combat:combo_updated', {
+      combo: this.comboCount,
+      timer: this.comboTimer,
+      maxTimer: this.comboWindow,
+      bonusPct,
+      isCrit,
+    });
+    eventBus.emit('combat:hit_feedback', { isCrit, combo: this.comboCount });
+    return this.getComboBonusMultiplier();
+  }
+
+  private getMonsterRespawnSeconds(m: MonsterEntity): number {
+    if (m.id === 'blood_golem_boss') return 240.0;       // Boss Huyết Ma: 4 phút
+    if (m.id.startsWith('blood_')) return 100.0;         // Ma thú: 1 phút 40 giây
+    if (m.id === 'ice_golem_boss') return 180.0;         // Boss Hàn Băng: 3 phút
+    if (m.id.startsWith('ice_')) return 90.0;            // Băng Hồ: 1 phút 30 giây
+    if (m.modelType === 'nine_tailed_fox') return 180.0; // Boss: 3 phút
+    if (m.id.startsWith('eden_beast_')) return 90.0;     // Thú rừng: 1 phút 30 giây
+    return 60.0;                                         // Quái thường / Khôi lỗi: 1 phút
+  }
+
   public damageNearbyMonsters(centerPos: THREE.Vector3, radius: number, baseDmg: number, monsters: MonsterEntity[]): void {
     monsters.forEach(m => {
       if (m.isDead) return;
       if (Math.hypot(m.x - centerPos.x, m.z - centerPos.z) <= radius) {
         const isCrit = Math.random() < 0.32;
-        let dmg = Math.round(baseDmg * (isCrit ? 1.55 : (0.92 + Math.random() * 0.18)));
+        const comboMult = this.registerComboHit(isCrit);
+        let dmg = Math.round(baseDmg * comboMult * (isCrit ? 1.65 : (0.92 + Math.random() * 0.18)));
         if (m.modelType === 'nine_tailed_fox') {
           // Cửu Vĩ Hồ có linh khí hộ thể: giảm sát thương nhận vào và giới hạn tối đa 25% HP mỗi đòn
           dmg = Math.max(15, Math.min(Math.round(dmg * 0.55), Math.round(m.maxHp * 0.25)));
@@ -158,12 +195,12 @@ export class CombatSystem {
 
         eventBus.emit('combat:damage_float', {
           pos: new THREE.Vector3(m.x, m.y + 2.5, m.z),
-          text: isCrit ? `Bạo Kích -${dmg}!` : `-${dmg}`,
-          color: isCrit ? '#fb7185' : '#fef08a'
+          text: isCrit ? `BẠO! -${dmg}` : `-${dmg}`,
+          color: isCrit ? '#fbbf24' : '#ffffff'
         });
 
         if (m.hp <= 0) {
-          m.kill(8.0);
+          m.kill(this.getMonsterRespawnSeconds(m));
           spatialAudio.playAt('monster_defeat', new THREE.Vector3(m.x, m.y + 1.2, m.z));
           eventBus.emit('combat:monster_killed', m);
         }
@@ -653,6 +690,25 @@ export class CombatSystem {
   }
 
   public update(dt: number, monsters: MonsterEntity[]): void {
+    if (this.comboTimer > 0) {
+      this.comboTimer = Math.max(0, this.comboTimer - dt);
+      if (this.comboTimer <= 0 && this.comboCount > 0) {
+        this.comboCount = 0;
+        eventBus.emit('combat:combo_updated', {
+          combo: 0,
+          timer: 0,
+          maxTimer: this.comboWindow,
+          bonusPct: 0,
+          isCrit: false,
+        });
+      } else {
+        eventBus.emit('combat:combo_tick', {
+          combo: this.comboCount,
+          timer: this.comboTimer,
+          maxTimer: this.comboWindow,
+        });
+      }
+    }
     const now = performance.now();
     // Cập nhật hạt sáng bung nở mềm
     for (let i = this.softSparks.length - 1; i >= 0; i--) {
@@ -769,14 +825,15 @@ export class CombatSystem {
             );
           }
 
+          this.registerComboHit(isCrit);
           eventBus.emit('combat:damage_float', {
             pos: new THREE.Vector3(m.x, m.y + 2.6, m.z),
-            text: isCrit ? `Quang Bạo -${dmg}!` : `-${dmg} (Phép)`,
+            text: isCrit ? `Quang Bạo! -${dmg}` : `-${dmg}`,
             color: isCrit ? '#fde047' : '#fda4af',
           });
 
           if (m.hp <= 0) {
-            m.kill(8.0);
+            m.kill(this.getMonsterRespawnSeconds(m));
             spatialAudio.playAt('monster_defeat', hitPos);
             eventBus.emit('combat:monster_killed', m);
           }

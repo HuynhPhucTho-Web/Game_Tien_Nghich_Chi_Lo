@@ -157,7 +157,17 @@ export class MobileControlsComponent {
       this.syncAutoSprintLockUI(isSwipingHigh || this.autoSprintActive);
     };
 
+    // Isolate joystick touch events from canvas multi-touch orbit/pinch handlers
+    const stopTouchBubble = (e: TouchEvent) => {
+      e.stopPropagation();
+    };
+    this.joystickZone.addEventListener('touchstart', stopTouchBubble, { passive: true });
+    this.joystickZone.addEventListener('touchmove', stopTouchBubble, { passive: true });
+    this.joystickZone.addEventListener('touchend', stopTouchBubble, { passive: true });
+    this.joystickZone.addEventListener('touchcancel', stopTouchBubble, { passive: true });
+
     this.joystickZone.addEventListener('pointerdown', (e) => {
+      if (this.activePointerId !== null) return;
       e.preventDefault();
       e.stopPropagation();
       this.activePointerId = e.pointerId;

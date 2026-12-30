@@ -300,6 +300,10 @@ export class PlayerEntity {
   private tmpSolidObstacles: THREE.Object3D[] = [];
   private moveBlockedTimer = 0;
   private lastSteerSign = 1;
+  private steerHoldTimer = 0;
+  private heldSteerAngle = 0;
+  private smoothedSteer = { x: 0, z: 0, init: false };
+  private autoRunActive = false;
 
   public setObstacleProvider(provider: () => CircleObstacle[]): void {
     this.obstacleProvider = provider;
@@ -3159,7 +3163,7 @@ export class PlayerEntity {
   /**
    * Tự động né vật cản (cây, đèn đá, cột, NPC, mép vực) khi đang tự dẫn đường nhiệm vụ
    */
-  private steerAroundObstacles(dirX: number, dirZ: number): { x: number; z: number } {
+  private steerAroundObstacles(dirX: number, dirZ: number, dt = 0.016): { x: number; z: number } {
     const lookDist = 2.1;
     const worldObs = this.worldObstacleProvider ? this.worldObstacleProvider() : [];
     const circles = this.obstacleProvider ? this.obstacleProvider() : [];
@@ -3188,23 +3192,54 @@ export class PlayerEntity {
       return true;
     };
 
-    if (isDirClear(dirX, dirZ)) {
-      return { x: dirX, z: dirZ };
-    }
-
     const baseAng = Math.atan2(dirZ, dirX);
-    const s = this.lastSteerSign;
-    const offsets = [0.55 * s, -0.55 * s, 1.05 * s, -1.05 * s, 1.55 * s, -1.55 * s];
-    for (let i = 0; i < offsets.length; i++) {
-      const a = baseAng + offsets[i];
-      const cx = Math.cos(a);
-      const cz = Math.sin(a);
-      if (isDirClear(cx, cz)) {
-        this.lastSteerSign = offsets[i] >= 0 ? 1 : -1;
-        return { x: cx, z: cz };
+    let desiredX = dirX;
+    let desiredZ = dirZ;
+
+    if (this.steerHoldTimer > 0) {
+      this.steerHoldTimer = Math.max(0, this.steerHoldTimer - dt);
+      const hx = Math.cos(this.heldSteerAngle);
+      const hz = Math.sin(this.heldSteerAngle);
+      if (isDirClear(hx, hz)) {
+        desiredX = hx;
+        desiredZ = hz;
+      } else {
+        this.steerHoldTimer = 0;
       }
     }
-    return { x: dirX, z: dirZ };
+
+    if (this.steerHoldTimer <= 0 && !isDirClear(dirX, dirZ)) {
+      const s = this.lastSteerSign;
+      const offsets = [0.55 * s, -0.55 * s, 1.05 * s, -1.05 * s, 1.55 * s, -1.55 * s];
+      for (let i = 0; i < offsets.length; i++) {
+        const a = baseAng + offsets[i];
+        const cx = Math.cos(a);
+        const cz = Math.sin(a);
+        if (isDirClear(cx, cz)) {
+          this.lastSteerSign = offsets[i] >= 0 ? 1 : -1;
+          this.heldSteerAngle = a;
+          this.steerHoldTimer = 0.28; // Giữ hướng tránh vật cản tối thiểu 0.28s để không rung giật trái-phải
+          desiredX = cx;
+          desiredZ = cz;
+          break;
+        }
+      }
+    }
+
+    if (!this.smoothedSteer.init) {
+      this.smoothedSteer.x = desiredX;
+      this.smoothedSteer.z = desiredZ;
+      this.smoothedSteer.init = true;
+    } else {
+      const blend = 1 - Math.exp(-9 * dt);
+      this.smoothedSteer.x += (desiredX - this.smoothedSteer.x) * blend;
+      this.smoothedSteer.z += (desiredZ - this.smoothedSteer.z) * blend;
+    }
+    const len = Math.hypot(this.smoothedSteer.x, this.smoothedSteer.z);
+    if (len > 0.001) {
+      return { x: this.smoothedSteer.x / len, z: this.smoothedSteer.z / len };
+    }
+    return { x: desiredX, z: desiredZ };
   }
 
   public update(
@@ -3314,6 +3349,9 @@ export class PlayerEntity {
     if (ix !== 0 || iz !== 0) {
       this.moveTarget = null;
       this.moveQueue = [];
+      this.autoRunActive = false;
+      this.steerHoldTimer = 0;
+      this.smoothedSteer.init = false;
     } else if (this.moveTarget) {
       const dx = this.moveTarget.x - this.pos.x;
       const dz = this.moveTarget.z - this.pos.z;
@@ -3322,15 +3360,26 @@ export class PlayerEntity {
       if (dist > threshold) {
         const sinC = Math.sin(camYaw), cosC = Math.cos(camYaw);
         const rawX = dx / dist, rawZ = dz / dist;
-        const steered = dist > 2.2 ? this.steerAroundObstacles(rawX, rawZ) : { x: rawX, z: rawZ };
+        const steered = dist > 2.2 ? this.steerAroundObstacles(rawX, rawZ, dt) : { x: rawX, z: rawZ };
         const wx = steered.x, wz = steered.z;
         ix = wx * cosC - wz * sinC;
         iz = wx * sinC + wz * cosC;
+        // Hysteresis cho chạy/đi để không giật đổi Walk↔Run quanh mốc 14m
         if (dist > 14 || this.moveQueue.length > 0) {
+          this.autoRunActive = true;
+        } else if (dist < 5) {
+          this.autoRunActive = false;
+        }
+        if (this.autoRunActive) {
           isShift = true;
         }
       } else {
         this.moveTarget = this.moveQueue.length > 0 ? this.moveQueue.shift()! : null;
+        if (!this.moveTarget) {
+          this.autoRunActive = false;
+          this.steerHoldTimer = 0;
+          this.smoothedSteer.init = false;
+        }
       }
     }
 
@@ -4134,8 +4183,12 @@ export class PlayerEntity {
 
       if (this.moveTarget && stepRes.blocked && movedDist < 0.005) {
         this.moveBlockedTimer += dt;
-        if (this.moveBlockedTimer > 0.45) {
+        if (this.moveBlockedTimer > 1.1) {
           this.moveTarget = null;
+          this.moveQueue = [];
+          this.autoRunActive = false;
+          this.steerHoldTimer = 0;
+          this.smoothedSteer.init = false;
           this.moveBlockedTimer = 0;
           this.vel.x = 0;
           this.vel.z = 0;

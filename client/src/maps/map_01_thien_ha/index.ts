@@ -47,8 +47,8 @@ const VUON_DIA_DANG_ROT_Y = VUON_DIA_DANG_BRIDGE
 export const MAP_01_PORTALS: PortalDef[] = [
   {
     id: 'portal_to_huyen_thien',
-    name: 'Tế Đàn Linh Thạch • Huyền Thiên Bí Cảnh',
-    subtitle: 'Dịch chuyển tới Huyền Thiên Bí Cảnh (Map 2)',
+    name: 'Tế Đàn Linh Thạch • Truyền Tống Đa Giới',
+    subtitle: 'Chọn điểm đến: Huyền Thiên Bí Cảnh • Hàn Băng Cốc',
     x: -112.0,
     y: TRICH_TINH_PORTAL_Y,
     z: -90.0,
@@ -98,6 +98,13 @@ export const Map01ThienHa: IMapDefinition = {
       y: Math.max(1.9, getWalkableSurfaceHeight(52.0, 30.5)),
       z: 30.5,
       yaw: VUON_DIA_DANG_ROT_Y,
+    },
+    from_han_bang_coc: {
+      id: 'from_han_bang_coc',
+      x: -112.0,
+      y: TRICH_TINH_PORTAL_Y + 1.32,
+      z: -90.0,
+      yaw: TRICH_TINH_ROT_Y,
     },
   },
   portals: MAP_01_PORTALS,

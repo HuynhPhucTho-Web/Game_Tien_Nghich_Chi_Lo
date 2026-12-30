@@ -164,47 +164,18 @@ export class CultivationSystem {
 
     this.isBreakingThrough = true;
     const nextRealm = REALM_CATALOG[this.realmIndex + 1];
+    const isMajorBreakthrough = nextRealm.name !== curRealm.name;
 
-    // Triệu hồi Thiên Lôi Kiếp Giáng Thế
-    const boltGeo = new THREE.CylinderGeometry(0.45, 1.8, 45, 12);
-    const boltMat = new THREE.MeshBasicMaterial({
-      color: 0xfef08a,
-      transparent: true,
-      opacity: 0.92,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
+    eventBus.emit('cultivation:breakthrough_triggered', {
+      pos: playerPos.clone(),
+      isMajor: isMajorBreakthrough,
+      nextRealmName: nextRealm.name,
+      nextStage: nextRealm.stage,
     });
-    const boltMesh = new THREE.Mesh(boltGeo, boltMat);
-    boltMesh.position.set(playerPos.x, playerPos.y + 22, playerPos.z);
-    this.scene.add(boltMesh);
 
-    const shock = new THREE.Mesh(
-      new THREE.RingGeometry(1.5, 3.2, 32),
-      new THREE.MeshBasicMaterial({
-        color: 0x38bdf8,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.95,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1
-      })
-    );
-    shock.rotation.x = -Math.PI / 2;
-    shock.position.set(playerPos.x, playerPos.y + 0.25, playerPos.z);
-    this.scene.add(shock);
-
-    setTimeout(() => {
-      this.scene.remove(boltMesh);
-      this.scene.remove(shock);
-      boltGeo.dispose();
-      boltMat.dispose();
-      shock.geometry.dispose();
-      (shock.material as THREE.Material).dispose();
+    window.setTimeout(() => {
       this.isBreakingThrough = false;
-    }, 1200);
+    }, isMajorBreakthrough ? 2100 : 1000);
 
     this.realmIndex++;
     this.tuViExp = 0;

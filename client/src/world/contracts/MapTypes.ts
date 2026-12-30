@@ -70,7 +70,7 @@ export interface MonsterDef {
   z: number;
   hp: number;
   maxHp: number;
-  modelType?: 'golem' | 'nine_tailed_fox';
+  modelType?: 'golem' | 'nine_tailed_fox' | 'frost_colossus' | 'blood_demon';
 }
 
 export interface TeaSeatDef {

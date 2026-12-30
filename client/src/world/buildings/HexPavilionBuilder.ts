@@ -417,6 +417,15 @@ export class HexPavilionBuilder {
     return null;
   }
 
+  public static getAllChairSeats(): PavilionChairSeat[] {
+    if (!this.rootGroup || this.interactiveChairs.length === 0) return [];
+    const out: PavilionChairSeat[] = [];
+    for (let i = 0; i < this.interactiveChairs.length; i++) {
+      out.push(this.buildSeatTarget(this.interactiveChairs[i]));
+    }
+    return out;
+  }
+
   public static getNearestChair(wx: number, wz: number, maxDist = 7.5): PavilionChairSeat | null {
     if (!this.rootGroup || this.interactiveChairs.length === 0) return null;
     let best: PavilionChairSeat | null = null;

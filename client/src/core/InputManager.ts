@@ -191,18 +191,19 @@ export class InputManager {
       eventBus.emit('camera:zoom', e.deltaY);
     }, { passive: false });
 
-    // Touch events for mobile/tablets (1 finger orbit + tap-to-move, 2 fingers pinch zoom)
+    // Touch events for mobile/tablets (supports multi-touch: 1 finger on joystick + 1 finger orbiting canvas, or 2 fingers on canvas for pinch zoom)
+    // Use e.targetTouches so touches on UI controls (joystick/buttons) never interfere with canvas orbit/pinch.
     this.canvas.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 2) {
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
+      if (e.targetTouches.length >= 2) {
+        const dx = e.targetTouches[0].clientX - e.targetTouches[1].clientX;
+        const dy = e.targetTouches[0].clientY - e.targetTouches[1].clientY;
         this.pinchDist = Math.hypot(dx, dy);
         this.touchId = null;
         return;
       }
 
-      if (this.touchId === null && e.changedTouches.length > 0) {
-        const t = e.changedTouches[0];
+      if (this.touchId === null && e.targetTouches.length === 1) {
+        const t = e.targetTouches[0];
         this.touchId = t.identifier;
         this.touchDownPos.x = t.clientX;
         this.touchDownPos.y = t.clientY;
@@ -212,36 +213,43 @@ export class InputManager {
     }, { passive: true });
 
     this.canvas.addEventListener('touchmove', (e) => {
-      if (e.touches.length === 2 && this.pinchDist !== null) {
+      if (e.targetTouches.length >= 2) {
         e.preventDefault();
-        const dx = e.touches[0].clientX - e.touches[1].clientX;
-        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dx = e.targetTouches[0].clientX - e.targetTouches[1].clientX;
+        const dy = e.targetTouches[0].clientY - e.targetTouches[1].clientY;
         const newDist = Math.hypot(dx, dy);
-        const delta = this.pinchDist - newDist;
+        if (this.pinchDist !== null) {
+          const delta = this.pinchDist - newDist;
+          eventBus.emit('camera:zoom', delta * 2.4);
+        }
         this.pinchDist = newDist;
-        eventBus.emit('camera:zoom', delta * 2.4);
         return;
       }
 
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
         if (t.identifier === this.touchId) {
+          e.preventDefault();
           const dx = t.clientX - this.prevMouse.x;
           const dy = t.clientY - this.prevMouse.y;
           this.prevMouse.x = t.clientX;
           this.prevMouse.y = t.clientY;
           eventBus.emit('camera:orbit', { dx: dx * 1.2, dy: dy * 1.1 });
+          break;
         }
       }
     }, { passive: false });
 
     const handleTouchEnd = (e: TouchEvent) => {
-      if (e.touches.length < 2) {
+      if (e.targetTouches.length < 2) {
         this.pinchDist = null;
       }
+
+      let endedOrbitTouch = false;
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
         if (t.identifier === this.touchId) {
+          endedOrbitTouch = true;
           const moveDist = Math.hypot(t.clientX - this.touchDownPos.x, t.clientY - this.touchDownPos.y);
           this.touchId = null;
           if (moveDist < 8 && e.type === 'touchend') {
@@ -249,6 +257,16 @@ export class InputManager {
           }
           break;
         }
+      }
+
+      // If lifting one finger after a 2-finger pinch on canvas, smoothly resume orbiting with the remaining finger
+      if (!endedOrbitTouch && this.touchId === null && e.targetTouches.length === 1) {
+        const remaining = e.targetTouches[0];
+        this.touchId = remaining.identifier;
+        this.touchDownPos.x = remaining.clientX;
+        this.touchDownPos.y = remaining.clientY;
+        this.prevMouse.x = remaining.clientX;
+        this.prevMouse.y = remaining.clientY;
       }
     };
 

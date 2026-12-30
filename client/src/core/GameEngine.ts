@@ -22,6 +22,14 @@ import { CombatSystem } from '../systems/CombatSystem.js';
 import { CultivationSystem } from '../systems/CultivationSystem.js';
 import { QuestSystem } from '../systems/QuestSystem.js';
 import { InventorySystem, InventorySlot } from '../systems/InventorySystem.js';
+import { DailyRewardSystem } from '../systems/DailyRewardSystem.js';
+import { AchievementSystem } from '../systems/AchievementSystem.js';
+import { LootDropSystem } from '../systems/LootDropSystem.js';
+import { LootListComponent } from '../ui/LootListComponent.js';
+import { QuestBoardSystem } from '../systems/QuestBoardSystem.js';
+import { QuestBoardModalComponent } from '../ui/QuestBoardModalComponent.js';
+import { HerbGatherSystem } from '../systems/HerbGatherSystem.js';
+import { TribulationEffect } from '../gfx/TribulationEffect.js';
 import { NetworkClient } from '../systems/NetworkClient.js';
 import { SoundManager, type SFXType } from './SoundManager.js';
 
@@ -62,6 +70,16 @@ export class GameEngine {
   private quarksVfx: QuarksVfxSystem;
   public questSystem: QuestSystem;
   public inventorySystem: InventorySystem;
+  public dailyRewardSystem: DailyRewardSystem;
+  public achievementSystem: AchievementSystem;
+  public lootDropSystem: LootDropSystem;
+  public lootListComponent: LootListComponent;
+  public questBoardSystem: QuestBoardSystem;
+  public questBoardModal: QuestBoardModalComponent;
+  public herbGatherSystem: HerbGatherSystem;
+  private questBoardMesh: THREE.Group | null = null;
+  private wasNearQuestBoard = false;
+  private tribulationEffect: TribulationEffect;
   public networkClient: NetworkClient;
   public uiManager: UIManager;
 
@@ -178,6 +196,18 @@ export class GameEngine {
     this.combatSystem.setQuarksVfx(this.quarksVfx);
     this.questSystem = new QuestSystem();
     this.inventorySystem = new InventorySystem();
+    this.dailyRewardSystem = new DailyRewardSystem(this.inventorySystem, this.cultivationSystem);
+    this.achievementSystem = new AchievementSystem(this.inventorySystem, this.cultivationSystem);
+    this.lootDropSystem = new LootDropSystem(this.sceneManager.scene, this.inventorySystem);
+    this.lootListComponent = new LootListComponent(this.lootDropSystem, () => this.player.pos);
+    this.questBoardSystem = new QuestBoardSystem(this.inventorySystem, this.cultivationSystem);
+    this.questBoardModal = new QuestBoardModalComponent(this.questBoardSystem);
+    this.herbGatherSystem = new HerbGatherSystem(this.sceneManager.scene, this.inventorySystem);
+    this.questBoardMesh = QuestBoardSystem.buildBoardMesh();
+    this.questBoardMesh.position.copy(this.questBoardSystem.boardPos);
+    this.questBoardMesh.rotation.y = Math.PI * 0.82;
+    this.sceneManager.scene.add(this.questBoardMesh);
+    this.tribulationEffect = new TribulationEffect(this.sceneManager.scene);
     this.networkClient = new NetworkClient();
     SoundManager.getInstance().setListenerPositionProvider(() => this.player.pos);
 
@@ -202,8 +232,14 @@ export class GameEngine {
       this.inventorySystem,
       this.sceneManager,
       this.botManager,
-      this
+      this,
+      this.dailyRewardSystem,
+      this.achievementSystem
     );
+
+    eventBus.on('cultivation:breakthrough_triggered', (payload: { pos: THREE.Vector3; isMajor: boolean }) => {
+      this.tribulationEffect.trigger(payload.pos, payload.isMajor ? 3 : 1);
+    });
 
     // Khôi phục nhân vật active từ cache nếu có
     const savedCharStr = localStorage.getItem('current_active_char');
@@ -454,8 +490,11 @@ export class GameEngine {
 
         onProgress(90, 'Đang đồng bộ Thực thể Bản Đồ, NPC Cốt Truyện & Bots...');
         if (this.sceneManager.mapManager.currentMap) {
-          this.entityManager.spawnForMap(this.sceneManager.mapManager.currentMap);
-          this.botManager.rebuildBots(0);
+          const curMap = this.sceneManager.mapManager.currentMap;
+          this.entityManager.spawnForMap(curMap);
+          this.herbGatherSystem.spawnForMap(curMap.id);
+          const botCount = curMap.id === 'map_01_thien_ha' ? 6 : (1 + Math.floor(Math.random() * 3));
+          this.botManager.rebuildBots(botCount, curMap.id);
         }
 
         // Chờ phông chữ giao diện sẵn sàng (tối đa 1.2s để không treo nếu mạng chậm)
@@ -1110,10 +1149,23 @@ export class GameEngine {
       const activatedPortal = this.sceneManager.mapManager.portalSystem.interactNearby(
         this.cultivationSystem.realmIndex,
         (portal: PortalDef) => {
+          if (portal.id === 'portal_to_huyen_thien') {
+            eventBus.emit('ui:open_teleport_list');
+            return;
+          }
           this.switchMap(portal.targetMapId, portal.targetSpawnId);
         }
       );
       if (activatedPortal) return;
+
+      // Kiểm tra nếu đang đứng gần Bảng Nhiệm Vụ Trung Tâm
+      if (this.questBoardSystem.isNearBoard && this.sceneManager.mapManager.getCurrentMapId() === 'map_01_thien_ha') {
+        eventBus.emit('ui:open_quest_board');
+        return;
+      }
+
+      // Kiểm tra nếu đang đứng gần bụi thảo dược phát sáng
+      if (this.herbGatherSystem.tryGatherNearby()) return;
 
       // Kiểm tra nếu đang đứng gần Rương Báu Cổ chưa mở
       if (this.entityManager.nearbyChest) {
@@ -1155,7 +1207,11 @@ export class GameEngine {
       if (!ch) return;
       const nowMs = performance.now();
       if (nowMs < ch.def.openedUntil) {
-        this.uiManager.showBanner('⚠️ Rương này đã được mở rồi!');
+        const remSec = Math.max(1, Math.ceil((ch.def.openedUntil - nowMs) / 1000));
+        const mins = Math.floor(remSec / 60);
+        const secs = remSec % 60;
+        const label = mins > 0 ? `${mins}p ${secs}s` : `${secs}s`;
+        this.uiManager.showBanner(`⚠️ Rương báu đang làm mới (còn ${label})!`);
         return;
       }
       if (Math.hypot(this.player.pos.x - ch.def.x, this.player.pos.z - ch.def.z) > 4.8) {
@@ -1167,7 +1223,7 @@ export class GameEngine {
         return;
       }
 
-      ch.def.openedUntil = nowMs + 30000;
+      ch.def.openedUntil = nowMs + 300_000; // 5 phút mới làm mới rương tránh spam
       if (this.entityManager.nearbyChest?.def.id === ch.def.id) {
         this.entityManager.nearbyChest = null;
         GameStore.update({ nearbyChest: null });
@@ -1445,13 +1501,39 @@ export class GameEngine {
 
     eventBus.on('combat:monster_killed', (m: MonsterEntity) => {
       const hasJoinedSect = this.questSystem.questIndex >= 5;
+      const dropOrigin = new THREE.Vector3(m.x, m.y, m.z);
       if (m.id.startsWith('eden_beast_')) {
         const lootPool = ['da_yeu_lang', 'thit_linh_thu', 'nanh_doc_giac', 'yeu_dan_so_cap'];
-        const pickedId = lootPool[Math.floor(Math.random() * lootPool.length)];
-        this.inventorySystem.addItem(pickedId, 1);
+        const dropCount = Math.random() < 0.45 ? 2 : 1;
+        for (let i = 0; i < dropCount; i++) {
+          const pickedId = lootPool[Math.floor(Math.random() * lootPool.length)];
+          this.lootDropSystem.spawnItemDrop(dropOrigin, pickedId, 1, (i * Math.PI * 2) / Math.max(1, dropCount));
+        }
+        const stoneAmt = 25 + Math.floor(Math.random() * 25);
+        this.lootDropSystem.spawnItemDrop(dropOrigin, 'spirit_stones', stoneAmt, Math.PI * 0.5);
         this.questSystem.checkHuntQuest();
+      } else if (m.id.startsWith('ice_')) {
+        const isBoss = m.id === 'ice_golem_boss';
+        this.lootDropSystem.spawnItemDrop(dropOrigin, 'spirit_stones', isBoss ? 180 : 75, 0);
+        const icePool = isBoss
+          ? ['bang_tam_lien', 'truc_co_dan', 'yeu_dan_so_cap']
+          : ['bang_tam_lien', 'ngung_khi_dan', 'yeu_dan_so_cap'];
+        const picked = icePool[Math.floor(Math.random() * icePool.length)];
+        this.lootDropSystem.spawnItemDrop(dropOrigin, picked, 1, Math.PI * 0.8);
+      } else if (m.id.startsWith('blood_')) {
+        const isBoss = m.id === 'blood_golem_boss';
+        this.lootDropSystem.spawnItemDrop(dropOrigin, 'spirit_stones', isBoss ? 320 : 120, 0);
+        const bloodPool = isBoss
+          ? ['ket_dan_bao_dan', 'tay_tuy_dan', 'van_nam_linh_thao']
+          : ['tu_tinh_thao', 'tay_tuy_dan', 'yeu_dan_so_cap'];
+        const picked = bloodPool[Math.floor(Math.random() * bloodPool.length)];
+        this.lootDropSystem.spawnItemDrop(dropOrigin, picked, 1, Math.PI * 0.8);
       } else {
-        this.inventorySystem.spiritStones += 60;
+        this.lootDropSystem.spawnItemDrop(dropOrigin, 'spirit_stones', 60, 0);
+        if (Math.random() < 0.35) {
+          const bonusId = Math.random() < 0.5 ? 'ngung_khi_dan' : 'ho_than_phu';
+          this.lootDropSystem.spawnItemDrop(dropOrigin, bonusId, 1, Math.PI);
+        }
       }
       if (hasJoinedSect) {
         this.cultivationSystem.gainExp(260, 8, this.player.pos);
@@ -1714,6 +1796,7 @@ export class GameEngine {
       this.entityManager.clearMapEntities();
     GameStore.update({ nearbyChest: null, nearbyNpc: null });
       this.combatSystem.clearEnemyProjectiles();
+      this.lootDropSystem.clearAll();
       const spawn = await this.sceneManager.switchMap(mapId, spawnId, (pct, msg) => {
         GameStore.update({ transitionProgress: pct, transitionMessage: msg });
       });
@@ -1721,7 +1804,9 @@ export class GameEngine {
       const currentMap = this.sceneManager.mapManager.currentMap;
       if (currentMap) {
         this.entityManager.spawnForMap(currentMap);
-        this.botManager.rebuildBots(0);
+        this.herbGatherSystem.spawnForMap(currentMap.id);
+        const botCount = currentMap.id === 'map_01_thien_ha' ? 6 : (1 + Math.floor(Math.random() * 3));
+        this.botManager.rebuildBots(botCount, currentMap.id);
       }
 
       this.player.pos.set(spawn.x, spawn.y, spawn.z);
@@ -1911,13 +1996,17 @@ export class GameEngine {
     // Dùng quỹ đạo góc nhìn nhập thế chuẩn ban đầu (không bám ngược theo quaternion xương Head)
     this.sceneManager.cameraController.setAwakeningHeadOffset(null);
 
-    // Khi đang tự di chuyển dẫn đường nhiệm vụ (và người chơi không kéo xoay camera tay), xoay góc nhìn bám theo hướng chạy
-    if (this.player.moveTarget && !this.inputManager.isDraggingCam && !this.sceneManager.cameraController.isAwakeningIntroActive()) {
+    // Khi đang tự di chuyển dẫn đường nhiệm vụ (và người chơi không kéo xoay camera tay), xoay góc nhìn êm theo hướng chạy
+    if (
+      this.player.moveTarget &&
+      !this.inputManager.isDraggingCam &&
+      !this.sceneManager.cameraController.isAwakeningIntroActive() &&
+      Math.hypot(this.player.vel.x, this.player.vel.z) > 0.6
+    ) {
       const targetCamYaw = this.player.yaw + Math.PI;
       const curCamYaw = this.sceneManager.cameraController.camYaw;
-      let diff = ((targetCamYaw - curCamYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
-      if (diff < -Math.PI) diff += Math.PI * 2;
-      this.sceneManager.cameraController.camYaw = curCamYaw + diff * (1 - Math.exp(-5.0 * dt));
+      const diff = Math.atan2(Math.sin(targetCamYaw - curCamYaw), Math.cos(targetCamYaw - curCamYaw));
+      this.sceneManager.cameraController.camYaw = curCamYaw + diff * (1 - Math.exp(-2.8 * dt));
     }
 
     // Nếu người chơi tự bấm WASD để đứng dậy khỏi ghế Trà Đình, giữ ghế kéo ra cho tới khi bước sang bên
@@ -2042,7 +2131,35 @@ export class GameEngine {
     this.cultivationSystem.updateMeditationBreakthrough(dt, isSittingOnGround);
     this.uiManager.hud.updateMeditationBreakthroughBar(isSittingOnGround);
 
+    if (this.player.isFlying) {
+      this.achievementSystem.addFlightTime(dt);
+    }
+    this.lootDropSystem.update(dt, this.player.pos, this.elapsedTime);
+    this.herbGatherSystem.update(this.player.pos, elapsed);
+    this.questBoardSystem.updateTimers();
+    if (this.questBoardMesh) {
+      const isMainMap = this.sceneManager.mapManager.getCurrentMapId() === 'map_01_thien_ha';
+      this.questBoardMesh.visible = isMainMap;
+      const beacon = this.questBoardMesh.getObjectByName('quest_board_beacon');
+      if (beacon) {
+        beacon.rotation.y = elapsed * 2.1;
+        beacon.position.y = 2.55 + Math.sin(elapsed * 2.6) * 0.12;
+      }
+      const nearBoard =
+        isMainMap &&
+        Math.hypot(
+          this.player.pos.x - this.questBoardSystem.boardPos.x,
+          this.player.pos.z - this.questBoardSystem.boardPos.z
+        ) < 4.2;
+      if (nearBoard !== this.wasNearQuestBoard) {
+        this.wasNearQuestBoard = nearBoard;
+        eventBus.emit('questboard:near_changed', nearBoard);
+      }
+    }
+
     if (this.player.isSitting) {
+      this.dailyRewardSystem.addMeditationTime(dt);
+      this.questBoardSystem.addMeditationTime(dt);
       this.cultivationSystem.mp = Math.min(this.cultivationSystem.maxMp, this.cultivationSystem.mp + 32 * dt);
       this.cultivationSystem.hp = Math.min(this.cultivationSystem.maxHp, this.cultivationSystem.hp + 22 * dt);
       this.teaCultivationTimer += dt;
@@ -2134,7 +2251,7 @@ export class GameEngine {
       },
     });
 
-    this.botManager.update(dt, elapsed);
+    this.botManager.update(dt, elapsed, this.player.pos);
     this.combatSystem.update(dt, this.monsters);
     this.quarksVfx.update(dt);
     const flightSpd = Math.hypot(this.player.vel.x, this.player.vel.y * 0.6, this.player.vel.z);

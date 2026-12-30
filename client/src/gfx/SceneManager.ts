@@ -9,8 +9,9 @@ import { ChunkManager } from '../world/spatial/ChunkManager.js';
 import { MapManager } from '../maps/MapManager.js';
 import { DEFAULT_MAP_ID } from '../maps/MapRegistry.js';
 import { SpawnPointDef } from '../world/contracts/MapTypes.js';
-import { GRAPHICS_PRESETS, QualityTier } from '../config/graphicsPresets.js';
+import { DEFAULT_QUALITY_TIER, GRAPHICS_PRESETS, QualityTier } from '../config/graphicsPresets.js';
 import { spatialAudio } from '../core/SpatialAudioManager.js';
+import { eventBus } from '../core/EventBus.js';
 
 /**
  * Coordinates the Three.js Scene, Camera, Lighting Environment, RendererManager,
@@ -57,8 +58,8 @@ export class SceneManager {
     });
 
     // Luôn khởi tạo ở mức đồ họa thấp nhất khi vào game
-    this.setQualityTier('low');
-    localStorage.setItem('gfx-quality-tier', 'low');
+    this.setQualityTier(DEFAULT_QUALITY_TIER);
+    localStorage.setItem('gfx-quality-tier', DEFAULT_QUALITY_TIER);
   }
 
   public get maxViewDistance(): number {
@@ -168,6 +169,10 @@ export class SceneManager {
       this.chunkManager.addExtraPlayerObstacleProvider(getNearbyStreamRocks);
     }
 
+    if (mapId === 'map_01_thien_ha') {
+      ScenicStreamSystem.getInstance().applyQualityTier(this.rendererManager.currentTier);
+    }
+
     if (!this.mapManager.lastLoadFromCache) {
       onProgress?.(95, 'Đang biên dịch Shader & tải tài nguyên lên GPU...');
       this.precompileScene();
@@ -270,6 +275,8 @@ export class SceneManager {
     if (this.mapManager.getCurrentMapId() === 'map_01_thien_ha') {
       ScenicStreamSystem.getInstance().applyQualityTier(tier);
     }
+
+    eventBus.emit('graphics:tier_changed', tier);
   }
 
   public dispose(): void {

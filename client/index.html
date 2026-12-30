@@ -1164,8 +1164,8 @@
                                 <input id="gfx-fog-density" class="w-full accent-cyan-400" type="range" min="0" max="100" value="70" step="1">
                             </label>
                             <label class="block">
-                                <span class="flex justify-between text-[10px] text-slate-300"><span>Tầm nhìn hiển thị</span><b id="lbl-view-dist" class="text-cyan-300">60m</b></span>
-                                <input id="gfx-view-dist" class="w-full accent-cyan-400" type="range" min="30" max="160" value="60" step="5">
+                                <span class="flex justify-between text-[10px] text-slate-300"><span>Tầm nhìn hiển thị</span><b id="lbl-view-dist" class="text-cyan-300">32m</b></span>
+                                <input id="gfx-view-dist" class="w-full accent-cyan-400" type="range" min="20" max="160" value="32" step="2">
                             </label>
                             <label class="block sm:col-span-2">
                                 <span class="flex justify-between text-[10px] text-slate-300"><span>Độ sáng tổng thể (Exposure)</span><b id="lbl-exposure" class="text-cyan-300">102%</b></span>
@@ -1176,7 +1176,7 @@
 
                     <!-- Bots & Network Interp -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div class="p-3 bg-black/40 rounded-xl border border-slate-700/80 space-y-2">
+                        <div class="hidden p-3 bg-black/40 rounded-xl border border-slate-700/80 space-y-2">
                             <div class="flex justify-between text-[11px]">
                                 <span class="text-slate-300">Số Đạo Hữu đồng bộ (Bot):</span>
                                 <span id="lbl-bot-count" class="text-amber-300 font-bold">6</span>
@@ -1253,6 +1253,8 @@
         </div>
     </div>
 
+    </div> <!-- Kết thúc #in-game-hud-root -->
+
     <!-- =================================================================== -->
     <!-- NHẮC NHỞ XOAY NGANG ĐIỆN THOẠI KHI CHƠI TRÊN MOBILE DỌC             -->
     <!-- =================================================================== -->
@@ -1278,6 +1280,17 @@
             </button>
         </div>
     </div>
+
+    <!-- =================================================================== -->
+    <!-- NÚT X KHÔI PHỤC UI KHI ĐÃ ẨN BẰNG NÚT CON MẮT (WEB & MOBILE)        -->
+    <!-- =================================================================== -->
+    <button id="btn-restore-hud" type="button" title="Hiện lại giao diện UI [Phím H]" aria-label="Hiện lại giao diện"
+        class="hidden fixed z-[9999] w-10 h-10 rounded-full bg-slate-950/75 hover:bg-slate-900/95 border-2 border-amber-300/80 text-amber-100 hover:text-white flex items-center justify-center shadow-[0_4px_16px_rgba(0,0,0,0.75)] backdrop-blur-sm cursor-pointer select-none transition active:scale-95"
+        style="top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); touch-action: manipulation;">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+    </button>
 
     <!-- Script nạp ứng dụng TypeScript -->
     <script type="module" src="/src/main.ts"></script>

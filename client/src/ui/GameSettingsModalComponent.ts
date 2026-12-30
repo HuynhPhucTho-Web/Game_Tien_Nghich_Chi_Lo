@@ -24,6 +24,7 @@ export class GameSettingsModalComponent {
     this.bindAudioControls();
     this.bindGraphicsControls();
     this.syncAudioUI();
+    this.syncGraphicsUI();
   }
 
   private bindEvents(): void {
@@ -262,6 +263,7 @@ export class GameSettingsModalComponent {
     }
     this.syncAccountInfo();
     this.syncAudioUI();
+    this.syncGraphicsUI();
     this.modal?.classList.remove('hidden');
   }
 
@@ -327,6 +329,7 @@ export class GameSettingsModalComponent {
 
     if (tab === 'account') this.syncAccountInfo();
     if (tab === 'audio') this.syncAudioUI();
+    if (tab === 'graphics') this.syncGraphicsUI();
   }
 
   public syncAccountInfo(char?: any): void {
@@ -578,29 +581,47 @@ export class GameSettingsModalComponent {
   // ==========================================
   // ĐỒ HỌA & HIỆU ỨNG (GRAPHICS CONTROLS)
   // ==========================================
+  public syncGraphicsUI(): void {
+    const tier = this.sceneManager.rendererManager.currentTier;
+    const lbl = document.getElementById('lbl-gfx-tier');
+    if (lbl) {
+      lbl.textContent =
+        tier === 'ultra'
+          ? 'Ultra PBR + Bloom'
+          : tier === 'high'
+            ? 'High PBR'
+            : tier === 'perf'
+              ? 'Performance 60FPS'
+              : 'Thấp Nhất (Siêu Nhẹ)';
+    }
+    document.querySelectorAll('.gfx-preset-btn').forEach((b) => {
+      const btnEl = b as HTMLElement;
+      const isActive = btnEl.dataset.gfx === tier;
+      b.className = isActive
+        ? 'gfx-preset-btn min-w-0 min-h-9 px-1 py-1.5 rounded-lg bg-cyan-600/50 border border-cyan-300 font-bold text-[11px] sm:text-xs cursor-pointer whitespace-nowrap'
+        : 'gfx-preset-btn min-w-0 min-h-9 px-1 py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:border-cyan-300 text-[11px] sm:text-xs cursor-pointer whitespace-nowrap';
+    });
+
+    const viewDistInput = document.getElementById('gfx-view-dist') as HTMLInputElement | null;
+    const viewDistLbl = document.getElementById('lbl-view-dist');
+    const dist = Math.round(this.sceneManager.maxViewDistance);
+    if (viewDistInput) viewDistInput.value = String(dist);
+    if (viewDistLbl) viewDistLbl.textContent = `${dist}m`;
+  }
+
   private bindGraphicsControls(): void {
+    // Đồng bộ giao diện khi hệ thống đổi chất lượng đồ họa
+    eventBus.on('graphics:tier_changed', () => {
+      this.syncGraphicsUI();
+    });
+
     // Graphics Tier presets
     document.querySelectorAll('.gfx-preset-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const tier = (btn as HTMLElement).dataset.gfx as 'ultra' | 'high' | 'perf' | 'low';
         this.sceneManager.setQualityTier(tier);
         localStorage.setItem('gfx-quality-tier', tier);
-        const lbl = document.getElementById('lbl-gfx-tier');
-        if (lbl) {
-          lbl.textContent =
-            tier === 'ultra'
-              ? 'Ultra PBR + Bloom'
-              : tier === 'high'
-                ? 'High PBR'
-                : tier === 'perf'
-                  ? 'Performance 60FPS'
-                  : 'Thấp Nhất (Siêu Nhẹ)';
-        }
-        document.querySelectorAll('.gfx-preset-btn').forEach(b => {
-          b.className = b === btn
-            ? 'gfx-preset-btn py-1.5 rounded-lg bg-cyan-600/50 border border-cyan-300 font-bold text-xs cursor-pointer'
-            : 'gfx-preset-btn py-1.5 rounded-lg bg-slate-800 border border-slate-600 hover:border-cyan-300 text-xs cursor-pointer';
-        });
+        this.syncGraphicsUI();
       });
     });
 

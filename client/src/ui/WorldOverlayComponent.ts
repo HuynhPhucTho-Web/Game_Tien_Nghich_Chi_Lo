@@ -98,14 +98,21 @@ export class WorldOverlayComponent {
     const x = (v.x * 0.5 + 0.5) * window.innerWidth;
     const y = (-v.y * 0.5 + 0.5) * window.innerHeight;
 
+    const isCrit = /BẠO|Bạo|ĐỘT PHÁ/i.test(text);
+    const jitterX = (Math.random() - 0.5) * 18;
     const div = document.createElement('div');
-    div.className = 'dmg-float text-base sm:text-lg';
-    div.style.left = `${x}px`;
+    div.className = isCrit
+      ? 'dmg-float text-xl sm:text-2xl font-black tracking-wide'
+      : 'dmg-float text-base sm:text-lg';
+    div.style.left = `${x + jitterX}px`;
     div.style.top = `${y}px`;
     div.style.color = color;
+    if (isCrit) {
+      div.style.textShadow = '0 0 12px rgba(251,191,36,0.95), 0 2px 6px rgba(0,0,0,0.95)';
+    }
     div.textContent = text;
     this.wrap.appendChild(div);
-    setTimeout(() => div.remove(), 1050);
+    setTimeout(() => div.remove(), isCrit ? 1200 : 1050);
   }
 
   public render(

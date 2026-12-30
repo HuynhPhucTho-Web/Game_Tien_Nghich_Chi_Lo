@@ -32,6 +32,7 @@ export class ChunkManager {
   private frustum = new THREE.Frustum();
   private projScreenMatrix = new THREE.Matrix4();
   private tmpSphere = new THREE.Sphere();
+  private camForward = new THREE.Vector3();
   private readonly tmpCollisionObjects: THREE.Object3D[] = [];
   private readonly tmpPlayerObstacles: THREE.Object3D[] = [];
 
@@ -233,12 +234,12 @@ export class ChunkManager {
     this.lodUpdateAccumulator += dt;
 
     const movedDistanceSq = this.lodLastTarget.distanceToSquared(targetPos);
-    const rotChanged = 1 - Math.abs(this.lodLastCamQuat.dot(camera.quaternion)) > 0.003;
+    const rotChanged = 1 - Math.abs(this.lodLastCamQuat.dot(camera.quaternion)) > 0.0015;
     const canSkip =
       !this.lodUpdateDirty &&
       !rotChanged &&
-      this.lodUpdateAccumulator < 0.12 &&
-      movedDistanceSq < 3.0;
+      this.lodUpdateAccumulator < 0.06 &&
+      movedDistanceSq < 2.25;
     if (canSkip) return;
 
     this.lodUpdateAccumulator = 0;
@@ -249,15 +250,32 @@ export class ChunkManager {
     this.projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.projScreenMatrix);
 
+    // Camera horizontal forward direction for fast behind-camera cone culling
+    camera.getWorldDirection(this.camForward);
+    let fwdX = this.camForward.x;
+    let fwdZ = this.camForward.z;
+    const fwdLen = Math.hypot(fwdX, fwdZ);
+    if (fwdLen > 0.001) {
+      fwdX /= fwdLen;
+      fwdZ /= fwdLen;
+    } else {
+      fwdX = 0;
+      fwdZ = -1;
+    }
+
+    const camX = camera.position.x;
+    const camZ = camera.position.z;
+
     const maxDist = this.maxViewDistance;
     const nearDist = maxDist * this.nearFactor;
     const nearDistSq = nearDist * nearDist;
-    // Match Environment.ts fog.far (+ height margin) so objects fully hidden in fog are culled
-    const fogCullBase = Math.min(135, Math.max(52, maxDist * 1.65)) + Math.max(0, camera.position.y) * 0.6;
+    // Match Environment.ts fog.far (+ modest height margin) so objects hidden in fog are culled immediately
+    const fogCullBase = Math.min(115, Math.max(36, maxDist * 1.38)) + Math.max(0, camera.position.y) * 0.45;
     const propCullDist = fogCullBase + this.treeCullPadding;
     const propCullDistSq = propCullDist * propCullDist;
     const px = targetPos.x;
     const pz = targetPos.z;
+    const safeUnderfootDistSq = 12 * 12;
 
     for (let i = 0; i < this.chunks.length; i++) {
       const chunk = this.chunks[i];
@@ -265,19 +283,34 @@ export class ChunkManager {
       const dz = pz - chunk.center.z;
       const dSq = dx * dx + dz * dz;
 
-      // Distance cull chunks completely obscured by atmospheric fog
-      const chunkCullDist = fogCullBase + chunk.radius + 14;
+      // Distance cull chunks obscured by atmospheric fog
+      const chunkCullDist = fogCullBase + chunk.radius + 8;
       if (dSq > chunkCullDist * chunkCullDist) {
         chunk.group.visible = false;
         continue;
       }
 
-      // Frustum check with wider padding to prevent visibility thrashing & pop-in during fast camera pans
-      this.tmpSphere.set(chunk.center, chunk.radius + 16);
-      const inFrustum = dSq <= nearDistSq || this.frustum.intersectsSphere(this.tmpSphere);
-      if (!inFrustum) {
-        chunk.group.visible = false;
-        continue;
+      // Always keep ground/chunk immediately underfoot visible so looking straight up/down never hides terrain
+      const isUnderfoot = dSq <= safeUnderfootDistSq || Math.sqrt(dSq) <= chunk.radius + 6;
+      if (!isUnderfoot) {
+        // Fast forward-cone check: hide chunks clearly behind the camera before sphere-frustum test
+        const toCx = chunk.center.x - camX;
+        const toCz = chunk.center.z - camZ;
+        const toCLen = Math.hypot(toCx, toCz);
+        if (toCLen > chunk.radius + 8) {
+          const dot = (toCx * fwdX + toCz * fwdZ) / toCLen;
+          if (dot < -0.25) {
+            chunk.group.visible = false;
+            continue;
+          }
+        }
+
+        // Real view-frustum check with compact padding (reduces behind/side overdraw dramatically)
+        this.tmpSphere.set(chunk.center, chunk.radius + 6);
+        if (!this.frustum.intersectsSphere(this.tmpSphere)) {
+          chunk.group.visible = false;
+          continue;
+        }
       }
 
       chunk.group.visible = true;
@@ -285,7 +318,7 @@ export class ChunkManager {
       this.applyChunkLOD(chunk, nextLod);
     }
 
-    // Distance + frustum cull foliage/trees beyond fog range
+    // Distance + forward-cone + frustum cull foliage/trees
     const propShadowDistSq = nearDistSq;
     for (let i = 0; i < this.spatialProps.length; i++) {
       const prop = this.spatialProps[i];
@@ -297,10 +330,21 @@ export class ChunkManager {
         continue;
       }
       let visible = true;
-      if (dSq > 144) {
-        this.tmpSphere.center.set(prop.x, prop.object.position.y + 3.0, prop.z);
-        this.tmpSphere.radius = (prop.radius ?? 6) + 2.0;
-        visible = this.frustum.intersectsSphere(this.tmpSphere);
+      if (dSq > 25) {
+        const toPx = prop.x - camX;
+        const toPz = prop.z - camZ;
+        const toPLen = Math.hypot(toPx, toPz);
+        if (toPLen > 4) {
+          const dot = (toPx * fwdX + toPz * fwdZ) / toPLen;
+          if (dot < -0.15) {
+            visible = false;
+          }
+        }
+        if (visible) {
+          this.tmpSphere.center.set(prop.x, prop.object.position.y + 3.0, prop.z);
+          this.tmpSphere.radius = (prop.radius ?? 6) + 1.0;
+          visible = this.frustum.intersectsSphere(this.tmpSphere);
+        }
       }
       prop.object.visible = visible;
       if (visible) {

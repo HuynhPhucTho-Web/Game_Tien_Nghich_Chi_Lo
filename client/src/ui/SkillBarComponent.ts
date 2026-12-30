@@ -80,7 +80,7 @@ export class SkillBarComponent {
 
     if (btnSkill1El) {
       btnSkill1El.addEventListener('pointerdown', (e) => {
-        if (currentModelId !== 'nu_kiem_khach') return;
+        if (currentModelId !== 'nu_kiem_khach' || isHoldingSkill1Aim) return;
         e.preventDefault();
         e.stopPropagation();
         isHoldingSkill1Aim = true;
@@ -205,6 +205,7 @@ export class SkillBarComponent {
       btn.addEventListener('mouseleave', endJump);
       btn.addEventListener('touchstart', startJump, { passive: false });
       btn.addEventListener('touchend', endJump);
+      btn.addEventListener('touchcancel', endJump);
     });
 
     const descendBtn = document.getElementById('btn-fly-descend');
@@ -222,6 +223,7 @@ export class SkillBarComponent {
       descendBtn.addEventListener('mouseleave', endDescend);
       descendBtn.addEventListener('touchstart', startDescend, { passive: false });
       descendBtn.addEventListener('touchend', endDescend);
+      descendBtn.addEventListener('touchcancel', endDescend);
     }
 
     document.getElementById('btn-fly-stop')?.addEventListener('click', () => {

@@ -13,10 +13,14 @@ import { MobileControlsComponent } from './MobileControlsComponent.js';
 import { ActionMenuComponent } from './ActionMenuComponent.js';
 import { ShopModalComponent } from './ShopModalComponent.js';
 import { TeaActionBarComponent } from './TeaActionBarComponent.js';
+import { ComboHudComponent } from './ComboHudComponent.js';
+import { WelfareModalComponent } from './WelfareModalComponent.js';
 
 import { CultivationSystem } from '../systems/CultivationSystem.js';
 import { QuestSystem } from '../systems/QuestSystem.js';
 import { InventorySystem } from '../systems/InventorySystem.js';
+import { DailyRewardSystem } from '../systems/DailyRewardSystem.js';
+import { AchievementSystem } from '../systems/AchievementSystem.js';
 import { SceneManager } from '../gfx/SceneManager.js';
 import { BotManager } from '../entities/BotManager.js';
 import { eventBus } from '../core/EventBus.js';
@@ -40,6 +44,8 @@ export class UIManager {
   public actionMenu: ActionMenuComponent;
   public shopModal: ShopModalComponent;
   public teaActionBar: TeaActionBarComponent;
+  public comboHud: ComboHudComponent;
+  public welfareModal: WelfareModalComponent;
 
   private bannerEl: HTMLElement;
   private bannerTextEl: HTMLElement;
@@ -47,6 +53,9 @@ export class UIManager {
   private mapTransitionOverlay: HTMLElement | null = null;
   private teleportEffect: TeleportTunnelEffect | null = null;
   private mapTransitionHideTimer: number | null = null;
+  private hudManuallyHidden = false;
+  private restoreHudBtn: HTMLElement | null = null;
+  private syncPromptsFn: (() => void) | null = null;
 
   constructor(
     cultivation: CultivationSystem,
@@ -54,7 +63,9 @@ export class UIManager {
     inventory: InventorySystem,
     sceneManager: SceneManager,
     botManager: BotManager,
-    engine?: any
+    engine?: any,
+    dailyRewardSystem?: DailyRewardSystem,
+    achievementSystem?: AchievementSystem
   ) {
     this.bannerEl = document.getElementById('center-banner')!;
     this.bannerTextEl = document.getElementById('center-banner-text')!;
@@ -88,6 +99,10 @@ export class UIManager {
     this.actionMenu = new ActionMenuComponent();
     this.shopModal = new ShopModalComponent(inventory);
     this.teaActionBar = new TeaActionBarComponent();
+    this.comboHud = new ComboHudComponent();
+    const daily = dailyRewardSystem ?? new DailyRewardSystem(inventory, cultivation);
+    const ach = achievementSystem ?? new AchievementSystem(inventory, cultivation);
+    this.welfareModal = new WelfareModalComponent(daily, ach);
 
     this.bindEvents();
     this.bindRenameModal();
@@ -102,14 +117,85 @@ export class UIManager {
       'hidden fixed bottom-24 sm:bottom-32 left-1/2 -translate-x-1/2 z-40 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-slate-900/90 border border-cyan-400/70 text-cyan-200 font-semibold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 hover:bg-cyan-950/90 transition cursor-pointer flex items-center gap-2 whitespace-nowrap max-w-[90vw] truncate';
     portalPrompt.addEventListener('click', () => {
       const portal = GameStore.getState().nearbyPortal;
-      if (portal) {
-        eventBus.emit('map:request_switch', {
-          mapId: portal.targetMapId,
-          spawnId: portal.targetSpawnId,
-        });
+      if (!portal) return;
+      if (portal.id === 'portal_to_huyen_thien') {
+        eventBus.emit('ui:open_teleport_list');
+        return;
       }
+      eventBus.emit('map:request_switch', {
+        mapId: portal.targetMapId,
+        spawnId: portal.targetSpawnId,
+      });
     });
     document.body.appendChild(portalPrompt);
+
+    // Teleport Destination Selector Modal (Trích Tinh Đài)
+    const teleportModal = document.createElement('div');
+    teleportModal.id = 'teleport-list-modal';
+    teleportModal.className =
+      'hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 select-none';
+    teleportModal.innerHTML = `
+      <div class="mmorpg-dark-box w-full max-w-md p-4 sm:p-5 text-slate-100">
+        <div class="flex items-center justify-between border-b border-cyan-400/30 pb-2.5 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">🌀</span>
+            <div>
+              <h3 class="font-xianxia text-lg font-bold text-cyan-200 leading-tight">Trích Tinh Đài — Chọn Điểm Đến</h3>
+              <div class="text-[10px] text-slate-300">Chọn bí cảnh muốn truyền tống tới</div>
+            </div>
+          </div>
+          <button id="btn-close-teleport-list" type="button" class="text-slate-400 hover:text-white text-sm px-2 py-0.5 rounded cursor-pointer">✕</button>
+        </div>
+        <div class="space-y-2">
+          <button type="button" data-tp-map="map_02_huyen_thien" data-tp-spawn="arrival_south"
+            class="w-full text-left p-3 rounded-xl bg-slate-900/85 hover:bg-sky-950/70 border border-sky-400/45 transition cursor-pointer flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-sky-200">🌌 Huyền Thiên Bí Cảnh</div>
+              <div class="text-[10.5px] text-slate-300 mt-0.5">Đảo phù không cổ xưa & linh khí tinh thuần</div>
+            </div>
+            <span class="text-[10px] font-bold text-sky-300 shrink-0">Truyền tống →</span>
+          </button>
+          <button type="button" data-tp-map="map_04_han_bang_coc" data-tp-spawn="arrival_south"
+            class="w-full text-left p-3 rounded-xl bg-slate-900/85 hover:bg-cyan-950/75 border border-cyan-300/55 transition cursor-pointer flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-cyan-100">❄️ Hàn Băng Cốc</div>
+              <div class="text-[10.5px] text-slate-300 mt-0.5">Săn Băng Hồ, Boss Khôi Lỗi Vương & hái Băng Tâm Liên</div>
+            </div>
+            <span class="text-[10px] font-bold text-cyan-200 shrink-0">Truyền tống →</span>
+          </button>
+          <button type="button" data-tp-map="map_05_huyet_ma_son" data-tp-spawn="arrival_south"
+            class="w-full text-left p-3 rounded-xl bg-slate-900/85 hover:bg-rose-950/75 border border-rose-400/55 transition cursor-pointer flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs sm:text-sm font-bold text-rose-200">🔥 Huyết Ma Sơn</div>
+              <div class="text-[10.5px] text-slate-300 mt-0.5">Săn Ma Thú, Boss Huyết Ma Vương & hái Linh Thảo hiếm</div>
+            </div>
+            <span class="text-[10px] font-bold text-rose-300 shrink-0">Truyền tống →</span>
+          </button>
+        </div>
+      </div>
+    `;
+    const hudRootForTp = document.getElementById('in-game-hud-root') || document.body;
+    hudRootForTp.appendChild(teleportModal);
+    const closeTpModal = () => teleportModal.classList.add('hidden');
+    teleportModal.querySelector('#btn-close-teleport-list')?.addEventListener('click', closeTpModal);
+    teleportModal.addEventListener('click', (e) => {
+      if (e.target === teleportModal) closeTpModal();
+    });
+    teleportModal.querySelectorAll('[data-tp-map]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const el = btn as HTMLElement;
+        const mapId = el.dataset.tpMap;
+        const spawnId = el.dataset.tpSpawn || 'arrival_south';
+        closeTpModal();
+        if (mapId) {
+          eventBus.emit('map:request_switch', { mapId, spawnId });
+        }
+      });
+    });
+    eventBus.on('ui:open_teleport_list', () => {
+      this.closeAllModals('teleport-list-modal');
+      teleportModal.classList.remove('hidden');
+    });
 
     // Chest open interaction prompt pill
     const chestPrompt = document.createElement('button');
@@ -267,23 +353,22 @@ export class UIManager {
     const msgEl = document.getElementById('map-transition-msg');
     const barEl = document.getElementById('map-transition-bar');
 
-    GameStore.subscribe((state) => {
-      if (fpsEl) fpsEl.textContent = String(state.fps);
-      if (pingEl) pingEl.textContent = String(state.pingMs);
-      if (timeBadgeEl && state.timePhaseLabel) {
-        timeBadgeEl.textContent = state.timePhaseLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim();
-      }
-      if (moodLblEl && state.timePhaseLabel) {
-        moodLblEl.textContent = `${state.timePhaseLabel} (Tự động)`;
+    const syncPrompts = (state = GameStore.getState()) => {
+      if (this.hudManuallyHidden || state.isTransitioningMap) {
+        portalPrompt.classList.add('hidden');
+        chestPrompt.classList.add('hidden');
+        chairPrompt.classList.add('hidden');
+        shopGreetingCard.classList.add('hidden');
+        return;
       }
 
-      if (state.nearbyPortal && !state.isTransitioningMap) {
+      if (state.nearbyPortal) {
         portalPrompt.textContent = `🌀 [E] ${state.nearbyPortal.name}`;
         portalPrompt.classList.remove('hidden');
         chestPrompt.classList.add('hidden');
         chairPrompt.classList.add('hidden');
         shopGreetingCard.classList.add('hidden');
-      } else if (state.nearbyChest && !state.isTransitioningMap) {
+      } else if (state.nearbyChest) {
         portalPrompt.classList.add('hidden');
         chestPrompt.textContent = `📦 [E] Mở ${state.nearbyChest.label}`;
         chestPrompt.classList.remove('hidden');
@@ -292,11 +377,11 @@ export class UIManager {
       } else {
         portalPrompt.classList.add('hidden');
         chestPrompt.classList.add('hidden');
-        if (state.nearbyChair && !state.isTransitioningMap) {
+        if (state.nearbyChair) {
           chairPrompt.textContent = `🍵 [X] Ngồi vào ${state.nearbyChair.tableName}`;
           chairPrompt.classList.remove('hidden');
           shopGreetingCard.classList.add('hidden');
-        } else if (state.nearbyShopKeeper && !state.isTransitioningMap) {
+        } else if (state.nearbyShopKeeper) {
           chairPrompt.classList.add('hidden');
           if (shopGreetName) shopGreetName.textContent = state.nearbyShopKeeper.name;
           if (shopGreetRole) shopGreetRole.textContent = state.nearbyShopKeeper.role;
@@ -307,6 +392,20 @@ export class UIManager {
           shopGreetingCard.classList.add('hidden');
         }
       }
+    };
+    this.syncPromptsFn = () => syncPrompts();
+
+    GameStore.subscribe((state) => {
+      if (fpsEl) fpsEl.textContent = String(state.fps);
+      if (pingEl) pingEl.textContent = String(state.pingMs);
+      if (timeBadgeEl && state.timePhaseLabel) {
+        timeBadgeEl.textContent = state.timePhaseLabel.replace(/^[^\p{L}\p{N}]+/u, '').trim();
+      }
+      if (moodLblEl && state.timePhaseLabel) {
+        moodLblEl.textContent = `${state.timePhaseLabel} (Tự động)`;
+      }
+
+      syncPrompts(state);
 
       if (state.isTransitioningMap) {
         if (msgEl) msgEl.textContent = state.transitionMessage || 'Đang tải bản đồ...';
@@ -388,7 +487,10 @@ export class UIManager {
       'game-settings-modal',
       'exit-confirm-modal',
       'shop-modal',
-      'chest-loot-modal'
+      'chest-loot-modal',
+      'welfare-modal',
+      'quest-board-modal',
+      'teleport-list-modal'
     ];
     let anyClosed = false;
     modalIds.forEach(id => {
@@ -403,10 +505,34 @@ export class UIManager {
     return anyClosed;
   }
 
+  private setHudHidden(hidden: boolean, showBanner = true): void {
+    const hud = document.getElementById('in-game-hud-root');
+    if (!hud) return;
+    this.hudManuallyHidden = hidden;
+    hud.classList.toggle('hidden', hidden);
+    if (this.restoreHudBtn) {
+      this.restoreHudBtn.classList.toggle('hidden', !hidden);
+      this.restoreHudBtn.style.display = hidden ? 'flex' : 'none';
+    }
+    this.syncPromptsFn?.();
+    if (hidden && showBanner) {
+      this.showBanner('🌿 Đã ẩn toàn bộ UI (Nhấn nút ✕ góc phải hoặc phím [H] để hiện lại)');
+    }
+  }
+
   private bindEvents(): void {
+    this.restoreHudBtn = document.getElementById('btn-restore-hud');
+    if (this.restoreHudBtn && this.restoreHudBtn.parentElement !== document.body) {
+      document.body.appendChild(this.restoreHudBtn);
+    }
+    this.restoreHudBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.setHudHidden(false, false);
+    });
+
     // Ẩn/Hiện HUD in-game theo trạng thái vào thế giới
     eventBus.on('game:entered_world', (data?: any) => {
-      document.getElementById('in-game-hud-root')?.classList.remove('hidden');
+      this.setHudHidden(false, false);
       if (data?.character?.name) {
         this.hud.setPlayerName(data.character.name);
       }
@@ -414,6 +540,11 @@ export class UIManager {
     });
 
     eventBus.on('ui:open_startup_flow', (step?: number) => {
+      this.hudManuallyHidden = false;
+      if (this.restoreHudBtn) {
+        this.restoreHudBtn.classList.add('hidden');
+        this.restoreHudBtn.style.display = 'none';
+      }
       document.getElementById('in-game-hud-root')?.classList.add('hidden');
       this.startupFlow.open(step ?? 3);
     });
@@ -422,6 +553,10 @@ export class UIManager {
     });
 
     eventBus.on('ui:close_all_modals', () => {
+      if (this.hudManuallyHidden) {
+        this.setHudHidden(false, false);
+        return;
+      }
       const closed = this.closeAllModals();
       // Nếu không có modal nào đang mở và người chơi đang trong game -> Mở Bảng Cài Đặt [ESC]
       const hud = document.getElementById('in-game-hud-root');
@@ -446,14 +581,16 @@ export class UIManager {
       this.closeAllModals('game-settings-modal');
     });
 
+    eventBus.on('ui:open_welfare_modal', () => {
+      this.closeAllModals('welfare-modal');
+    });
+
+    eventBus.on('ui:open_quest_board', () => {
+      this.closeAllModals('quest-board-modal');
+    });
+
     eventBus.on('ui:toggle_hud_visibility', () => {
-      const hud = document.getElementById('in-game-hud-root');
-      if (hud) {
-        hud.classList.toggle('hidden');
-        if (hud.classList.contains('hidden')) {
-          this.showBanner('🌿 Đã ẩn toàn bộ HUD ngắm cảnh (Nhấn phím [H] để hiện lại)');
-        }
-      }
+      this.setHudHidden(!this.hudManuallyHidden, true);
     });
   }
 

@@ -5,10 +5,13 @@ import { ProceduralTextures } from '../gfx/ProceduralTextures.js';
 import { AssetTextureLibrary } from '../gfx/AssetTextureLibrary.js';
 import { DAOIST_NAMES } from '../data/npcData.js';
 import { TerrainService } from '../world/contracts/TerrainSampler.js';
+import { CompanionBotEntity } from './CompanionBotEntity.js';
+import { HexPavilionBuilder } from '../world/buildings/HexPavilionBuilder.js';
 
 export interface BotState {
   id?: string;
   isRemote?: boolean;
+  gender?: 'male' | 'female';
   skinTexture?: string;
   action?: string;
   name: string;
@@ -35,6 +38,12 @@ export interface BotState {
   renderYaw: number;
   chatBubbleText?: string;
   chatBubbleUntil?: number;
+  // Clean sequential AI state for local bots (Idle1 / Walk / Run / Riding only — zero spam/glitch)
+  aiState?: 'idle' | 'walk' | 'run' | 'fly';
+  aiTimer?: number;
+  targetX?: number;
+  targetZ?: number;
+  nextChatAt?: number;
 }
 
 interface RemoteAvatar {
@@ -44,6 +53,7 @@ interface RemoteAvatar {
   actions: Record<string, THREE.AnimationAction>;
   activeAnim: string;
   currentSkin: string;
+  gender: 'male' | 'female';
   sword: THREE.Mesh;
 }
 
@@ -66,8 +76,11 @@ export class BotManager {
   private lastNetSnap = 0;
 
   private remoteAvatars = new Map<string, RemoteAvatar>();
+  public companions: CompanionBotEntity[] = [];
   private sharedAssets: SharedCharacterAssets | null = null;
+  private femaleAssets: SharedCharacterAssets | null = null;
   private loadingAssetsPromise: Promise<void> | null = null;
+  private loadingFemalePromise: Promise<void> | null = null;
 
   public robes!: THREE.InstancedMesh;
   public heads!: THREE.InstancedMesh;
@@ -83,7 +96,7 @@ export class BotManager {
 
   constructor(private scene: THREE.Scene, public maxBots = 120) {
     this.initInstancedMeshes();
-    this.rebuildBots(0);
+    this.rebuildBots(6);
   }
 
   private initInstancedMeshes(): void {
@@ -186,6 +199,7 @@ export class BotManager {
           standToSitGltf,
           sitToStandGltf,
           situpToIdleGltf,
+          sitOnGroundGltf,
           skill1Gltf,
           skill2Gltf,
           skill3Gltf,
@@ -211,6 +225,7 @@ export class BotManager {
           safeLoad(actionPath + 'Stand_To_Sit.glb'),
           safeLoad(actionPath + 'Sit_To_Stand.glb'),
           safeLoad(actionPath + 'Situp_To_Idle.glb'),
+          safeLoad(actionPath + 'Sit_On_Ground.glb'),
           safeLoad(skillPath + 'Skill_1.glb'),
           safeLoad(skillPath + 'Skill_2.glb'),
           safeLoad(skillPath + 'Skill_3.glb'),
@@ -235,16 +250,17 @@ export class BotManager {
           if (clip) clips[name] = { clip, loopOnce, clamp, timeScale };
         };
 
-        addClip('Idle1', idleGltf);
-        addClip('NinjaIdle', ninjaIdleGltf);
-        addClip('Walk', walkGltf, false, false, 1.12);
-        addClip('Run', runGltf, false, false, 1.15);
-        addClip('Jump', jumpGltf, false, false, 1.15);
-        addClip('TakeOff', takeOffGltf, true, true, 1.45);
-        addClip('Riding', ridingGltf);
-        addClip('StandToSit', standToSitGltf, true, true, 1.2);
-        addClip('SitToStand', sitToStandGltf, true, true, 1.2);
-        addClip('SitupToIdle', situpToIdleGltf, true, true, 1.2);
+        addClip('Idle1', idleGltf, false, false, 1.0);
+        addClip('NinjaIdle', ninjaIdleGltf, false, false, 1.0);
+        addClip('Walk', walkGltf, false, false, 0.92);
+        addClip('Run', runGltf, false, false, 1.0);
+        addClip('Jump', jumpGltf, false, false, 1.0);
+        addClip('TakeOff', takeOffGltf, true, true, 1.2);
+        addClip('Riding', ridingGltf, false, false, 0.95);
+        addClip('StandToSit', standToSitGltf, true, true, 1.0);
+        addClip('SitOnGround', sitOnGroundGltf, false, false, 0.82);
+        addClip('SitToStand', sitToStandGltf, true, true, 1.0);
+        addClip('SitupToIdle', situpToIdleGltf, true, true, 1.0);
         addClip('Attack', skill1Gltf, true, true, 1.45);
         addClip('Skill1', skill2Gltf, true, true, 1.35);
         addClip('Skill2', skill3Gltf, true, true, 1.35);
@@ -267,15 +283,76 @@ export class BotManager {
             robe_06_original_blue: tex06,
           },
         };
-        // Gắn ngay model thật cho các người chơi online đang chờ
+        // Gắn ngay model thật cho cả người chơi online lẫn bot nam đang chờ
         for (let i = 0; i < this.bots.length; i++) {
           const b = this.bots[i];
-          if (b.isRemote && b.id && !this.remoteAvatars.has(b.id)) {
-            this.createRemoteAvatar(b.id, b.skinTexture || 'texture1');
+          if (b.id && b.gender !== 'female' && !this.remoteAvatars.has(b.id)) {
+            this.createRemoteAvatar(b.id, b.skinTexture || 'texture1', 'male', b.action);
           }
         }
       } catch (err) {
         console.warn('[BotManager] Không tải được mô hình 3D người chơi online:', err);
+      }
+    })();
+
+    this.ensureFemaleAssetsLoaded();
+  }
+
+  private ensureFemaleAssetsLoaded(): void {
+    if (this.femaleAssets || this.loadingFemalePromise) return;
+    const basePath = '/models/figure/nu_kiem_khach/';
+    const actionPath = basePath + 'skeletal_structure_action/';
+    const safeLoad = (url: string) => safeLoadGltfCached(url);
+
+    this.loadingFemalePromise = (async () => {
+      try {
+        const [
+          tPoseGltf,
+          idleGltf,
+          walkGltf,
+          runGltf,
+          ridingGltf,
+          sitOnGroundGltf,
+        ] = await Promise.all([
+          loadGltfCached(basePath + 't_pose/T-pose1.glb'),
+          safeLoad(actionPath + 'Idel.glb'),
+          safeLoad(actionPath + 'Walking.glb'),
+          safeLoad(actionPath + 'Fast_Run.glb'),
+          safeLoad(actionPath + 'Idel_riding_leap.glb'),
+          safeLoad(actionPath + 'Sit_On_Ground.glb'),
+        ]);
+
+        const pickClip = (gltf: { animations?: THREE.AnimationClip[] } | null) =>
+          gltf?.animations && gltf.animations.length > 0
+            ? gltf.animations[gltf.animations.length - 1]
+            : null;
+        const clips: Record<string, ClipSpec> = {};
+        const addClip = (name: string, gltf: any, timeScale = 1.0) => {
+          const clip = pickClip(gltf);
+          if (clip) clips[name] = { clip, loopOnce: false, clamp: false, timeScale };
+        };
+
+        addClip('Idle1', idleGltf, 1.0);
+        addClip('Walk', walkGltf, 0.92);
+        addClip('Run', runGltf, 1.0);
+        addClip('Riding', ridingGltf, 0.95);
+        addClip('SitOnGround', sitOnGroundGltf, 0.82);
+
+        this.femaleAssets = {
+          tPoseScene: tPoseGltf.scene,
+          clips,
+          skinTextures: {},
+        };
+
+        // Gắn ngay model thật cho các bot nữ đang chờ
+        for (let i = 0; i < this.bots.length; i++) {
+          const b = this.bots[i];
+          if (b.id && b.gender === 'female' && !this.remoteAvatars.has(b.id)) {
+            this.createRemoteAvatar(b.id, '', 'female', b.action);
+          }
+        }
+      } catch (err) {
+        console.warn('[BotManager] Không tải được mô hình 3D nữ kiếm khách:', err);
       }
     })();
   }
@@ -329,25 +406,52 @@ export class BotManager {
     });
   }
 
-  private createRemoteAvatar(id: string, skinKey = 'texture1'): RemoteAvatar | null {
-    if (!this.sharedAssets) {
-      this.ensureRemoteAssetsLoaded();
+  private createRemoteAvatar(
+    id: string,
+    skinKey = 'texture1',
+    gender: 'male' | 'female' = 'male',
+    preferredInitialAnim?: string
+  ): RemoteAvatar | null {
+    const assets = gender === 'female' ? this.femaleAssets : this.sharedAssets;
+    if (!assets) {
+      if (gender === 'female') this.ensureFemaleAssetsLoaded();
+      else this.ensureRemoteAssetsLoaded();
       return null;
     }
     const existing = this.remoteAvatars.get(id);
     if (existing) return existing;
 
     const group = new THREE.Group();
-    const model = cloneSkinned(this.sharedAssets.tPoseScene);
+    const model = cloneSkinned(assets.tPoseScene);
     model.scale.set(1.46, 1.46, 1.46);
     model.position.set(0, 0.03, 0);
+    const matSide = gender === 'female' ? THREE.DoubleSide : THREE.FrontSide;
     model.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         child.castShadow = false;
         child.receiveShadow = false;
+        child.frustumCulled = false;
+        const mesh = child as THREE.Mesh;
+        const m = mesh.material;
+        if (m) {
+          if (Array.isArray(m)) {
+            mesh.material = m.map((mat) => {
+              if (!mat) return mat;
+              const cm = mat.clone();
+              cm.side = matSide;
+              return cm;
+            });
+          } else {
+            const cm = m.clone();
+            cm.side = matSide;
+            mesh.material = cm;
+          }
+        }
       }
     });
-    this.applySkinToModel(model, skinKey);
+    if (gender === 'male' && skinKey) {
+      this.applySkinToModel(model, skinKey);
+    }
     group.add(model);
 
     if (!this.sharedSwordGeo) {
@@ -369,7 +473,7 @@ export class BotManager {
 
     const mixer = new THREE.AnimationMixer(model);
     const actions: Record<string, THREE.AnimationAction> = {};
-    for (const [name, spec] of Object.entries(this.sharedAssets.clips)) {
+    for (const [name, spec] of Object.entries(assets.clips)) {
       const action = mixer.clipAction(spec.clip.clone());
       if (spec.loopOnce) {
         action.loop = THREE.LoopOnce;
@@ -380,8 +484,16 @@ export class BotManager {
       if (spec.timeScale) action.timeScale = spec.timeScale;
       actions[name] = action;
     }
-    if (actions.Idle1) {
-      actions.Idle1.play();
+    const initialAnim =
+      preferredInitialAnim && actions[preferredInitialAnim]
+        ? preferredInitialAnim
+        : actions.Idle1
+          ? 'Idle1'
+          : 'Walk';
+    if (actions[initialAnim]) {
+      actions[initialAnim].enabled = true;
+      actions[initialAnim].setEffectiveWeight(1);
+      actions[initialAnim].play();
     }
 
     this.scene.add(group);
@@ -390,8 +502,9 @@ export class BotManager {
       model,
       mixer,
       actions,
-      activeAnim: 'Idle1',
+      activeAnim: initialAnim,
       currentSkin: skinKey,
+      gender,
       sword,
     };
     this.remoteAvatars.set(id, avatar);
@@ -399,16 +512,16 @@ export class BotManager {
   }
 
   private playRemoteAnim(avatar: RemoteAvatar, name: string, forceRestart = false): void {
-    const targetName = avatar.actions[name] ? name : 'Idle1';
+    const targetName = avatar.actions[name] ? name : (avatar.actions.Idle1 ? 'Idle1' : avatar.activeAnim);
     if (!forceRestart && avatar.activeAnim === targetName) return;
     const next = avatar.actions[targetName];
     if (!next) return;
     const prev = avatar.actions[avatar.activeAnim];
     if (prev && prev !== next) {
-      prev.fadeOut(0.15);
+      prev.fadeOut(0.25);
     }
-    next.reset().fadeIn(0.15).play();
     avatar.activeAnim = targetName;
+    next.reset().setEffectiveWeight(1.0).fadeIn(0.25).play();
   }
 
   public triggerRemoteSkill(playerId: string, skillId: number): void {
@@ -559,55 +672,277 @@ export class BotManager {
     this.bots = this.bots.filter(b => !b.isRemote);
   }
 
-  public rebuildBots(count: number): void {
+  public rebuildBots(count: number, mapId: string = 'map_01_thien_ha'): void {
+    // Dọn sạch các bot độc lập cũ
+    for (const c of this.companions) {
+      c.dispose();
+    }
+    this.companions = [];
+    for (const [id, avatar] of this.remoteAvatars.entries()) {
+      if (id.startsWith('local_bot_')) {
+        this.scene.remove(avatar.group);
+        this.remoteAvatars.delete(id);
+      }
+    }
+
     const remotePlayers = this.bots.filter(b => b.isRemote);
     this.bots = [...remotePlayers];
-    const robePalette = [0xf8fafc, 0x38bdf8, 0xc084fc, 0xfbbf24, 0x34d399, 0xf472b6, 0x60a5fa];
+
+    if (count <= 0) return;
+
+    const malePalette = [0x38bdf8, 0x60a5fa, 0xfbbf24, 0x34d399, 0xe2e8f0];
+    const femalePalette = [0xf472b6, 0xc084fc, 0xfb7185, 0x67e8f9, 0xfde68a];
+    const maleNames = [
+      // Tiên hiệp / kiếm hiệp ngầu
+      'LangThien',
+      'KiemVoSong',
+      'TieuDaoTu',
+      'HacLien',
+      'ThienSat',
+      'VanKiem',
+      // Tên game thủ Việt đa kiểu
+      'MinhKhang99',
+      'HuyPhong',
+      'ThanhDat2k',
+      'NamKha',
+      'TrungHieu07',
+      'QuocAnh',
+      'HoangNam_',
+      'GiaBao24',
+      'TuanKiet',
+      'KhaiHoan',
+    ];
+    const femaleNames = [
+      // Dễ thương / quốc tế
+      'Luna',
+      'Sakura',
+      'MiuMiu',
+      'Alice',
+      // Tiên hiệp dịu dàng
+      'HoaVoUu',
+      'MộngThanh',
+      'CuuUyen',
+      'TuyetAnh',
+      'LanhNguyet',
+      'TuNguyet',
+      // Tên game thủ Việt đa kiểu
+      'TieuMy_04',
+      'BaoNgoc',
+      'LinhChi_x',
+      'NhuQuynh',
+      'KhanhVy',
+      'MaiAnh2k3',
+      'NgocHan',
+      'YenNhi99',
+    ];
+    const usedNames = new Set<string>();
+    const pickUniqueName = (pool: string[]): string => {
+      const available = pool.filter((n) => !usedNames.has(n));
+      const src = available.length > 0 ? available : pool;
+      const chosen = src[Math.floor(Math.random() * src.length)];
+      usedNames.add(chosen);
+      return chosen;
+    };
+    const skinPool = [
+      'texture1',
+      'texture2',
+      'robe_01_crimson_red',
+      'robe_02_forest_green',
+      'robe_03_golden_ochre',
+      'robe_04_deep_navy',
+      'robe_05_charcoal_black',
+      'robe_06_original_blue',
+    ];
+
+    const isMainMap = mapId === 'map_01_thien_ha';
     const allZones = TerrainService.getSampler().getZones();
-    const remoteIslands = allZones.length > 1 ? allZones.slice(1, 8) : allZones;
+    const centerZone = allZones.find((z) => z.id === 'center') || allZones[0] || null;
+
+    // 3 tuyến đường bộ rộng khắp cho map chính
+    const groundRoutes: Array<Array<{ x: number; z: number }>> = [
+      [
+        { x: -3.5, z: 2.0 },
+        { x: 0.0, z: 12.0 },
+        { x: 0.0, z: 28.0 },
+        { x: 0.0, z: 46.0 },
+        { x: 0.0, z: 62.0 },
+        { x: 2.8, z: 68.5 },
+        { x: -1.5, z: 70.0 },
+        { x: 0.0, z: 54.0 },
+        { x: 0.0, z: 32.0 },
+        { x: 0.0, z: 14.0 },
+        { x: 5.5, z: 3.5 },
+        { x: 3.5, z: -3.0 },
+      ],
+      [
+        { x: 4.5, z: 2.5 },
+        { x: 0.0, z: -15.0 },
+        { x: 0.0, z: -35.0 },
+        { x: 0.0, z: -55.0 },
+        { x: 0.0, z: -68.0 },
+        { x: 8.5, z: -72.0 },
+        { x: -8.5, z: -72.0 },
+        { x: 0.0, z: -60.0 },
+        { x: 0.0, z: -35.0 },
+        { x: 0.0, z: -16.0 },
+        { x: -5.5, z: 4.0 },
+        { x: 2.0, z: 8.5 },
+      ],
+      [
+        { x: 6.5, z: 2.0 },
+        { x: 18.0, z: -8.0 },
+        { x: 36.0, z: -19.0 },
+        { x: 52.0, z: -29.0 },
+        { x: 54.0, z: -34.0 },
+        { x: 42.0, z: -23.0 },
+        { x: 22.0, z: -11.0 },
+        { x: 5.0, z: 5.5 },
+        { x: -5.0, z: 8.0 },
+        { x: -6.0, z: -2.0 },
+      ],
+    ];
+
+    // Điểm đến trên không chỉ dùng cho map chính
+    const skyLandmarks: Array<{ x: number; z: number; y: number }> = allZones.length > 0
+      ? allZones.slice(0, 8).map((z) => ({ x: z.x, z: z.z, y: z.y }))
+      : [
+          { x: 0, z: 0, y: 0 },
+          { x: 0, z: -78, y: 7.5 },
+          { x: 58, z: -34, y: 4.5 },
+          { x: -62, z: -32, y: 3.6 },
+          { x: 58, z: 34, y: 1.8 },
+          { x: -60, z: 35, y: -2.0 },
+          { x: 0, z: 68, y: -3.5 },
+        ];
+
+    // Map phụ dùng các điểm đi bộ an toàn bên trong chính hòn đảo đó (không bị kẹt tọa độ map chính)
+    const secondaryWaypoints: Array<{ x: number; z: number }> = centerZone
+      ? [
+          { x: centerZone.x, z: centerZone.z + 10 },
+          { x: centerZone.x - 8, z: centerZone.z + 4 },
+          { x: centerZone.x + 8, z: centerZone.z + 4 },
+          { x: centerZone.x - 6, z: centerZone.z - 6 },
+          { x: centerZone.x + 6, z: centerZone.z - 6 },
+          { x: centerZone.x, z: centerZone.z },
+        ]
+      : [
+          { x: -4, z: 8 },
+          { x: 4, z: 8 },
+          { x: 0, z: 2 },
+        ];
+
+    const teaSeats = isMainMap ? HexPavilionBuilder.getAllChairSeats() : [];
 
     for (let i = 0; i < count; i++) {
-      const isFlyingBot = i % 2 === 1 || remoteIslands.length === 0; // 50% đi bộ trên đảo xa, 50% ngự kiếm cảnh sắc
-      let x = 0, y = 0, z = 0, yaw = 0;
-      const homeIsl = remoteIslands.length > 0 ? remoteIslands[i % remoteIslands.length] : null;
+      const gender: 'male' | 'female' = Math.random() < 0.5 ? 'female' : 'male';
+      // 1 bot ngồi uống trà tại bàn trà Trà Đình (nếu map chính có ghế)
+      const teaSeat = isMainMap && i === 4 && teaSeats.length > 0
+        ? teaSeats[Math.floor(Math.random() * teaSeats.length)]
+        : undefined;
+      // Chỉ cho bot ngự kiếm bay ở map chính (map phụ chỉ đi bộ thám hiểm cho tự nhiên, không kẹt bay!)
+      const isFlyingBot = isMainMap && !teaSeat && (i % 2 === 1 || !centerZone);
+      const namePool = gender === 'female' ? femaleNames : maleNames;
+      const palette = gender === 'female' ? femalePalette : malePalette;
+      const chosenName = pickUniqueName(namePool);
+      const chosenColor = palette[Math.floor(Math.random() * palette.length)];
+      const chosenSkin = skinPool[Math.floor(Math.random() * skinPool.length)];
 
-      if (!isFlyingBot && homeIsl) {
-        const a = (i * 1.618) % (Math.PI * 2);
-        const rad = 5.0 + (i % 3) * 3.0;
-        x = homeIsl.x + Math.cos(a) * Math.min(rad, homeIsl.r * 0.48);
-        z = homeIsl.z + Math.sin(a) * Math.min(rad, homeIsl.r * 0.48);
-        y = TerrainService.getWalkableSurfaceHeight(x, z);
-        if (y < -50) y = homeIsl.y;
-        yaw = Math.atan2(homeIsl.x - x, homeIsl.z - z);
+      let homeX = 0;
+      let homeY = 0;
+      let homeZ = -4;
+      let wps: Array<{ x: number; z: number; y?: number }> = isMainMap ? skyLandmarks : secondaryWaypoints;
+      const orbitRx = 16 + (i % 3) * 4.5;
+      const orbitRz = 15 + (i % 2) * 4.5;
+      const orbitAngle = (i / Math.max(1, count)) * Math.PI * 2;
+      const orbitSpeed = (0.12 + (i % 3) * 0.025) * (i % 2 === 0 ? 1 : -1);
+
+      if (!isFlyingBot && centerZone) {
+        if (isMainMap) {
+          const routeIdx = Math.floor(i / 2) % groundRoutes.length;
+          wps = groundRoutes[routeIdx];
+          const startWp = wps[0];
+          homeX = startWp.x;
+          homeZ = startWp.z;
+        } else {
+          wps = secondaryWaypoints;
+          const startWp = wps[i % wps.length];
+          homeX = startWp.x;
+          homeZ = startWp.z;
+        }
+        const gy = TerrainService.getWalkableSurfaceHeight(homeX, homeZ);
+        homeY = gy > -50 ? gy : centerZone.y;
       } else {
-        // Đạo hữu ngự kiếm bay theo quỹ đạo rộng xa ngoài rặng núi
-        const a = (i / Math.max(1, count)) * Math.PI * 2;
-        const rx = 65 + (i % 4) * 20.0;
-        const rz = 60 + (i % 3) * 18.0;
-        x = Math.cos(a) * rx;
-        z = Math.sin(a) * rz - 10;
-        y = 14.0 + (i % 4) * 4.5;
+        const startSky = skyLandmarks[i % skyLandmarks.length];
+        homeX = startSky.x;
+        homeZ = startSky.z;
+        homeY = startSky.y + 8.5 + (i % 3) * 2.0;
       }
 
+      const entity = new CompanionBotEntity(
+        {
+          id: `local_bot_${i}`,
+          name: chosenName,
+          gender,
+          skinTexture: chosenSkin,
+          isFlying: isFlyingBot,
+          homeX: teaSeat ? teaSeat.x : homeX,
+          homeY: teaSeat ? teaSeat.y : homeY,
+          homeZ: teaSeat ? teaSeat.z : homeZ,
+          waypoints: wps,
+          orbitRx,
+          orbitRz,
+          orbitAngle,
+          orbitSpeed,
+          teaSeat: teaSeat
+            ? { x: teaSeat.x, y: teaSeat.y, z: teaSeat.z, facingYaw: teaSeat.facingYaw }
+            : undefined,
+        },
+        this.scene
+      );
+      this.companions.push(entity);
+
+      // Snapshot nhẹ chỉ để WorldOverlay/MiniMap hiện tên, chat bubble và chấm bản đồ
       this.bots.push({
-        name: DAOIST_NAMES[i % DAOIST_NAMES.length],
-        colorHex: robePalette[i % robePalette.length],
+        id: entity.id,
+        gender,
+        name: chosenName,
+        colorHex: chosenColor,
+        skinTexture: chosenSkin,
         isFlying: isFlyingBot,
-        angle: (i / Math.max(1, count)) * Math.PI * 2,
-        speed: (0.12 + (i % 3) * 0.03) * (i % 2 === 0 ? 1 : -1),
-        rx: 60 + (i % 4) * 18.0,
-        rz: 55 + (i % 3) * 16.0,
-        centerX: 0,
-        centerZ: -12,
-        baseY: y,
-        trueX: x, trueY: y, trueZ: z, trueYaw: yaw,
-        netX: x, netY: y, netZ: z, netYaw: yaw,
-        renderX: x, renderY: y, renderZ: z, renderYaw: yaw
+        angle: orbitAngle,
+        speed: orbitSpeed,
+        rx: orbitRx,
+        rz: orbitRz,
+        centerX: homeX,
+        centerZ: homeZ,
+        baseY: homeY,
+        trueX: entity.mesh.position.x,
+        trueY: entity.mesh.position.y,
+        trueZ: entity.mesh.position.z,
+        trueYaw: entity.mesh.rotation.y,
+        netX: entity.mesh.position.x,
+        netY: entity.mesh.position.y,
+        netZ: entity.mesh.position.z,
+        netYaw: entity.mesh.rotation.y,
+        renderX: entity.mesh.position.x,
+        renderY: entity.mesh.position.y,
+        renderZ: entity.mesh.position.z,
+        renderYaw: entity.mesh.rotation.y,
       });
     }
   }
 
-  public update(dt: number, elapsed: number): void {
+  public update(dt: number, elapsed: number, _playerPos?: THREE.Vector3): void {
+    const safeDt = Math.min(0.05, Math.max(0.001, dt));
+
+    // Cập nhật độc lập từng CompanionBotEntity (giống hệt NPCEntity.update)
+    const companionById = new Map<string, CompanionBotEntity>();
+    for (let i = 0; i < this.companions.length; i++) {
+      const c = this.companions[i];
+      c.update(safeDt, elapsed);
+      companionById.set(c.id, c);
+    }
+
     const emitSnap = (elapsed - this.lastNetSnap) >= 0.125;
     if (emitSnap) this.lastNetSnap = elapsed;
 
@@ -617,20 +952,29 @@ export class BotManager {
     this.swords.count = count;
     this.wakes.count = count;
 
-    const alpha = 1 - Math.exp(-11 * dt);
+    const alpha = 1 - Math.exp(-11 * safeDt);
 
     for (let i = 0; i < count; i++) {
       const b = this.bots[i];
-      if (b.isFlying && !b.isRemote) {
-        b.angle += b.speed * dt;
-        b.trueX = b.centerX + Math.cos(b.angle) * b.rx;
-        b.trueZ = b.centerZ + Math.sin(b.angle) * b.rz;
-        b.trueY = b.baseY + Math.sin(elapsed * 1.6 + i) * 1.3;
-        b.trueYaw = Math.atan2(-Math.sin(b.angle) * b.speed * b.rx, Math.cos(b.angle) * b.speed * b.rz);
-      }
 
-      if (emitSnap && !b.isRemote) {
-        b.netX = b.trueX; b.netY = b.trueY; b.netZ = b.trueZ; b.netYaw = b.trueYaw;
+      // Nếu là bot độc lập: chỉ đồng bộ snapshot vị trí/chat cho UI (tên & minimap), ẩn InstancedMesh giữ chỗ!
+      if (!b.isRemote && b.id) {
+        const comp = companionById.get(b.id);
+        if (comp) {
+          b.renderX = comp.mesh.position.x;
+          b.renderY = comp.mesh.position.y;
+          b.renderZ = comp.mesh.position.z;
+          b.renderYaw = comp.mesh.rotation.y;
+          b.chatBubbleText = comp.chatBubbleText;
+          b.chatBubbleUntil = comp.chatBubbleUntil;
+        }
+        this.dummyScale.set(0, 0, 0);
+        this.dummyMat.compose(this.dummyPos, this.dummyQuat, this.dummyScale);
+        this.robes.setMatrixAt(i, this.dummyMat);
+        this.heads.setMatrixAt(i, this.dummyMat);
+        this.swords.setMatrixAt(i, this.dummyMat);
+        this.wakes.setMatrixAt(i, this.dummyMat);
+        continue;
       }
 
       if (this.useInterpolation) {
@@ -650,14 +994,14 @@ export class BotManager {
       this.dummyScale.set(1, 1, 1);
       this.dummyMat.compose(this.dummyPos, this.dummyQuat, this.dummyScale);
 
-      const avatar = b.isRemote && b.id
-        ? (this.remoteAvatars.get(b.id) || this.createRemoteAvatar(b.id, b.skinTexture || 'texture1'))
+      const avatar = b.id
+        ? (this.remoteAvatars.get(b.id) || this.createRemoteAvatar(b.id, b.skinTexture || 'texture1', b.gender || 'male', b.action))
         : null;
 
       if (avatar) {
-        // Cập nhật đúng loại texture trang phục nếu người chơi đổi skin
+        // Cập nhật đúng loại texture trang phục nếu là nhân vật nam đổi skin
         const wantedSkin = b.skinTexture || 'texture1';
-        if (avatar.currentSkin !== wantedSkin) {
+        if (avatar.gender === 'male' && avatar.currentSkin !== wantedSkin) {
           this.applySkinToModel(avatar.model, wantedSkin);
           avatar.currentSkin = wantedSkin;
         }
@@ -672,9 +1016,21 @@ export class BotManager {
 
         avatar.group.position.set(b.renderX, b.renderY, b.renderZ);
         avatar.group.rotation.y = b.renderYaw;
+        avatar.group.rotation.z = 0;
         avatar.sword.visible = b.isFlying;
 
-        if (b.action && avatar.actions[b.action]) {
+        if (!b.isRemote) {
+          // Bot local CHỈ chuyển theo đúng aiState (Idle1 / Walk / Run / Riding), tuyệt đối không rơi vào moveDist gây spam!
+          const targetAnim =
+            b.aiState === 'fly'
+              ? 'Riding'
+              : b.aiState === 'run'
+                ? 'Run'
+                : b.aiState === 'walk'
+                  ? 'Walk'
+                  : 'Idle1';
+          this.playRemoteAnim(avatar, targetAnim);
+        } else if (b.action && avatar.actions[b.action]) {
           this.playRemoteAnim(avatar, b.action);
         } else {
           const moveDist = Math.hypot(b.netX - b.renderX, b.netZ - b.renderZ);
@@ -688,7 +1044,7 @@ export class BotManager {
             this.playRemoteAnim(avatar, 'Idle1');
           }
         }
-        avatar.mixer.update(dt);
+        avatar.mixer.update(safeDt);
         continue;
       }
 

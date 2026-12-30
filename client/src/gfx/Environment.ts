@@ -727,8 +727,8 @@ export class Environment {
         this.scene.fog.near = this.mapFogOverride.near * scale;
         this.scene.fog.far = this.mapFogOverride.far * Math.max(0.85, scale) + heightFactor * 10;
       } else {
-        this.scene.fog.near = Math.min(34, Math.max(16, viewDistance * 0.55));
-        this.scene.fog.far = Math.min(115, Math.max(40, viewDistance * 1.48)) + heightFactor * 18;
+        this.scene.fog.near = Math.min(34, Math.max(14, viewDistance * 0.50));
+        this.scene.fog.far = Math.min(115, Math.max(36, viewDistance * 1.38)) + heightFactor * 14;
       }
     }
   }

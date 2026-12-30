@@ -211,33 +211,59 @@ export class NPCDialogComponent {
       this.choicesWrapEl.appendChild(shopBtn);
     }
 
-    // Lựa chọn 1: Luận Đạo Tăng Ngộ Đạo (chỉ mở sau khi hoàn tất Khảo Hạch Nhập Môn)
+    // Lựa chọn 1: Thỉnh giáo Ngộ Đạo (chống spam: tối đa 1 lần/ngày mỗi NPC, KHÔNG cộng Tu Vi miễn phí)
     if (this.questSystem.questIndex >= 5) {
+      const today = this.getTodayKey();
+      const consultKey = `npc_consult_date_${npc.id}`;
+      const alreadyConsultedToday = localStorage.getItem(consultKey) === today;
+
       const c1 = document.createElement('button');
-      c1.className = 'w-full text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-purple-400/50 text-purple-200 text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition';
-      c1.innerHTML = `<span class="truncate">🧘 [Ngộ Đạo] Thỉnh giáo ${npc.name}</span><span class="text-purple-300 font-mono text-[10px] shrink-0">+25 Ngộ Đạo • +200 Tu Vi</span>`;
-      c1.addEventListener('click', () => {
-        this.cultivation.gainExp(200, 25);
-        this.cultivation.karmaScore += 5;
-        eventBus.emit('ui:banner', `Lĩnh ngộ đạo lý từ ${npc.name}: +25 Ngộ Đạo, +200 Tu Vi!`);
-        this.close();
-      });
+      c1.disabled = alreadyConsultedToday;
+      c1.className = alreadyConsultedToday
+        ? 'w-full text-left px-3 py-2 rounded-xl bg-slate-900/50 border border-slate-700 text-slate-400 text-xs font-semibold flex items-center justify-between gap-2 cursor-not-allowed'
+        : 'w-full text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-purple-400/50 text-purple-200 text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition';
+      c1.innerHTML = alreadyConsultedToday
+        ? `<span class="truncate">🧘 [Ngộ Đạo] Đã thỉnh giáo ${npc.name} hôm nay</span><span class="text-slate-500 font-mono text-[10px] shrink-0">1 lần/ngày</span>`
+        : `<span class="truncate">🧘 [Ngộ Đạo] Thỉnh giáo ${npc.name}</span><span class="text-purple-300 font-mono text-[10px] shrink-0">+10 Ngộ Đạo (1 lần/ngày)</span>`;
+      if (!alreadyConsultedToday) {
+        c1.addEventListener('click', () => {
+          localStorage.setItem(consultKey, today);
+          this.cultivation.gainExp(0, 10);
+          this.cultivation.karmaScore += 2;
+          eventBus.emit('ui:banner', `✦ Lĩnh ngộ đạo lý từ ${npc.name}: +10 Ngộ Đạo (Quay lại vào ngày mai)!`);
+          this.close();
+        });
+      }
       this.choicesWrapEl.appendChild(c1);
     }
 
-    // Lựa chọn 2: Nhận linh khí gia trì Hộ Thân
+    // Lựa chọn 2: Nhận linh khí gia trì Hộ Thân (chống spam: hồi chiêu 10 phút mỗi NPC)
+    const blessKey = `npc_bless_until_${npc.id}`;
+    const blessUntil = Number(localStorage.getItem(blessKey) || 0);
+    const nowWall = Date.now();
+    const blessOnCooldown = nowWall < blessUntil;
+    const remSec = blessOnCooldown ? Math.max(1, Math.ceil((blessUntil - nowWall) / 1000)) : 0;
+    const remLabel = remSec >= 60 ? `${Math.floor(remSec / 60)}p ${remSec % 60}s` : `${remSec}s`;
+
     const c2 = document.createElement('button');
-    c2.className = 'w-full text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-400/50 text-cyan-200 text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition';
-    c2.innerHTML = `<span class="truncate">🛡️ [Cơ Duyên] Nhận linh khí gia trì</span><span class="text-cyan-300 font-mono text-[10px] shrink-0">+300 Shield • Đầy HP/MP</span>`;
-    c2.addEventListener('click', () => {
-      this.cultivation.shield = Math.min(this.cultivation.maxShield, this.cultivation.shield + 300);
-      this.cultivation.hp = this.cultivation.maxHp;
-      this.cultivation.mp = this.cultivation.maxMp;
-      this.cultivation.lifespanRemaining = Math.min(this.cultivation.lifespanMax, this.cultivation.lifespanRemaining + 10);
-      this.cultivation.recalculateStats(false);
-      eventBus.emit('ui:banner', `${npc.name} truyền thụ Chân Nguyên: Hồi đầy HP/MP & +300 Hộ Thân!`);
-      this.close();
-    });
+    c2.disabled = blessOnCooldown;
+    c2.className = blessOnCooldown
+      ? 'w-full text-left px-3 py-2 rounded-xl bg-slate-900/50 border border-slate-700 text-slate-400 text-xs font-semibold flex items-center justify-between gap-2 cursor-not-allowed'
+      : 'w-full text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-400/50 text-cyan-200 text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition';
+    c2.innerHTML = blessOnCooldown
+      ? `<span class="truncate">🛡️ [Cơ Duyên] Đang ngưng tụ linh khí...</span><span class="text-slate-500 font-mono text-[10px] shrink-0">Còn ${remLabel}</span>`
+      : `<span class="truncate">🛡️ [Cơ Duyên] Nhận linh khí gia trì</span><span class="text-cyan-300 font-mono text-[10px] shrink-0">+300 Shield • Đầy HP/MP</span>`;
+    if (!blessOnCooldown) {
+      c2.addEventListener('click', () => {
+        localStorage.setItem(blessKey, String(Date.now() + 600_000)); // 10 phút cooldown
+        this.cultivation.shield = Math.min(this.cultivation.maxShield, this.cultivation.shield + 300);
+        this.cultivation.hp = this.cultivation.maxHp;
+        this.cultivation.mp = this.cultivation.maxMp;
+        this.cultivation.recalculateStats(false);
+        eventBus.emit('ui:banner', `${npc.name} truyền thụ Chân Nguyên: Hồi đầy HP/MP & +300 Hộ Thân (Hồi chiêu 10 phút)!`);
+        this.close();
+      });
+    }
     this.choicesWrapEl.appendChild(c2);
 
     this.modal.classList.remove('hidden');
@@ -245,5 +271,10 @@ export class NPCDialogComponent {
     // Chạy hiệu ứng đánh chữ Typewriter
     const dialogueContent = isTargetQuest && curQuest.dialogText ? curQuest.dialogText : `"${npc.greeting}"`;
     this.startTypewriter(dialogueContent);
+  }
+
+  private getTodayKey(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 }

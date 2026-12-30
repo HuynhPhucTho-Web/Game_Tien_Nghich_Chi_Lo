@@ -26,7 +26,7 @@ export class MonsterEntity {
   public isDead = false;
   public respawnTimer = 0;
   public isRangedFireball = false;
-  public modelType: 'golem' | 'nine_tailed_fox';
+  public modelType: 'golem' | 'nine_tailed_fox' | 'frost_colossus' | 'blood_demon';
   private foxRig: NineTailedFoxRig | null = null;
   private activeSkill: 'none' | 'skill1' | 'skill2' | 'skill3' = 'none';
   private skillTimer = 0;
@@ -56,6 +56,18 @@ export class MonsterEntity {
       this.attackRange = 9.5;
       this.moveSpeed = 4.6;
       this.attackDamage = Math.max(55, Math.round(this.maxHp * 0.32));
+    } else if (this.modelType === 'frost_colossus') {
+      this.aggroRange = 15.0;
+      this.attackRange = 12.0;
+      this.moveSpeed = 2.6;
+      this.isRangedFireball = true;
+      this.attackDamage = 145;
+    } else if (this.modelType === 'blood_demon') {
+      this.aggroRange = 16.0;
+      this.attackRange = 13.0;
+      this.moveSpeed = 3.1;
+      this.isRangedFireball = true;
+      this.attackDamage = 175;
     } else {
       this.attackDamage = this.isRangedFireball ? 135 : Math.max(45, Math.round(this.maxHp * 0.45));
       if (this.isRangedFireball) {
@@ -92,6 +104,163 @@ export class MonsterEntity {
       ring.rotation.x = -Math.PI / 2;
       ring.position.y = 0.06;
       this.mesh.add(ring);
+      return;
+    }
+
+    if (this.modelType === 'frost_colossus') {
+      // BOSS HÀN BĂNG CỰ MA: Thân băng khổng lồ, vai gai tinh thể, lõi xanh phát sáng & vòng băng xoay
+      const iceArmorMat = new THREE.MeshStandardMaterial({
+        color: 0xdbf4ff,
+        emissive: 0x0c4a6e,
+        emissiveIntensity: 0.25,
+        roughness: 0.22,
+        metalness: 0.38,
+        flatShading: true,
+      });
+      const iceCoreMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const spikeMat = new THREE.MeshStandardMaterial({
+        color: 0x7dd3fc,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.5,
+        roughness: 0.15,
+        metalness: 0.3,
+        transparent: true,
+        opacity: 0.9,
+      });
+
+      const torso = new THREE.Mesh(new THREE.OctahedronGeometry(1.35, 0), iceArmorMat);
+      torso.position.y = 2.05;
+      torso.scale.set(1.15, 1.45, 0.95);
+
+      const head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.62, 0), iceArmorMat);
+      head.position.y = 3.75;
+
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.95, 5), spikeMat);
+      crown.position.y = 4.45;
+
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.48, 0), iceCoreMat);
+      core.position.set(0, 2.25, 0.72);
+      core.name = 'boss_core';
+
+      const leftShoulder = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.9, 5), spikeMat);
+      leftShoulder.position.set(-1.55, 2.95, 0);
+      leftShoulder.rotation.z = 0.55;
+      const rightShoulder = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.9, 5), spikeMat);
+      rightShoulder.position.set(1.55, 2.95, 0);
+      rightShoulder.rotation.z = -0.55;
+
+      const armGeo = new THREE.BoxGeometry(0.65, 2.1, 0.75);
+      const leftArm = new THREE.Mesh(armGeo, iceArmorMat);
+      leftArm.position.set(-1.68, 1.65, 0.2);
+      const rightArm = new THREE.Mesh(armGeo, iceArmorMat);
+      rightArm.position.set(1.68, 1.65, 0.2);
+
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(1.75, 0.08, 8, 24),
+        new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.75 })
+      );
+      halo.position.set(0, 2.75, -0.75);
+      halo.name = 'boss_halo';
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.5, 1.85, 28),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.8,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.08;
+
+      this.mesh.add(torso, head, crown, core, leftShoulder, rightShoulder, leftArm, rightArm, halo, ring);
+      return;
+    }
+
+    if (this.modelType === 'blood_demon') {
+      // BOSS HUYẾT MA VƯƠNG: Áo giáp hắc thạch, sừng cong, lõi dung nham rực & vòng ma hỏa sau lưng
+      const obsidianMat = new THREE.MeshStandardMaterial({
+        color: 0x24131a,
+        emissive: 0x450a0a,
+        emissiveIntensity: 0.3,
+        roughness: 0.65,
+        metalness: 0.35,
+        flatShading: true,
+      });
+      const magmaMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+      const hornMat = new THREE.MeshStandardMaterial({
+        color: 0xdc2626,
+        emissive: 0x991b1b,
+        emissiveIntensity: 0.55,
+        roughness: 0.35,
+        metalness: 0.25,
+      });
+
+      const torso = new THREE.Mesh(new THREE.OctahedronGeometry(1.45, 0), obsidianMat);
+      torso.position.y = 2.25;
+      torso.scale.set(1.22, 1.5, 1.0);
+
+      const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.66, 0), obsidianMat);
+      head.position.y = 4.05;
+
+      const eyeGeo = new THREE.SphereGeometry(0.11, 8, 8);
+      const eyeL = new THREE.Mesh(eyeGeo, magmaMat);
+      eyeL.position.set(-0.22, 4.12, 0.48);
+      const eyeR = new THREE.Mesh(eyeGeo, magmaMat);
+      eyeR.position.set(0.22, 4.12, 0.48);
+
+      const hornGeo = new THREE.ConeGeometry(0.22, 1.35, 6);
+      const hornL = new THREE.Mesh(hornGeo, hornMat);
+      hornL.position.set(-0.62, 4.65, 0.05);
+      hornL.rotation.z = 0.65;
+      const hornR = new THREE.Mesh(hornGeo, hornMat);
+      hornR.position.set(0.62, 4.65, 0.05);
+      hornR.rotation.z = -0.65;
+
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.54, 0), magmaMat);
+      core.position.set(0, 2.4, 0.85);
+      core.name = 'boss_core';
+
+      const armGeo = new THREE.BoxGeometry(0.75, 2.35, 0.85);
+      const fistGeo = new THREE.OctahedronGeometry(0.62, 0);
+      const leftArm = new THREE.Mesh(armGeo, obsidianMat);
+      leftArm.position.set(-1.85, 1.9, 0.25);
+      const rightArm = new THREE.Mesh(armGeo, obsidianMat);
+      rightArm.position.set(1.85, 1.9, 0.25);
+      const leftFist = new THREE.Mesh(fistGeo, hornMat);
+      leftFist.position.set(-1.85, 0.75, 0.45);
+      const rightFist = new THREE.Mesh(fistGeo, hornMat);
+      rightFist.position.set(1.85, 0.75, 0.45);
+
+      const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(2.05, 0.1, 8, 28),
+        new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.85 })
+      );
+      halo.position.set(0, 2.95, -0.9);
+      halo.name = 'boss_halo';
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.7, 2.1, 28),
+        new THREE.MeshBasicMaterial({
+          color: 0xef4444,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.08;
+
+      this.mesh.add(torso, head, eyeL, eyeR, hornL, hornR, core, leftArm, rightArm, leftFist, rightFist, halo, ring);
       return;
     }
 
@@ -154,7 +323,7 @@ export class MonsterEntity {
     });
   }
 
-  public kill(respawnSeconds = 8.0): void {
+  public kill(respawnSeconds = 60.0): void {
     this.isDead = true;
     this.hp = 0;
     this.respawnTimer = respawnSeconds;
@@ -193,6 +362,18 @@ export class MonsterEntity {
 
     if (this.attackCooldown > 0) {
       this.attackCooldown = Math.max(0, this.attackCooldown - dt);
+    }
+
+    // Hoạt ảnh xoay vòng hào quang / lõi năng lượng cho Boss
+    if (this.modelType === 'frost_colossus' || this.modelType === 'blood_demon') {
+      const halo = this.mesh.getObjectByName('boss_halo');
+      if (halo) halo.rotation.z = elapsed * (this.modelType === 'blood_demon' ? 1.15 : 0.7);
+      const core = this.mesh.getObjectByName('boss_core');
+      if (core) {
+        core.rotation.y = elapsed * 2.1;
+        core.rotation.x = elapsed * 1.4;
+      }
+      this.mesh.position.y = this.y + Math.sin(elapsed * 1.5) * 0.14;
     }
 
     if (playerPos) {
